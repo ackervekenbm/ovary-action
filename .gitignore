@@ -1,0 +1,19 @@
+node_modules/
+.svelte-kit/
+build/
+data/
+.env
+.env.*
+!.env.example
+.superpowers/
+coverage/
+
+# Private planning docs (spec, plan, mockups) stay local
+docs/superpowers/
+
+# Real cycle data never belongs in this repo
+*.csv
+*.db*
+*.ovary-backup*
+test-results/
+playwright-report/
