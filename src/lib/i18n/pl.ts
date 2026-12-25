@@ -13,8 +13,9 @@ const word = (n: number, one: string, few: string, many: string) => {
   const form = rules.select(n)
   return form === 'one' ? one : form === 'few' ? few : many
 }
-const dni = (n: number) => word(n, 'dzień', 'dni', 'dni')
-const days = (n: number) => `${n} ${dni(n)}`
+const dni = (n: number) => (Number.isInteger(n) ? word(n, 'dzień', 'dni', 'dni') : 'dnia')
+const number = (n: number) => String(n).replace('.', ',')
+const days = (n: number) => `${number(n)} ${dni(n)}`
 const cycles = (n: number) => `${n} ${word(n, 'cykl', 'cykle', 'cykli')}`
 const periods = (n: number) => `${n} ${word(n, 'okres', 'okresy', 'okresów')}`
 // After "od … do" the noun is genitive: 1 dnia, otherwise dni.
@@ -326,8 +327,8 @@ export const pl = {
     chartHint: 'Jedna kropka to jeden dzień; duże kropki to okres. Po prawej: długość cyklu w dniach.',
     running: 'trwa',
     notCounted: 'nieuwzględniony',
-    recentOnly: 'Liczby dotyczą ostatnich 6 miesięcy, a jeśli to mniej niż 3 cykle, ostatnich 6 cykli.',
-    periodLogged: (n: number) => `zapisane dni okresu: ${n}`,
+    periodOf: (n: number) => `okres: ${days(n)}`,
+    recentOnly: 'Liczby dotyczą ostatnich 6 miesięcy albo, jeśli przypadają na nie mniej niż 3 cykle, ostatnich 6 cykli.',
     cycleOf: (n: number) => `cykl: ${days(n)}`,
     runningDay: (day: number) => `trwa, ${day}. dzień`,
     latestShown: (shown: number, total: number) => `Na wykresie ostatnie cykle: ${shown} z ${total}.`,
@@ -380,14 +381,22 @@ export const pl = {
     colCycle: 'Długość cyklu',
     colFlow: 'Najsilniejsze krwawienie',
     ongoing: 'trwa',
-    ongoingLogged: (n: number) => `trwa (zapisane dni: ${n})`,
-    noEndLogged: (n: number) => `bez daty końca (zapisane dni: ${n})`,
-    goesPast: 'wykracza poza wybrane daty',
+    noEnd: 'bez daty końca',
+    lastBleeding: (date: string) => `ostatnie zapisane krwawienie: ${date}`,
+    stillGoingOn: (date: string) => `jeszcze trwała: ${date}`,
+    notComplete: (date: string) => `niezakończony do ${date}`,
+    uncertain: (date: string, before: string) => `${date} (niepewna; poprzednia zaczęła się ${before})`,
+    earlier: (date: string, bleeding: string, flow: string) =>
+      `Miesiączka, która zaczęła się ${date}, trwała jeszcze w pierwszym dniu wybranych dat (${bleeding}, najsilniejsze krwawienie: ${flow}).`,
+    rowsNote: 'Krwawienie i najsilniejsze krwawienie dotyczą całej miesiączki, także po ostatnim dniu wybranych dat.',
     notLogged: 'brak wpisu',
     notCountedNote:
-      'Nieuwzględnione: niepewna data początku, możliwy brak wpisu, tabletka „dzień po”, przerwa w prognozach albo cykl sprzed takiej przerwy. Nie liczą się do najkrótszego, mediany, najdłuższego ani regularności.',
+      'Nieuwzględnione: niepewna data początku, możliwy brak wpisu, tabletka „dzień po”, przerwa w prognozach albo cykl sprzed takiej przerwy. Pominięto je przy ustalaniu najkrótszego i najdłuższego cyklu, mediany i regularności.',
     noPatterns: 'brak (potrzebne są wpisy z co najmniej 3 cykli)',
-    cyclesCounted: (n: number) => `uwzględnione cykle: ${n}`,
+    spread: (diff: number) => `różnica ${days(diff)}`,
+    limit: (limit: number) => `granica ${limit} dni`,
+    counts: (counted: number, leftOut: number) => `uwzględnione cykle: ${counted}, pominięte: ${leftOut}`,
+    longRange: 'bez oceny, bo regularność ocenia się na podstawie 6 miesięcy',
     noPeriods: 'W tych datach nie ma zapisanego początku miesiączki.',
     asOf: (date: string) => `Stan na ${date}`,
     ageValue: (age: number, born: number) => `${age - 1} lub ${age} (rok urodzenia: ${born})`,
@@ -396,24 +405,26 @@ export const pl = {
     dayRunning: (day: number) => `${day}. dzień`,
     cycleLength: 'Długość cyklu',
     lengthSummary: (min: number, median: number, max: number) =>
-      `najkrótszy ${min}, mediana ${median}, najdłuższy ${days(max)}`,
+      `najkrótszy ${min}, mediana ${number(median)}, najdłuższy ${days(max)}`,
     noFullCycle: 'brak pełnego cyklu',
     regularity: 'Regularność',
-    regular: 'regularne',
-    irregular: 'nieregularne',
-    regularSoFar: 'na razie regularne',
-    irregularSoFar: 'na razie nieregularne',
+    regular: 'cykle regularne',
+    irregular: 'cykle nieregularne',
+    regularSoFar: 'na razie cykle regularne',
+    irregularSoFar: 'na razie cykle nieregularne',
     regularityTooFew: 'za mało cykli do oceny',
     regularityUnlabelled: 'w tym wieku bez oceny',
-    patternsTitle: 'Powtarzające się wpisy',
-    pattern: patternSeen,
-    between: 'Krwawienia między miesiączkami',
+    patternsTitle: 'Co powtarza się we wpisach',
+    // This page says "miesiączka" throughout. Fertile days are never listed here.
+    pattern: ({ what, when, seen, of }: Pattern) =>
+      `${patternNames[what]}: ${when === 'before' ? 'przed' : 'podczas'} ${seen} z ${of} miesiączek z wpisami.`,
+    between: 'Krwawienia poza zapisanymi miesiączkami',
     afterSex: 'Krwawienie po seksie',
     symptoms: 'Ból i objawy',
     symptomCount: (name: string, n: number) => `${name}: ${days(n)}`,
     painStopped: 'Ból uniemożliwił codzienne zajęcia',
     birthControl: 'Antykoncepcja',
-    pauses: 'Przerwy w prognozach',
+    pauses: 'Ciąża, antykoncepcja hormonalna i inne przerwy (daty ustawione w aplikacji)',
     pauseSpan: (reason: string, from: string, to: string) => `${reason}: od ${from} do ${to}`,
     pauseOpen: (reason: string, from: string) => `${reason}: od ${from}`,
     emergencyPill: 'Tabletka „dzień po”',

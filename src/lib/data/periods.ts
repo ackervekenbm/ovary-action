@@ -35,9 +35,14 @@ export function startPeriod(doc: Doc, date: string, today = localToday()): void 
   notAfter(today, date)
   const p = doc.periods.toSorted(byStart).findLast((x) => x.start <= date)
   if (p) {
-    // An open period lasts as long as the calculations say it may.
-    const last =
-      p.end ?? addDays(p.start, analyse(doc, today).cycles.find((c) => c.start === p.start)!.periodDays - 1)
+    // An open period lasts as long as the calculations say it may, and at least her usual length,
+    // so bleeding after a day logged as "None" continues it instead of starting another.
+    let last = p.end
+    if (!last) {
+      const a = analyse(doc, today)
+      const days = a.cycles.find((c) => c.start === p.start)!.periodDays
+      last = addDays(p.start, Math.max(days, a.periodLength.usual) - 1)
+    }
     if (date <= addDays(last, 1)) {
       if (!p.end) {
         if (date > (p.runningOn ?? p.start)) p.runningOn = date

@@ -29,6 +29,13 @@ describe('patterns', () => {
     expect(logged).toEqual([{ what: 'cramps', when: 'period', seen: 3, of: 4 }])
   })
 
+  it('looks only at the period days she confirmed', () => {
+    const doc = docOf(periods.map(({ start }) => ({ start })), {
+      days: Object.fromEntries(periods.slice(0, 3).map((p) => [addDays(p.start, 4), cramps])),
+    })
+    expect(patterns(doc, analyse(doc, '2026-12-01')).filter((p) => p.when === 'period')).toEqual([])
+  })
+
   it('gives nothing for 2 cycles or exactly half', () => {
     expect(run([[0, 0, cramps], [1, 0, cramps]])).toEqual([])
     expect(run([[0, 0, cramps], [1, 0, cramps], [2, 0, note], [3, 0, note]])).toEqual([])

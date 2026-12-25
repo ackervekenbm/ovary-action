@@ -37,7 +37,7 @@ describe('summary', () => {
       expect([s.counted, s.shortest, s.median, s.longest, s.regularity, s.provisional]).toEqual([
         a.lengths.length,
         a.shortest,
-        a.median,
+        a.usualMedian,
         a.longest,
         a.regularity,
         a.provisional,
@@ -84,14 +84,77 @@ describe('summary', () => {
     expect([s.counted, s.shortest, s.longest]).toEqual([counted.length, Math.min(...counted), Math.max(...counted)])
   })
 
-  it('counts only logged days of a period with no end', () => {
-    expect(sixMonths(demoOpen(), '2026-11-29').rows.at(-1)).toMatchObject({ bleeding: 1, period: 'ongoing', day: 3 })
+  it('says of a period with no end only what she logged or said', () => {
+    expect(sixMonths(demoOpen(), '2026-11-29').rows.at(-1)).toMatchObject({ period: 'ongoing', day: 3 })
+    expect(sixMonths(demoOpen(), '2026-11-29').rows.at(-1)!.bleeding).toBeUndefined()
     const going = demoOpen()
     going.periods[5]!.runningOn = '2026-11-28'
-    expect(sixMonths(going, '2026-11-29').rows.at(-1)).toMatchObject({ bleeding: 2, period: 'ongoing' })
+    expect(sixMonths(going, '2026-11-29').rows.at(-1)).toMatchObject({ period: 'ongoing', stillGoing: '2026-11-28' })
+    going.days['2026-11-29'] = { flow: 'light' }
+    expect(sixMonths(going, '2026-11-29').rows.at(-1)).toMatchObject({ lastBleeding: '2026-11-29', stillGoing: undefined })
     // Long past its usual length and never ended.
-    expect(sixMonths(demoOpen()).rows.at(-1)).toMatchObject({ bleeding: 1, period: 'noEnd' })
+    expect(sixMonths(demoOpen()).rows.at(-1)).toMatchObject({ period: 'noEnd', lastBleeding: undefined })
     expect(sixMonths(demo()).rows.at(-1)).toMatchObject({ bleeding: 5, period: 'ended' })
+  })
+
+  it.each([
+    ['the last cycle', ['2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30'], '2026-12-01', '2026-12-08', '2026-11-30'],
+    ['a past cycle', ['2026-10-28', '2026-10-29'], '2026-11-02', '2026-11-09', '2026-10-29'],
+  ])('keeps bleeding after a day logged as none apart, in %s', (_, bled, none, later, last) => {
+    const doc = demo()
+    doc.periods = doc.periods.map((p) => (p.start === bled[0] ? { start: p.start } : p))
+    for (const date of bled) doc.days[date] = { flow: 'medium' }
+    doc.days[none] = { flow: 'none' }
+    doc.days[later] = { flow: 'light' }
+    const s = sixMonths(doc)
+    expect(s.rows.find((r) => r.start === bled[0])).toMatchObject({ period: 'noEnd', lastBleeding: last })
+    expect(s.between).toEqual([{ date: later, flow: 'light' }])
+  })
+
+  it('counts no estimated period day in the patterns', () => {
+    const doc = demo()
+    doc.periods = doc.periods.map((p) => ({ start: p.start }))
+    for (const p of doc.periods.slice(0, 3)) doc.days[addDays(p.start, 4)] = { symptoms: ['headache'] }
+    expect(sixMonths(doc).patterns.filter((p) => p.when === 'period')).toEqual([])
+  })
+
+  it('never shows patterns about the likeliest fertile days', () => {
+    const doc = demo()
+    // Days 13 to 15 of three finished cycles.
+    for (const start of ['2026-07-06', '2026-08-03', '2026-09-02']) doc.days[addDays(start, 13)] = { symptoms: ['headache'] }
+    expect(sixMonths(doc).patterns.map((p) => p.when)).not.toContain('fertile')
+  })
+
+  it('gives a label only for up to 6 months, with the difference, the limit and the cycles left out', () => {
+    const doc = docOf(fromLengths([28, 38, 28, 28, 28, 28, 28, 28, 28, 28], '2026-01-05'))
+    const year = summary(doc, '2025-12-10', '2026-12-10', off, '2026-12-10')
+    expect(year).toMatchObject({ regularity: 'longRange', shortest: 28, longest: 38, counted: 10, leftOut: 0 })
+    expect(sixMonths(doc)).toMatchObject({ regularity: 'regular', limit: 7 })
+    const gap = sixMonths(docOf(fromLengths([28, 28, 60, 28], '2026-05-01'), {}, {}), '2026-10-30')
+    expect(gap).toMatchObject({ regularity: 'regular', counted: 3, leftOut: 1 })
+    expect(sixMonths(docOf(demo().periods, {}, { birthYear: 2004 })).limit).toBe(9)
+  })
+
+  it.each([
+    [[24, 34, 25, 33], 29],
+    [[26, 34, 26, 34], 30],
+    [[28, 29], 28.5],
+  ])('shows the usual median of %j', (lengths, median) => {
+    expect(sixMonths(docOf(fromLengths(lengths, '2026-07-01'))).median).toBe(median)
+  })
+
+  it('marks a last start it doubts', () => {
+    const doc = docOf([...demo().periods, period('2026-12-05')])
+    expect(sixMonths(doc)).toMatchObject({ lastPeriod: '2026-12-05', doubtedAfter: '2026-11-27' })
+    expect(sixMonths(demo()).doubtedAfter).toBeUndefined()
+  })
+
+  it('names a period that was already running on the first date, outside the figures', () => {
+    const s = summary(demoDoc(), '2026-10-01', '2026-12-10', off, '2026-12-10')
+    expect(s.earlier).toMatchObject({ start: '2026-09-30', bleeding: 5, flow: 'heavy', counted: false })
+    expect(s.rows[0]!.start).toBe('2026-10-28')
+    expect(s.counted).toBe(1)
+    expect(summary(demoDoc(), '2026-10-05', '2026-12-10', off, '2026-12-10').earlier).toBeUndefined()
   })
 
   it('lists bleeding outside periods, bleeding after sex, symptoms and pain', () => {
@@ -143,16 +206,6 @@ describe('summary', () => {
     expect(s).toMatchObject({ birthYear: 1996, age: 30, birthControl: 'condoms' })
     expect(s.pauses).toEqual(doc.pauses)
     expect(sixMonths(demo())).toMatchObject({ birthYear: undefined, age: undefined, birthControl: undefined })
-  })
-
-  it('leaves out patterns about fertile days when they are turned off', () => {
-    const doc = demo()
-    // Days 13 to 15 of three finished cycles.
-    for (const start of ['2026-07-06', '2026-08-03', '2026-09-02'])
-      doc.days[addDays(start, 13)] = { symptoms: ['headache'] }
-    expect(sixMonths(doc).patterns.map((p) => p.when)).toContain('fertile')
-    doc.settings.showFertile = false
-    expect(sixMonths(doc).patterns.map((p) => p.when)).not.toContain('fertile')
   })
 
   it('contains nothing predicted and no date after today', () => {

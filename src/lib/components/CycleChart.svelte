@@ -5,14 +5,20 @@
 <script lang="ts">
   import type { Cycle } from '#lib/cycle/analyse.ts'
   import { daysBetween } from '#lib/cycle/dates.ts'
-  import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
+  import { fmtDate, m, openPeriod } from '#lib/i18n/index.svelte.ts'
 
-  let { cycles, today }: { cycles: Cycle[]; today: string } = $props()
+  let { cycles, today, ongoing }: { cycles: Cycle[]; today: string; ongoing: boolean } = $props()
 
   // Longer cycles than this end in a plus, so one long gap does not shrink all the others to nothing.
   const MOST = 60
   const rows = $derived(cycles.map((c) => ({ ...c, days: c.length ?? daysBetween(c.start, today) + 1 })))
   const scale = $derived(Math.min(Math.max(30, ...rows.map((r) => r.days)), MOST))
+
+  function period(c: Cycle) {
+    if (!c.open) return m.insights.periodOf(c.confirmedDays)
+    // Only the last cycle's period can still be running.
+    return openPeriod(ongoing && !c.end, c, (d) => fmtDate(d, 'full')).filter(Boolean).join(', ')
+  }
 </script>
 
 <ul aria-label={m.insights.chartLabel}>
@@ -30,7 +36,7 @@
       <b aria-hidden="true">{running ? m.insights.running : r.days}</b>
       <span class="sr">
         {fmtDate(r.start, 'full')}: {running ? m.insights.runningDay(r.days) : m.insights.cycleOf(r.days)},
-        {m.insights.periodLogged(r.confirmedDays)}{!running && !r.counted ? `, ${m.insights.notCounted}` : ''}
+        {period(r)}{!running && !r.counted ? `, ${m.insights.notCounted}` : ''}
       </span>
       {#if !running && !r.counted}<small aria-hidden="true">{m.insights.notCounted}</small>{/if}
     </li>

@@ -21,6 +21,8 @@ export type Cycle = {
   periodDays: number // the logged length, or while `open` as far as it may run
   loggedDays: number // of those, the ones to show as logged
   confirmedDays: number // up to the end she gave, or the last day she said or logged it was still going
+  lastBleeding?: string // while `open`: the last day of it with bleeding logged
+  stillGoing?: string // while `open`: the day she said it was still going, if later than that
   open: boolean // the period has no logged end
   unknown: boolean // touches a pause, holds an emergency pill, misses an entry or has a doubtful start: no fertile estimate
   askGap: boolean // so long that an entry may be missing, and she has not said
@@ -33,14 +35,15 @@ export type Analysis = {
   basis: 'history' | 'typed' | 'none'
   used: Cycle[] // the cycles the figures come from
   lengths: number[]
-  median?: number
+  median?: number // the lower middle one, which predictions use
+  usualMedian?: number // the one to show
   shortest?: number
   longest?: number
   limit: number // the largest difference that still counts as regular at her age
   regularity: 'regular' | 'irregular' | 'unlabelled' | 'tooFew'
   provisional: boolean
   unusual: 'short' | 'long' | null
-  periodLength: { usual: number; min?: number; max?: number; prolonged: boolean }
+  periodLength: { usual: number; shown: number; min?: number; max?: number; prolonged: boolean } // shown: the usual median
   cycles: Cycle[]
   unreliable: boolean
   doubtful: boolean // the last start is under 15 days after the one before, unanswered
@@ -61,8 +64,14 @@ export type DayInfo = {
   phase: 'period' | 'after' | 'fertile' | 'luteal' | 'late' | 'overdue' | null
 }
 
-// The lower middle value of an even count.
-const median = (values: number[]) => values.toSorted((a, b) => a - b)[(values.length - 1) >> 1]!
+// For predictions: the lower middle value of an even count, so they fall on a whole day.
+const lowerMedian = (values: number[]) => values.toSorted((a, b) => a - b)[(values.length - 1) >> 1]!
+
+// For showing: the mean of the two middle values of an even count, as a doctor means "median".
+export const usualMedian = (values: number[]) => {
+  const sorted = values.toSorted((a, b) => a - b)
+  return (sorted[(sorted.length - 1) >> 1]! + sorted[sorted.length >> 1]!) / 2
+}
 
 // The last 6 months, or the latest 6 if that leaves fewer than 3. Items are oldest first.
 function recent<T extends { start: string }>(items: T[], today: string): T[] {
@@ -79,7 +88,8 @@ export const ageOn = (doc: Doc, today: string) =>
 // The one place figures and labels come from, for any set of counted cycle lengths.
 export function cycleStats(lengths: number[], age: number | undefined) {
   const n = lengths.length
-  const mid = n ? median(lengths) : undefined
+  const mid = n ? lowerMedian(lengths) : undefined
+  const shown = n ? usualMedian(lengths) : undefined
   const shortest = n ? Math.min(...lengths) : undefined
   const longest = n ? Math.max(...lengths) : undefined
   const limit = age && ((age >= 18 && age <= 25) || (age >= 42 && age <= 45)) ? 9 : 7
@@ -90,12 +100,13 @@ export function cycleStats(lengths: number[], age: number | undefined) {
   }
   return {
     median: mid,
+    usualMedian: shown,
     shortest,
     longest,
     limit,
     regularity,
     provisional: (regularity === 'regular' || regularity === 'irregular') && n <= 5,
-    unusual: n < 3 ? null : mid! < 21 ? ('short' as const) : mid! > 35 ? ('long' as const) : null,
+    unusual: n < 3 ? null : shown! < 21 ? ('short' as const) : shown! > 35 ? ('long' as const) : null,
   }
 }
 
@@ -114,9 +125,10 @@ export function analyse(doc: Doc, today: string): Analysis {
 
   const logged = periods.flatMap((p) => (p.end ? [{ start: p.start, days: daysBetween(p.start, p.end) + 1 }] : []))
   const periodDays = recent(logged, today).map((p) => p.days)
-  const usual = periodDays.length ? median(periodDays) : 5
+  const usual = periodDays.length ? lowerMedian(periodDays) : 5
   const periodLength = {
     usual,
+    shown: periodDays.length ? usualMedian(periodDays) : 5,
     min: periodDays.length ? Math.min(...periodDays) : undefined,
     max: periodDays.length ? Math.max(...periodDays) : undefined,
     prolonged: periodDays.some((n) => n > 7),
@@ -138,7 +150,7 @@ export function analyse(doc: Doc, today: string): Analysis {
   const ordinary = spans.flatMap((s, i) =>
     s.length && !s.paused && !s.next!.missedBefore && !doubtful[i] && !doubtful[i + 1] ? [s.length] : [],
   )
-  const askFrom = ordinary.length ? 1.75 * median(ordinary) : Infinity
+  const askFrom = ordinary.length ? 1.75 * lowerMedian(ordinary) : Infinity
 
   const cycles: Cycle[] = spans.map(({ p, next, end, length, paused }, i) => {
     const askGap = !paused && !!next && next.missedBefore === undefined && length! >= askFrom
@@ -148,11 +160,18 @@ export function analyse(doc: Doc, today: string): Analysis {
     const restarted = pauses.some((x) => x.reason !== 'none' && p.start <= (x.to ?? today))
 
     // An open period runs to the latest of the usual length, "still going" and bleeding
-    // within 14 days of its start, before the next one.
+    // within 14 days of its start, before the next one. A day logged as "None" after the start
+    // ends that, unless she said it was still going later.
     const day14 = addDays(p.start, 13)
-    const bled = bleeding.filter((d) => d >= p.start && d <= day14 && (!next || d < next.start))
-    const confirmed = [p.start, p.runningOn ?? p.start, ...bled].sort().at(-1)!
-    const latest = [addDays(p.start, usual - 1), confirmed].sort().at(-1)!
+    const since = p.runningOn ?? p.start
+    const stop = Object.keys(doc.days)
+      .filter((d) => d > since && d <= today && (!next || d < next.start) && doc.days[d]!.flow === 'none')
+      .sort()[0]
+    const bled = bleeding
+      .filter((d) => d >= p.start && d <= day14 && (!next || d < next.start) && (!stop || d < stop))
+      .sort()
+    const confirmed = [p.start, since, ...bled].sort().at(-1)!
+    const latest = stop ? confirmed : [addDays(p.start, usual - 1), confirmed].sort().at(-1)!
     const runsTo = p.end ?? (end && end < latest ? end : latest)
     // While it can still be running it is logged up to today, afterwards only as far as she confirmed.
     const loggedTo = p.end ?? (!next && today <= runsTo ? today : end && end < confirmed ? end : confirmed)
@@ -164,6 +183,8 @@ export function analyse(doc: Doc, today: string): Analysis {
       periodDays: daysBetween(p.start, runsTo) + 1,
       loggedDays: daysBetween(p.start, loggedTo) + 1,
       confirmedDays: daysBetween(p.start, knownTo) + 1,
+      lastBleeding: p.end ? undefined : bled.at(-1),
+      stillGoing: !p.end && p.runningOn && p.runningOn > (bled.at(-1) ?? '') ? p.runningOn : undefined,
       open: !p.end,
       unknown,
       askGap,

@@ -61,18 +61,19 @@
 {#if a.unusual}<p class="warn">{m.insights.unusual}</p>{/if}
 
 {#if a.cycles.length}
-  <CycleChart cycles={a.cycles.slice(-SHOWN)} today={a.today} />
+  <CycleChart cycles={a.cycles.slice(-SHOWN)} today={a.today} ongoing={a.periodToday === 'open'} />
   <p class="hint">
     {m.insights.chartHint}
     {#if a.cycles.length > SHOWN}{m.insights.latestShown(SHOWN, a.cycles.length)}{/if}
   </p>
+  {#if a.cycles.slice(-SHOWN).some((c) => c.length && !c.counted)}<p class="hint">{m.doctor.notCountedNote}</p>{/if}
 {/if}
 
 <dl>
   {#if a.median}
     <div>
       <dt>{m.insights.typicalCycle}</dt>
-      <dd>{m.insights.typicalValue(a.median)}</dd>
+      <dd>{m.insights.typicalValue(a.usualMedian!)}</dd>
     </div>
   {/if}
   {#if a.periodLength.min}
@@ -83,7 +84,7 @@
   {/if}
 </dl>
 {#if a.periodLength.min && a.periodLength.min !== a.periodLength.max}
-  <p>{m.insights.periodUsual(a.periodLength.usual)}</p>
+  <p>{m.insights.periodUsual(a.periodLength.shown)}</p>
 {/if}
 {#if a.periodLength.prolonged}<p class="warn">{m.insights.prolonged}</p>{/if}
 {#if a.provisional}<p>{m.insights.provisional(a.lengths.length)}</p>{/if}

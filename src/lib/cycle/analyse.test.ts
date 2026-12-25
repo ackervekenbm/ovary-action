@@ -29,7 +29,7 @@ describe('demo on 2026-12-09', () => {
     ])
     expect(a).toMatchObject({ basis: 'history', lengths: [28, 30, 28, 28, 30], regularity: 'regular', provisional: true, unusual: null })
     expect(a).toMatchObject({ median: 28, shortest: 28, longest: 30, unreliable: false })
-    expect(a.periodLength).toEqual({ usual: 5, min: 5, max: 6, prolonged: false })
+    expect(a.periodLength).toEqual({ usual: 5, shown: 5, min: 5, max: 6, prolonged: false })
     expect(fertileWindow(a)).toEqual({ from: '2026-12-01', to: '2026-12-16' })
   })
 
@@ -244,7 +244,7 @@ describe('regularity', () => {
 
   it('notes a period over 7 days', () => {
     const a = analyse(docOf([period('2026-11-01', 8)]), '2026-12-09')
-    expect(a.periodLength).toEqual({ usual: 8, min: 8, max: 8, prolonged: true })
+    expect(a.periodLength).toEqual({ usual: 8, shown: 8, min: 8, max: 8, prolonged: true })
   })
 })
 
@@ -486,5 +486,45 @@ describe('what the calendar page says beside the circle', () => {
     expect(analyse(demo(), '2026-12-01').periodToday).toBe('ended')
     expect(analyse(demo(), '2026-12-02').periodToday).toBeNull()
     expect(analyse(docOf([]), '2026-12-02').periodToday).toBeNull()
+  })
+})
+
+describe('an open period and a day logged as none', () => {
+  const at = (days: Doc['days'], today: string, runningOn?: string) => {
+    const doc = demoOpen()
+    if (runningOn) doc.periods[5]!.runningOn = runningOn
+    doc.days = days
+    return { doc, a: analyse(doc, today) }
+  }
+  const bled: Doc['days'] = { '2026-11-27': { flow: 'medium' }, '2026-11-28': { flow: 'medium' } }
+
+  it('stops the logged days before it, and asks for the end', () => {
+    const { doc, a } = at({ ...bled, '2026-11-30': { flow: 'none' } }, '2026-11-30')
+    expect(a.cycles.at(-1)).toMatchObject({ periodDays: 2, loggedDays: 2, confirmedDays: 2, lastBleeding: '2026-11-28' })
+    expect([a.periodToday, a.state.kind]).toEqual([null, 'countdown'])
+    expect(prompts(doc, a)).toContainEqual({ kind: 'periodEnd', start: '2026-11-27' })
+    expect(dayInfo(a, '2026-11-28').period).toBe('logged')
+    expect(dayInfo(a, '2026-11-30').period).toBeNull()
+  })
+
+  it('does not lose the period when day 1 says none', () => {
+    const { a } = at({ '2026-11-27': { flow: 'none' } }, '2026-11-28')
+    expect(a.cycles.at(-1)).toMatchObject({ periodDays: 5, loggedDays: 2 })
+    expect(a.periodToday).toBe('open')
+  })
+
+  it('goes on when she says it is still going after that day', () => {
+    const { a } = at({ ...bled, '2026-11-29': { flow: 'none' } }, '2026-11-30', '2026-11-30')
+    expect(a.cycles.at(-1)).toMatchObject({ loggedDays: 4, confirmedDays: 4, stillGoing: '2026-11-30' })
+    expect(a.periodToday).toBe('open')
+  })
+
+  it('shows the usual median, and predicts with the lower middle one', () => {
+    const doc = docOf(fromLengths([26, 34, 26, 34], '2026-07-01'))
+    const a = analyse(doc, '2026-11-01')
+    expect([a.median, a.usualMedian]).toEqual([26, 30])
+    expect(a.next[0]!.likely).toBe(addDays(a.cycles.at(-1)!.start, 26))
+    const uneven = [period('2026-09-01', 4), period('2026-10-01', 7)]
+    expect(analyse(docOf(uneven), '2026-11-01').periodLength).toMatchObject({ usual: 4, shown: 5.5 })
   })
 })

@@ -35,6 +35,7 @@ const styles = {
   weekdayDayMonth: { weekday: 'long', day: 'numeric', month: 'long' },
   month: { month: 'long', year: 'numeric' },
   full: { day: 'numeric', month: 'long', year: 'numeric' },
+  numeric: { day: '2-digit', month: '2-digit', year: 'numeric' },
   shortYear: { day: 'numeric', month: 'short', year: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>
 
@@ -46,6 +47,19 @@ export const fmtDate = (date: string, style: keyof typeof styles): string => for
 
 export const fmtRange = (from: string, to: string, style: 'dayMonth' | 'short' | 'full' = 'dayMonth'): string =>
   formatter(styles[style]).formatRange(Date.parse(from), Date.parse(to))
+
+// A period with no end, in words: what it is, then what she logged or said about it, if anything.
+export function openPeriod(
+  running: boolean,
+  { lastBleeding, stillGoing }: { lastBleeding?: string; stillGoing?: string },
+  date: (d: string) => string,
+): [string, string?] {
+  const t = m.doctor
+  return [
+    running ? t.ongoing : t.noEnd,
+    stillGoing ? t.stillGoingOn(date(stillGoing)) : lastBleeding ? t.lastBleeding(date(lastBleeding)) : undefined,
+  ]
+}
 
 export function weekdays(start: 0 | 1): string[] {
   const format = formatter({ weekday: 'short' })

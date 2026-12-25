@@ -147,3 +147,9 @@ describe('addPeriod', () => {
     expect(() => after([period('2026-11-01')], (d) => addPeriod(d, { start: '2026-11-01' }, today))).toThrow('already')
   })
 })
+
+it('continues an open period over a day logged as none', () => {
+  const doc = docOf([{ start: '2026-11-27' }], { days: { '2026-11-28': { flow: 'none' } } })
+  startPeriod(doc, '2026-11-29', '2026-11-29')
+  expect(doc.periods).toEqual([{ start: '2026-11-27', runningOn: '2026-11-29' }])
+})

@@ -13,7 +13,8 @@ const days = (from: string, count: number) => Array.from({ length: Math.max(coun
 export function patterns(doc: Doc, a: Analysis): Pattern[] {
   const windows: Record<Pattern['when'], string[][]> = {
     before: a.cycles.map((c) => days(addDays(c.start, -5), 5)),
-    period: a.cycles.map((c) => days(c.start, c.periodDays)),
+    // Only the days she confirmed: the usual length of an open period is an estimate.
+    period: a.cycles.map((c) => days(c.start, c.confirmedDays)),
     // The higher days of a finished cycle: day length-16 to length-12.
     fertile: a.cycles.flatMap((c) => {
       if (!c.length || c.unknown) return []

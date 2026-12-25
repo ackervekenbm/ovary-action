@@ -5,7 +5,7 @@
   import Choice from '#lib/components/Choice.svelte'
   import { monthsBefore } from '#lib/cycle/dates.ts'
   import { app } from '#lib/data/store.svelte.ts'
-  import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
+  import { fmtDate, fmtRange, language, m, openPeriod } from '#lib/i18n/index.svelte.ts'
   import { rangeProblem, summary, type Summary } from '#lib/summary.ts'
 
   // All of this starts afresh every time the page opens, so notes and sex are off again.
@@ -35,21 +35,33 @@
     months = 0
   }
 
-  const date = (d: string) => fmtDate(d, 'shortYear')
+  // A short Polish month, as in "18 maj 2026", reads as a mistake, so Polish gets numbers.
+  const date = (d: string) => fmtDate(d, language() === 'pl' ? 'numeric' : 'shortYear')
   const dates = (list: string[]) => list.map(date).join('; ')
 
   function bleeding(r: Summary['rows'][number]) {
-    if (r.period === 'ongoing') return m.doctor.ongoingLogged(r.bleeding)
-    return r.period === 'noEnd' ? m.doctor.noEndLogged(r.bleeding) : m.common.days(r.bleeding)
+    if (r.period === 'ended') return m.common.days(r.bleeding!)
+    const [what, known] = openPeriod(r.period === 'ongoing', r, date)
+    return known ? `${what} (${known})` : what
   }
-  function length(r: Summary['rows'][number]) {
+  function length(r: Summary['rows'][number], to: string) {
     if (r.length !== undefined) return m.common.days(r.length)
-    return r.day ? m.doctor.dayRunning(r.day) : m.doctor.goesPast
+    return r.day ? m.doctor.dayRunning(r.day) : m.doctor.notComplete(date(to))
   }
-  function regularity({ regularity: r, provisional }: Summary) {
-    if (r === 'tooFew') return m.doctor.regularityTooFew
-    if (r === 'unlabelled') return m.doctor.regularityUnlabelled
-    return m.doctor[provisional ? (`${r}SoFar` as const) : r]
+  function regularity(s: Summary) {
+    const r = s.regularity
+    const label =
+      r === 'tooFew'
+        ? m.doctor.regularityTooFew
+        : r === 'unlabelled'
+          ? m.doctor.regularityUnlabelled
+          : r === 'longRange'
+            ? m.doctor.longRange
+            : m.doctor[s.provisional ? (`${r}SoFar` as const) : r]
+    const counts = `(${m.doctor.counts(s.counted, s.leftOut)})`
+    if (r === 'tooFew') return `${label} ${counts}`
+    const limit = r === 'regular' || r === 'irregular' ? `, ${m.doctor.limit(s.limit)}` : ''
+    return `${label}: ${m.doctor.spread(s.longest! - s.shortest!)}${limit} ${counts}`
   }
 </script>
 
@@ -82,7 +94,14 @@
     <p class="span">{fmtRange(s.from, s.to, 'full')} · {m.doctor.asOf(fmtDate(app.today, 'full'))}</p>
     {#if s.birthYear}{@render fact(m.doctor.age, m.doctor.ageValue(s.age!, s.birthYear))}{/if}
     {@render fact(m.doctor.birthControlNow, s.birthControl ? m.settings.birthControl[s.birthControl] : m.settings.notSet)}
-    {@render fact(m.doctor.lastPeriod, s.lastPeriod ? date(s.lastPeriod) : '')}
+    {@render fact(
+      m.doctor.lastPeriod,
+      !s.lastPeriod
+        ? ''
+        : s.doubtedAfter
+          ? m.doctor.uncertain(date(s.lastPeriod), date(s.doubtedAfter))
+          : date(s.lastPeriod),
+    )}
 
     {#if s.rows.length}
       <!-- Scrolls only when very large text does not fit. -->
@@ -101,7 +120,7 @@
               <tr>
                 <td>{date(r.start)}</td>
                 <td>{bleeding(r)}</td>
-                <td>{length(r)}{#if r.length !== undefined && !r.counted}<br />{m.insights.notCounted} *{/if}</td>
+                <td>{length(r, s.to)}{#if r.length !== undefined && !r.counted}<br />{m.insights.notCounted} *{/if}</td>
                 <td>{r.flow ? m.log.flow[r.flow] : m.doctor.notLogged}</td>
               </tr>
             {/each}
@@ -111,12 +130,22 @@
     {:else}
       <p>{m.doctor.noPeriods}</p>
     {/if}
-    {#if s.rows.some((r) => r.length !== undefined && !r.counted)}<p class="small">* {m.doctor.notCountedNote}</p>{/if}
+    {#if s.earlier}
+      <p>
+        {m.doctor.earlier(
+          date(s.earlier.start),
+          bleeding(s.earlier),
+          s.earlier.flow ? m.log.flow[s.earlier.flow].toLowerCase() : m.doctor.notLogged,
+        )}
+      </p>
+    {/if}
+    {#if s.leftOut}<p class="small">* {m.doctor.notCountedNote}</p>{/if}
+    {#if s.rows.length}<p class="small">{m.doctor.rowsNote}</p>{/if}
 
     {@render fact(
       m.doctor.cycleLength,
       s.counted
-        ? `${m.doctor.lengthSummary(s.shortest!, s.median!, s.longest!)} (${m.doctor.cyclesCounted(s.counted)})`
+        ? m.doctor.lengthSummary(s.shortest!, s.median!, s.longest!)
         : m.doctor.noFullCycle,
     )}
     {@render fact(m.doctor.regularity, regularity(s))}
@@ -235,7 +264,7 @@
   }
   th,
   td {
-    padding: 0.2rem 0.375rem 0.2rem 0;
+    padding: 0.2rem 0.25rem 0.2rem 0;
     border-bottom: 1px solid #c8c8c8;
     text-align: left;
     vertical-align: top;
