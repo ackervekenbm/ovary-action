@@ -10,6 +10,8 @@
 }
 :root {
   color-scheme: light dark;
+  /* Scrolls a focused control clear of the bottom bar and its round button. */
+  scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   /* Until the theme is known: the ground of the default one. */
   --bg: #ffffff;
   /* Headings and numbers. Reading text uses the phone's own font. */
@@ -62,6 +64,12 @@ button {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+/* Important, so that it also wins from a component's own button colours. */
+button:disabled {
+  background: var(--soft) !important;
+  color: var(--muted) !important;
+  cursor: default;
 }
 :focus-visible {
   outline: 3px solid var(--ink);

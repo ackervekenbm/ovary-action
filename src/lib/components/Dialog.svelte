@@ -19,7 +19,8 @@
   })
 </script>
 
-<dialog bind:this={dialog} aria-labelledby={id} onclose={() => (open = false)}>
+<!-- The close event comes late: by then the dialog may be open again. -->
+<dialog bind:this={dialog} aria-labelledby={id} onclose={() => (open = dialog.open)}>
   <header>
     <h2 {id}>{title}</h2>
     <button type="button" aria-label={m.common.close} onclick={() => dialog.close()}><Icon name="close" /></button>
