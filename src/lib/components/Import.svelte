@@ -5,7 +5,7 @@
 <script lang="ts">
   import { daysBetween } from '#lib/cycle/dates.ts'
   import type { Period } from '#lib/cycle/types.ts'
-  import { headerNames, importPeriods, MAX_BYTES, parseCsv, undoImport, type Order } from '#lib/data/csv.ts'
+  import { headerNames, importPeriods, MAX_BYTES, mayConfirm, parseCsv, undoImport, type Order } from '#lib/data/csv.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
@@ -20,7 +20,24 @@
   let undone = $state(false)
   let failed = $state(false)
 
-  const parsed = $derived(text === undefined ? undefined : parseCsv(text, app.today, app.doc, order))
+  // Lines whose long period she says is right.
+  let confirmed = $state.raw<number[]>([])
+
+  const parsed = $derived(text === undefined ? undefined : parseCsv(text, app.today, app.doc, order, confirmed))
+  // Every line with a problem, the long ones also after she has ticked them.
+  const listed = $derived.by(() => {
+    if (!parsed) return []
+    const all = parseCsv(text!, app.today, app.doc, order).problems
+    const now = new Map(parsed.problems.map((p) => [p.line, p]))
+    const lines = [...new Set([...all, ...parsed.problems].map((p) => p.line))].sort((a, b) => a - b)
+    return lines.map((line) => ({
+      line,
+      long: all.find((p) => p.line === line)?.period,
+      reason: now.get(line)?.reason,
+    }))
+  })
+  const allow = (line: number, on: boolean) =>
+    (confirmed = on ? [...confirmed, line] : confirmed.filter((l) => l !== line))
   const count = $derived(parsed?.periods.length ?? 0)
 
   const line = (p: Period) =>
@@ -32,6 +49,7 @@
     const file = input.files?.[0]
     if (!file) return
     text = order = done = undefined
+    confirmed = []
     skip = undone = failed = false
     problem = file.size > MAX_BYTES ? 'tooBig' : ''
     const reading = problem ? undefined : file.text()
@@ -88,20 +106,31 @@
       <fieldset>
         <legend>{m.import.dateOrder}</legend>
         <div class="buttons">
-          <Choice type="radio" name="order" label={m.import.dayFirst} checked={order === 'dmy'} onpick={() => ((order = 'dmy'), (skip = false))} />
-          <Choice type="radio" name="order" label={m.import.monthFirst} checked={order === 'mdy'} onpick={() => ((order = 'mdy'), (skip = false))} />
+          <Choice type="radio" name="order" label={m.import.dayFirst} checked={order === 'dmy'} onpick={() => ((order = 'dmy'), (skip = false), (confirmed = []))} />
+          <Choice type="radio" name="order" label={m.import.monthFirst} checked={order === 'mdy'} onpick={() => ((order = 'mdy'), (skip = false), (confirmed = []))} />
         </div>
       </fieldset>
     {/if}
     {#if !parsed.ambiguous}
-      {#if parsed.problems.length}
+      {#if listed.length}
         <h2>{m.import.problemsTitle}</h2>
         <ul>
-          {#each parsed.problems as p (p.line)}
-            <li>{m.import.problem(p.line, m.import.reasons[p.reason])}</li>
+          {#each listed as p (p.line)}
+            <li>
+              {m.import.problem(p.line, m.import.reasons[p.reason ?? 'long'])}
+              {#if p.long}
+                <br />{line(p.long)}
+                {#if mayConfirm(p.long)}
+                  <label class="check">
+                    <input type="checkbox" checked={confirmed.includes(p.line)} onchange={(e) => allow(p.line, e.currentTarget.checked)} />
+                    {m.import.datesRight}
+                  </label>
+                {/if}
+              {/if}
+            </li>
           {/each}
         </ul>
-        {#if count}
+        {#if parsed.problems.length && count}
           <label class="check"><input type="checkbox" bind:checked={skip} />{m.import.skipLines}</label>
         {/if}
       {/if}

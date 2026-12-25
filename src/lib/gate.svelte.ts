@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // First start: which step is showing. Kept in `meta`, so no backup carries it.
+import { backupStatus } from './backup/client.ts'
 import { meta } from './data/db.ts'
 import { needsHomeScreen, resumeAt, type Step } from './start.ts'
 
@@ -33,7 +34,9 @@ export const gate = {
     // The first two are worked out again each time; losing the note only repeats a step.
     if (next !== 'language' && next !== 'home') void meta.set('startStep', next).catch(() => {})
   },
+  // First start only ends once a code is stored and she has typed it, however she got here.
   async finish(): Promise<void> {
+    if (!(await backupStatus().catch(() => null))?.confirmed) return this.go('code')
     await meta.setAll({ started: true, startStep: undefined }).catch(() => {})
     step = null
   },

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { emptyDoc, type Doc, type Period } from '../cycle/types.ts'
-import { MAX_BYTES, MAX_LINES, importPeriods, parseCsv, toCsv, undoImport } from './csv.ts'
+import { MAX_BYTES, MAX_LINES, importPeriods, mayConfirm, parseCsv, toCsv, undoImport } from './csv.ts'
 import { addDays } from '../cycle/dates.ts'
 
 const today = '2026-12-10'
@@ -74,8 +74,8 @@ describe('parseCsv', () => {
       { line: 8, reason: 'date' },
       { line: 10, reason: 'duplicate' },
       { line: 11, reason: 'overlap' },
-      { line: 12, reason: 'long' },
-      { line: 13, reason: 'long' },
+      { line: 12, reason: 'long', period: { start: '2025-09-02', end: '2026-07-09' } },
+      { line: 13, reason: 'long', period: { start: '2026-07-01', end: '2026-07-15' } },
     ])
   })
 
@@ -138,6 +138,34 @@ describe('parseCsv', () => {
     const csv = toCsv(doc, delimiter)
     expect(new TextEncoder().encode(csv).length).toBeLessThan(MAX_BYTES)
     expect(parse(csv)).toEqual({ periods: doc.periods, problems: [], daysLeftOut: 3650 })
+  })
+})
+
+describe('a period longer than 14 days', () => {
+  // Her own export, with a real period of 16 days.
+  const long = { start: '2026-09-02', end: '2026-09-17' }
+  const csv = toCsv({ ...emptyDoc(), periods: [long] })
+
+  it('is a problem line until she says its dates are right', () => {
+    expect(parse(csv)).toEqual({ periods: [], problems: [{ line: 2, reason: 'long', period: long }] })
+    expect(parseCsv(csv, today, emptyDoc(), undefined, [2])).toEqual({ periods: [long], problems: [] })
+  })
+
+  it('still has to fit beside the others', () => {
+    const doc = { ...emptyDoc(), periods: [{ start: '2026-09-10', end: '2026-09-12' }] }
+    expect(parseCsv(csv, today, doc, undefined, [2]).problems).toEqual([{ line: 2, reason: 'overlap' }])
+  })
+
+  it('cannot be confirmed past 90 days, as with a mistyped year', () => {
+    const read = parseCsv('02.09.2025;07.09.2026', today, emptyDoc(), undefined, [1])
+    expect(read.periods).toEqual([])
+    expect(read.problems).toEqual([{ line: 1, reason: 'long', period: { start: '2025-09-02', end: '2026-09-07' } }])
+    expect(mayConfirm(read.problems[0]!.period!)).toBe(false)
+    expect(mayConfirm(long)).toBe(true)
+  })
+
+  it('leaves no other problem open to being overruled', () => {
+    expect(parseCsv('2026-12-11', today, emptyDoc(), undefined, [1]).problems).toEqual([{ line: 1, reason: 'future' }])
   })
 })
 

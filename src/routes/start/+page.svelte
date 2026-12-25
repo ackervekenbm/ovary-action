@@ -25,6 +25,7 @@
   let codeFailed = $state(false)
   let editor = $state<PeriodEditor>()
   let copied = $state<boolean>()
+  let notice = $state('')
 
   const safari = isSafari(navigator.userAgent)
   const address = `${location.origin}${resolve('/')}`
@@ -62,9 +63,13 @@
 
   // A restored phone has its code already; the first backup need not hold her up. A file sealed with another
   // code leaves the phone's own one, which she still has to type.
-  async function restored() {
+  async function restored(problem = '') {
     await backups.refresh()
-    if (backups.status?.code && !backups.status.confirmed) return gate.go('code')
+    // Also when the code could not be stored: the start only ends with a stored code she has typed.
+    if (!backups.status?.confirmed) {
+      notice = problem
+      return gate.go('code')
+    }
     void backupNow().then(() => backups.refresh())
     void gate.finish()
   }
@@ -99,7 +104,7 @@
     <p>{m.start.openInSafari}</p>
     <p class="address">{address}</p>
     <button type="button" class="pill" onclick={copyAddress}>{m.recovery.copy}</button>
-    <p role="status">{copied === undefined ? '' : copied ? m.recovery.copied : ''}</p>
+    <p role="status">{copied === undefined ? '' : copied ? m.recovery.copied : m.start.selectAddress}</p>
   {:else}
   <ol>
     <li>
@@ -155,6 +160,7 @@
   <PeriodEditor bind:this={editor} />
 {:else if step === 'code'}
   <h1 tabindex="-1" {@attach focus}>{m.recovery.title}</h1>
+  {#if notice}<p class="wrong" role="alert">{notice}</p>{/if}
   <RecoveryCode />
   {#if codeFailed}
     <p class="wrong" role="alert">{m.recovery.checkFailed}</p>

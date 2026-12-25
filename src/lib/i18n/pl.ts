@@ -525,6 +525,7 @@ export const pl = {
   },
 
   start: {
+    selectAddress: 'Zaznacz adres i skopiuj go.',
     openInSafari: 'Najpierw otwórz tę stronę w Safari. Skopiuj adres i wklej go tam.',
     menuRow: 'Do ekranu początkowego',
     welcome: 'Twój cykl, zapisany w Twoim telefonie.',
@@ -548,7 +549,7 @@ export const pl = {
     readFailed: 'Nie udało się odczytać nowszej kopii, więc nie można pokazać, co w niej jest.',
     otherChoice: 'Inne rozwiązanie',
     keepBlind:
-      'Zostawienie danych z tego telefonu zapisze je jako najnowszą kopię, choć zawartość tamtej nie jest znana. Tamta zostanie przez jakiś czas wśród starszych wersji.',
+      'Jeśli zostawisz dane z tego telefonu, zapiszą się jako najnowsza kopia, choć nie wiadomo, co jest w tamtej. Tamta pozostanie przez jakiś czas wśród starszych wersji.',
     thisPhone: 'W tym telefonie',
     newer: (when: string) => `W nowszej kopii, zapisanej ${when}`,
     choice:
@@ -577,7 +578,7 @@ export const pl = {
     check: 'Sprawdź',
     checking: 'Sprawdzanie…',
     checkFailed: 'Nie udało się tego zapisać. Spróbuj ponownie.',
-    copyFailed: 'Tutaj nie da się skopiować. Zapisz kod na kartce.',
+    copyFailed: 'Zaznacz kod i skopiuj go albo zapisz na kartce.',
     newCodeAsk: 'Tak, utwórz nowy kod',
     newCodeDone: 'Nowy kod jest gotowy. Zapisz go poza telefonem, a potem wpisz poniżej.',
     making: 'Tworzenie nowego kodu…',
@@ -599,7 +600,7 @@ export const pl = {
   restore: {
     server: 'Domowy serwer odpowiedział błędem. Spróbuj ponownie później.',
     codeNotStored:
-      'Wpisy zostały przywrócone, ale nie udało się zapisać kodu odzyskiwania w telefonie. Sprawdź ustawienia kopii zapasowej.',
+      'Wpisy zostały przywrócone, ale nie udało się zapisać kodu odzyskiwania w telefonie. Sprawdź kod odzyskiwania.',
     failed: 'Nie udało się przywrócić danych. W telefonie nic się nie zmieniło.',
     undone: 'Cofnięto. Wróciło to, co było wcześniej.',
     title: 'Przywracanie',
@@ -624,8 +625,9 @@ export const pl = {
 
   import: {
     tooMany: 'Ten plik ma za dużo wierszy.',
+    datesRight: 'Te daty są prawidłowe, zaimportuj',
     toAdd: 'Okresy do dodania',
-    daysLeftOut: (n: number) => `Wpisy z dni z tego pliku nie są importowane: ${n}.`,
+    daysLeftOut: (n: number) => `Pominięte wpisy dzienne z tego pliku: ${n}.`,
     example: 'Dwa wiersze przykładowego pliku:',
     exampleFile: 'Początek;Koniec\n02.09.2026;07.09.2026',
     more: 'Więcej o pliku',

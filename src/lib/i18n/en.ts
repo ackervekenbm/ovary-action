@@ -534,6 +534,7 @@ export const en = {
   },
 
   start: {
+    selectAddress: 'Select the address and copy it.',
     openInSafari: 'First open this page in Safari. Copy the address and paste it there.',
     menuRow: 'Add to Home Screen',
     welcome: 'Your cycle, kept on your phone.',
@@ -586,7 +587,7 @@ export const en = {
     check: 'Check',
     checking: 'Checking…',
     checkFailed: "That couldn't be saved. Try again.",
-    copyFailed: "Copying isn't possible here. Write the code down.",
+    copyFailed: 'Select the code and copy it, or write it down.',
     newCodeAsk: 'Yes, make a new code',
     newCodeDone: 'New code made. Keep it, then type it back.',
     making: 'Making a new code…',
@@ -608,7 +609,7 @@ export const en = {
   restore: {
     server: 'The home server answered with an error. Try again later.',
     codeNotStored:
-      'Your entries were restored, but the recovery code could not be stored on this phone, so check the backup settings.',
+      'Your entries were restored, but the recovery code could not be stored on this phone, so check your recovery code.',
     failed: "Restoring didn't work. Nothing on this phone was changed.",
     undone: 'Undone. What was there before is back.',
     title: 'Restore',
@@ -633,6 +634,7 @@ export const en = {
 
   import: {
     tooMany: 'This file has too many lines.',
+    datesRight: 'These dates are right, import it',
     toAdd: 'Periods to be added',
     daysLeftOut: (n: number) => `Day entries in this file are not imported: ${n}.`,
     example: 'Two lines of an example file:',

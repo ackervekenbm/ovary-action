@@ -12,14 +12,19 @@ export const MAX_BYTES = 5_000_000
 // Lines that could be periods; her export's day rows do not count.
 export const MAX_LINES = 2000
 const MAX_RAW_LINES = 100_000
-// Longer is more likely a mistyped date than a period.
+// Longer is more likely a mistyped date than a period, so she has to confirm it, and past the second
+// length she cannot.
 const LONGEST = 14
+const LONGEST_CONFIRMED = 90
+
+const length = (p: Period) => daysBetween(p.start, p.end!) + 1
+export const mayConfirm = (p: Period): boolean => length(p) <= LONGEST_CONFIRMED
 
 export type Order = 'dmy' | 'mdy'
 export type Reason = 'date' | 'order' | 'future' | 'long' | 'overlap' | 'duplicate' | 'quote'
 export type Parsed = {
   periods: Period[]
-  problems: { line: number; reason: Reason }[]
+  problems: { line: number; reason: Reason; period?: Period }[] // `period`: the dates of a 'long' one
   ambiguous?: true // she has to say which order; nothing is read until then
   unreadable?: true
   tooMany?: true
@@ -118,7 +123,14 @@ function toDate(cell: string, order?: Order): string | null {
 
 // Nothing of hers is changed here. A line that touches a period she has, or an earlier line, is a problem.
 // Every line with something on it is a period, a problem, the header or a counted day row.
-export function parseCsv(text: string, today = localToday(), doc: Doc = emptyDoc(), order?: Order): Parsed {
+// `confirmed`: lines whose long period she says is right.
+export function parseCsv(
+  text: string,
+  today = localToday(),
+  doc: Doc = emptyDoc(),
+  order?: Order,
+  confirmed: readonly number[] = [],
+): Parsed {
   const none = { periods: [], problems: [] }
   if (text.includes('\0')) return { ...none, unreadable: true }
   const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)
@@ -173,14 +185,17 @@ export function parseCsv(text: string, today = localToday(), doc: Doc = emptyDoc
           ? 'order'
           : from > today || (to && to > today)
             ? 'future'
-            : to && daysBetween(from, to) >= LONGEST
+            : to &&
+                daysBetween(from, to) >= LONGEST &&
+                !(confirmed.includes(row.line) && mayConfirm({ start: from, end: to }))
               ? 'long'
               : taken.has(from)
               ? 'duplicate'
               : covered.some((c) => from <= c.end && (to ?? from) >= c.start)
                 ? 'overlap'
                 : null
-    if (reason) problems.push({ line: row.line, reason })
+    if (reason)
+      problems.push({ line: row.line, reason, ...(reason === 'long' && { period: { start: from!, end: to! } }) })
     else {
       taken.add(from!)
       covered.push({ start: from!, end: to ?? from! })

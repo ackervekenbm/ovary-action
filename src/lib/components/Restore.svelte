@@ -14,7 +14,7 @@
   import { fmtDate, fmtTime, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
 
-  let { onrestored }: { onrestored?: () => void } = $props()
+  let { onrestored }: { onrestored?: (problem?: string) => void } = $props()
 
   let code = $state('')
   let busy = $state(false)
@@ -84,7 +84,7 @@
       versions = []
       done = 'restored'
       undoable = before
-      if (!before) onrestored?.()
+      if (!before) onrestored?.(problem)
       return true
     })
 
@@ -135,7 +135,7 @@
   {#if done === 'restored' && undoable}
     <div class="buttons">
       <button type="button" class="ghost" onclick={undo}>{m.restore.undo}</button>
-      {#if onrestored}<button type="button" class="pill" onclick={onrestored}>{m.common.next}</button>{/if}
+      {#if onrestored}<button type="button" class="pill" onclick={() => onrestored(problem)}>{m.common.next}</button>{/if}
     </div>
   {/if}
 </div>
