@@ -8,3 +8,7 @@ it('formats the build time in UTC, and leaves a local build blank', () => {
   expect(buildInfo('abc', '2026-12-24T23:30:00Z', 'o/r').time).toBe('24 December 2026 at 23:30 UTC')
   expect(buildInfo('dev', '', 'o/r')).toEqual({ sha: 'dev', time: '', repo: 'o/r' })
 })
+
+it('formats in her language', () => {
+  expect(buildInfo('abc', '2026-12-24T23:30:00Z', 'o/r', 'pl-PL').time).toBe('24 grudnia 2026 23:30 UTC')
+})

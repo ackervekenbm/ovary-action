@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** Which build is running, for the About page. */
-export function buildInfo(sha: string, time: string, repo: string) {
+export function buildInfo(sha: string, time: string, repo: string, locale = 'en-GB') {
   const built = new Date(time)
-  // The server knows nothing about where the reader is, so the zone is named.
+  // The same everywhere, so the zone is named.
   const format = {
     year: 'numeric',
     month: 'long',
@@ -16,7 +16,7 @@ export function buildInfo(sha: string, time: string, repo: string) {
   } as const
   return {
     sha, // 'dev' for a local build
-    time: isNaN(+built) ? '' : new Intl.DateTimeFormat('en-GB', format).format(built),
+    time: isNaN(+built) ? '' : new Intl.DateTimeFormat(locale, format).format(built),
     repo, // GitHub owner/name
   }
 }
