@@ -13,7 +13,7 @@
   import { themeFor } from '#lib/themes/index.ts'
   import SaveError from './SaveError.svelte'
 
-  let { onperiods }: { onperiods: (target: string) => void } = $props()
+  let { onperiods }: { onperiods: (target: string, from: EventTarget | null) => void } = $props()
 
   const { Art } = $derived(themeFor(app.doc.settings.theme, app.today))
   const a = $derived(app.analysis)
@@ -84,7 +84,7 @@
     if (undo && JSON.stringify(app.doc) !== undo.after) undo = null
   })
 
-  const press = (kind: 'start' | 'end') =>
+  const press = (kind: 'start' | 'end', from: EventTarget | null) =>
     once(async () => {
       failed = false
       const periods = app.doc.periods
@@ -105,7 +105,7 @@
       // Changed elsewhere: show how it stands, and the period if it is still there.
       if (behind) {
         await app.reload()
-        if (app.doc.periods.some((p) => p.start === running)) onperiods(running!)
+        if (app.doc.periods.some((p) => p.start === running)) onperiods(running!, from)
         else await focusCircle()
         return false
       }
@@ -130,7 +130,7 @@
         await focusCircle()
       }
       return ok
-    })
+    }, true)
 </script>
 
 <div class="hero">
@@ -153,7 +153,7 @@
       {#each face.small ?? [] as line (line)}<small aria-hidden="true">{line}</small>{/each}
     </svelte:element>
     {#if action}
-      <button type="button" class="pill" onclick={() => press(action)}>
+      <button type="button" class="pill" onclick={(e) => press(action, e.currentTarget)}>
         {action === 'start' ? m.calendar.logStart : m.calendar.logEnd}
       </button>
     {/if}
@@ -184,7 +184,7 @@
     <p>{m.pause.reasons[now.reason]}</p>
   {:else if now.kind === 'empty'}
     <p>{m.calendar.emptyHint}</p>
-    <button type="button" class="ghost" onclick={() => onperiods('new')}>{m.periodEditor.add}</button>
+    <button type="button" class="ghost" onclick={(e) => onperiods('new', e.currentTarget)}>{m.periodEditor.add}</button>
   {/if}
 </div>
 

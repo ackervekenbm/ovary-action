@@ -4,18 +4,23 @@
 // Buttons that change her data, and may put another button in the same place.
 import { tick } from 'svelte'
 
-let locked = false
+let saving = false
+let waiting: ReturnType<typeof setTimeout> | undefined
 
 // The second tap of a double tap is ignored, on any such button. `change` says whether it changed anything.
-export async function once(change: () => Promise<boolean>): Promise<void> {
-  if (locked) return
-  locked = true
+// Undo is `atOnce`: she may press it straight away, though never while something is still being saved.
+export async function once(change: () => Promise<boolean>, atOnce = false): Promise<void> {
+  if (saving || (waiting && !atOnce)) return
+  saving = true
   let changed = false
   try {
     changed = await change()
   } finally {
-    if (changed) setTimeout(() => (locked = false), 500)
-    else locked = false
+    saving = false
+    if (changed) {
+      clearTimeout(waiting)
+      waiting = setTimeout(() => (waiting = undefined), 500)
+    }
   }
 }
 

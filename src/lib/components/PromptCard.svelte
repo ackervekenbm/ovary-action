@@ -11,7 +11,7 @@
   import { focusCircle, once } from '#lib/press.ts'
   import SaveError from './SaveError.svelte'
 
-  let { onperiods }: { onperiods: (target: string) => void } = $props()
+  let { onperiods }: { onperiods: (target: string, from: EventTarget | null) => void } = $props()
 
   const prompt = $derived(prompts(app.doc, app.analysis)[0])
   // Another period after this one rules out "still going".
@@ -43,7 +43,7 @@
     })
   }
   // Also ignored right after a change: the next question's button may be under the same finger.
-  const edit = (target: string) => once(async () => (onperiods(target), false))
+  const edit = (target: string, from: EventTarget | null) => once(async () => (onperiods(target, from), false))
 
   function end(event: SubmitEvent) {
     event.preventDefault()
@@ -69,11 +69,11 @@
       {/if}
     {:else if prompt.kind === 'tooClose'}
       <button type="button" class="pill" onclick={() => answer({ closeOk: true })}>{m.prompts.bothRight}</button>
-      <button type="button" class="ghost" onclick={() => edit(prompt.start)}>{m.prompts.fix}</button>
+      <button type="button" class="ghost" onclick={(e) => edit(prompt.start, e.currentTarget)}>{m.prompts.fix}</button>
     {:else if prompt.kind === 'overlap'}
-      <button type="button" class="pill" onclick={() => edit(prompt.start)}>{m.prompts.fix}</button>
+      <button type="button" class="pill" onclick={(e) => edit(prompt.start, e.currentTarget)}>{m.prompts.fix}</button>
     {:else}
-      <button type="button" class="pill" onclick={() => edit('new')}>{m.prompts.addMissing}</button>
+      <button type="button" class="pill" onclick={(e) => edit('new', e.currentTarget)}>{m.prompts.addMissing}</button>
       <button type="button" class="ghost" onclick={() => answer({ missedBefore: false })}>{m.prompts.gapRight}</button>
     {/if}
     <!-- A later save that works clears the store's error, and this with it. -->

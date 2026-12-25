@@ -2,7 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!-- Every period, also far in the past: add, move, end or remove. Open it with show('all'), show('new')
-     or show(start). -->
+     or show(start), and the button that was tapped. -->
 <script lang="ts">
   import { tick } from 'svelte'
   import { addPeriod, movePeriod, removePeriod } from '#lib/data/periods.ts'
@@ -37,11 +37,11 @@
     view = 'form'
   }
 
-  export function show(target: string) {
+  export function show(target: string, from: EventTarget | null) {
     fromList = target === 'all'
     if (fromList) view = 'list'
     else form(target === 'new' ? null : target)
-    opener = document.activeElement
+    opener = from as HTMLElement | null
     open = true
     void focusTitle()
   }
@@ -64,14 +64,16 @@
     open = false
   }
 
-  // Closing gives the focus back to the button that opened the sheet. It may have gone with the answer.
-  let opener: Element | null = null
+  // Closing gives the focus back to the button that opened the sheet, unless it has gone with the answer.
+  // Passed in, because Safari does not focus a tapped button, so the browser cannot do this itself.
+  let opener: HTMLElement | null = null
   let wasOpen = false
   $effect(() => {
     if (open) wasOpen = true
     else if (wasOpen) {
       wasOpen = false
-      if (!opener?.isConnected || opener === document.body) void focusCircle()
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+      else void focusCircle()
     }
   })
 

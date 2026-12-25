@@ -11,7 +11,7 @@
   import { m } from '#lib/i18n/index.svelte.ts'
 
   let editor: PeriodEditor
-  const periods = (target: string) => editor.show(target)
+  const periods = (target: string, from: EventTarget | null) => editor.show(target, from)
 </script>
 
 <svelte:head><title>{m.nav.calendar} · {m.common.appName}</title></svelte:head>
@@ -24,8 +24,8 @@
 <!-- With no period yet, the circle already offers to add one. -->
 {#if app.doc.periods.length}
   <div>
-    <button type="button" class="ghost" onclick={() => periods('all')}>{m.periodEditor.all}</button>
-    <button type="button" class="ghost" onclick={() => periods('new')}>{m.periodEditor.add}</button>
+    <button type="button" class="ghost" onclick={(e) => periods('all', e.currentTarget)}>{m.periodEditor.all}</button>
+    <button type="button" class="ghost" onclick={(e) => periods('new', e.currentTarget)}>{m.periodEditor.add}</button>
   </div>
 {/if}
 <PeriodEditor bind:this={editor} />

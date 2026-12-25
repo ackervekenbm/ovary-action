@@ -30,4 +30,15 @@ describe('once', () => {
     await once(change)
     expect(change).toHaveBeenCalledTimes(3)
   })
+
+  it('lets Undo through during the wait, but only once at a time and without ending the wait', async () => {
+    const other = vi.fn(async () => true)
+    const undo = vi.fn(async () => true)
+    await once(other)
+    await Promise.all([once(undo, true), once(undo, true)])
+    expect(undo).toHaveBeenCalledTimes(1)
+    await once(async () => false, true)
+    await once(other)
+    expect(other).toHaveBeenCalledTimes(1)
+  })
 })
