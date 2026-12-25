@@ -3,12 +3,17 @@
 
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity'
+  import { goto } from '$app/navigation'
+  import { resolve } from '$app/paths'
   import { page } from '$app/state'
+  import { backups } from '#lib/backup/status.svelte.ts'
   import Nav from '#lib/components/Nav.svelte'
   import { NewerDataError } from '#lib/data/migrate.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { gate } from '#lib/gate.svelte.ts'
   import { detectLanguage, m, setLanguage } from '#lib/i18n/index.svelte.ts'
   import { themeFor } from '#lib/themes/index.ts'
+  import { onWiped } from '#lib/wiped.ts'
   import type { LayoutProps } from './$types'
   import '../app.css'
 
@@ -17,7 +22,28 @@
   const dark = new MediaQuery('prefers-color-scheme: dark')
   const theme = $derived(themeFor(app.doc.settings.theme, app.today))
   // Opened from a day, with their own way back.
-  const withoutNav = $derived(['/log', '/day'].includes(page.route.id ?? ''))
+  const withoutNav = $derived(['/log', '/day', '/start'].includes(page.route.id ?? ''))
+  // Readable before first start is over.
+  const free = $derived(['/start', '/about'].includes(page.route.id ?? ''))
+
+  let asked = false
+  $effect(() => {
+    if (!app.ready || asked) return
+    asked = true
+    const { periods, days, pauses } = app.doc
+    const hasData = periods.length > 0 || Object.keys(days).length > 0 || pauses.length > 0
+    void gate.load(hasData)
+    void backups.open()
+  })
+  $effect(() => {
+    if (gate.step && !free) void goto(resolve('/start'), { replaceState: true })
+  })
+  // A phone keeps the app open for days, so coming back to it is opening it too.
+  const reopened = () => {
+    if (app.ready && document.visibilityState === 'visible') void backups.open()
+  }
+  // Another tab deleted everything: start over, holding nothing.
+  onWiped(() => location.replace(resolve('/start')))
 
   // Before the page is drawn, so nothing shows in the wrong language or colours.
   $effect.pre(() => {
@@ -35,13 +61,21 @@
   })
 </script>
 
+<svelte:document onvisibilitychange={reopened} />
+
 <div class="frame">
   {#if app.loadError}
     <main>
       <p role="alert">{app.loadError instanceof NewerDataError ? m.errors.newerData : m.errors.loadFailed}</p>
     </main>
-  {:else if app.ready}
+  {:else if app.ready && gate.step !== undefined && (!gate.step || free)}
     <main>
+      {#if backups.removed}
+        <div role="status" class="card removed">
+          {m.delete.finished}
+          <button type="button" class="ghost" onclick={() => (backups.removed = false)}>{m.common.close}</button>
+        </div>
+      {/if}
       {@render children()}
     </main>
     {#if !withoutNav}<Nav />{/if}
@@ -62,6 +96,9 @@
     /* The bottom leaves room for the round button. */
     padding: calc(env(safe-area-inset-top) + 1rem) max(1.25rem, env(safe-area-inset-right)) 2.25rem
       max(1.25rem, env(safe-area-inset-left));
+  }
+  .removed {
+    margin-bottom: 1rem;
   }
   p {
     margin: 2rem 0;

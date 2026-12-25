@@ -49,6 +49,8 @@
   let typed = $state('')
   const note = $derived(entry.note ?? (typed.trim() ? '' : typed))
 
+  const removeFuture = () => once(() => app.save((d) => void delete d.days[date]))
+
   let periodHeading = $state<HTMLElement>()
   let startFailed = $state(false)
   const start = () =>
@@ -130,6 +132,11 @@
 
 {#if date > app.today}
   <p>{m.log.future}</p>
+  <!-- Written while the phone's date was ahead: a restore would refuse it, so it can be taken out. -->
+  {#if stored}
+    <button type="button" class="ghost" onclick={removeFuture}>{m.notice.removeFuture}</button>
+    {#if app.saveError}<SaveError />{/if}
+  {/if}
 {:else}
   <section class="period">
     <div>

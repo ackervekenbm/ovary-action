@@ -45,6 +45,12 @@ const formatter = (options: Intl.DateTimeFormatOptions) =>
 
 export const fmtDate = (date: string, style: keyof typeof styles): string => formatter(styles[style]).format(Date.parse(date))
 
+// A moment, in her own time zone.
+export const fmtTime = (ms: number): string =>
+  new Intl.DateTimeFormat(locales[current], { dateStyle: 'medium', timeStyle: 'short' }).format(ms)
+
+export const locale = (): string => locales[current]
+
 export const fmtRange = (from: string, to: string, style: 'dayMonth' | 'short' | 'full' = 'dayMonth'): string =>
   formatter(styles[style]).formatRange(Date.parse(from), Date.parse(to))
 

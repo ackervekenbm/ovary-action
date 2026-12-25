@@ -96,6 +96,8 @@ export function createStore() {
     },
     // For a screen that finds it is behind, before the other tab's message has arrived.
     reload,
+    // Once the saves and reloads asked for so far are over.
+    settled: (): Promise<void> => queue(async () => {}),
     // True once it is stored. On false the document is unchanged, so the caller keeps what she typed.
     save: (change: (doc: Doc) => void): Promise<boolean> =>
       queue(async () => {

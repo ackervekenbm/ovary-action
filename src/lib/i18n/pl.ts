@@ -435,6 +435,13 @@ export const pl = {
     footer: 'Dane zapisane przez pacjentkę. Bez prognoz.',
   },
 
+  notice: {
+    code: 'Kod odzyskiwania nie jest jeszcze zapisany.',
+    future: (date: string) => `Jeden z wpisów ma datę późniejszą niż dzisiaj. Popraw: ${date}.`,
+    open: 'Otwórz kopię zapasową',
+    removeFuture: 'Usuń ten wpis',
+  },
+
   settings: {
     title: 'Ustawienia',
     predictions: 'Prognozy',
@@ -481,6 +488,17 @@ export const pl = {
   },
 
   pause: {
+    add: 'Dodaj przerwę',
+    none: 'Brak przerw.',
+    noEnd: 'Nie ma jeszcze ostatniego dnia',
+    removeAsk: 'Usunąć tę przerwę?',
+    fromToday: 'Pierwszy dzień przerwy',
+    problem: {
+      missing: 'Wybierz pierwszy dzień.',
+      future: 'Pierwszy dzień nie może być w przyszłości.',
+      order: 'Ostatni dzień nie może być przed pierwszym.',
+      overlap: 'Ta przerwa nakłada się na inną. Zmień tamtą albo wybierz inne daty.',
+    },
     reason: 'Powód',
     reasons: {
       hormonal: 'Antykoncepcja hormonalna',
@@ -501,6 +519,7 @@ export const pl = {
   },
 
   start: {
+    menuRow: 'Do ekranu początkowego',
     welcome: 'Twój cykl, zapisany w Twoim telefonie.',
     chooseLanguage: 'Wybierz język',
     homeTitle: 'Najpierw dodaj aplikację do ekranu początkowego',
@@ -508,7 +527,6 @@ export const pl = {
     homeShare: 'Stuknij w Safari przycisk „Udostępnij”.',
     homeAdd: 'Wybierz „Do ekranu początkowego”.',
     homeOpen: 'Otwórz Ovary Action z nowej ikony.',
-    continueHere: 'Kontynuuj w tej przeglądarce',
     howTitle: 'Jak chcesz zacząć?',
     fresh: 'Zacznij z pustym kalendarzem',
     restore: 'Przywróć dane kodem odzyskiwania',
@@ -520,6 +538,10 @@ export const pl = {
   },
 
   backup: {
+    thisPhone: 'W tym telefonie',
+    newer: (when: string) => `W nowszej kopii, zapisanej ${when}`,
+    choice:
+      'Te dane się różnią. Zostawienie danych z telefonu zapisze je jako najnowszą kopię; druga zostanie jeszcze przez jakiś czas wśród starszych wersji. Przywrócenie zastąpi dane w tym telefonie i można to cofnąć.',
     title: 'Kopia zapasowa',
     explain:
       'Raz dziennie, gdy domowy serwer jest dostępny, zapisuje się na nim zaszyfrowana kopia. Otworzy ją tylko Twój kod odzyskiwania. Przechowywanych jest 30 wersji dziennych i 24 miesięczne.',
@@ -541,6 +563,13 @@ export const pl = {
   },
 
   recovery: {
+    check: 'Sprawdź',
+    checking: 'Sprawdzanie…',
+    checkFailed: 'Nie udało się tego zapisać. Spróbuj ponownie.',
+    copyFailed: 'Tutaj nie da się skopiować. Zapisz kod na kartce.',
+    newCodeAsk: 'Tak, utwórz nowy kod',
+    newCodeDone: 'Nowy kod jest gotowy. Zachowaj go, a potem przepisz.',
+    making: 'Tworzenie nowego kodu…',
     title: 'Kod odzyskiwania',
     explain: 'Trzymaj ten kod poza telefonem, na przykład w menedżerze haseł albo na kartce.',
     lost: 'Jeśli stracisz i telefon, i kod, dane przepadną. Nikt ich nie odzyska.',
@@ -557,6 +586,8 @@ export const pl = {
   },
 
   restore: {
+    failed: 'Nie udało się przywrócić danych. W telefonie nic się nie zmieniło.',
+    undone: 'Cofnięto. Wróciło to, co było wcześniej.',
     title: 'Przywracanie',
     code: 'Kod odzyskiwania',
     find: 'Znajdź kopie',
@@ -578,6 +609,10 @@ export const pl = {
   },
 
   import: {
+    columns: (start: string, end: string) =>
+      `Daty w postaci 2026-12-31, 31/12/2026 lub 31.12.2026. Rozpoznawane nazwy kolumny z początkiem: ${start}. Z końcem: ${end}. Bez nich pierwsza kolumna to początek, a druga koniec.`,
+    tooBig: 'Ten plik jest za duży.',
+    undone: 'Cofnięto import.',
     title: 'Import wcześniejszych dat',
     explain:
       'Wybierz plik CSV, w którym każdy wiersz ma datę początku i datę końca. Przed zapisaniem zobaczysz wszystko.',
@@ -610,6 +645,8 @@ export const pl = {
   },
 
   delete: {
+    failed: 'Nie udało się wyczyścić telefonu. Spróbuj ponownie.',
+    startAgain: 'Zacznij od nowa',
     title: 'Usuń wszystko',
     explain: 'Najpierw znikną kopie zapasowe, potem wszystko z tego telefonu. Tego nie można cofnąć.',
     word: 'USUŃ',
@@ -623,6 +660,9 @@ export const pl = {
   },
 
   about: {
+    development: 'Wersja robocza',
+    serverSees:
+      'Serwer nie może odczytać Twoich kopii. Widzi, w które dni aplikacja była otwierana i mniej więcej ile jest danych.',
     title: 'O aplikacji',
     version: (sha: string) => `Wersja ${sha}`,
     built: (when: string) => `Zbudowano: ${when}`,

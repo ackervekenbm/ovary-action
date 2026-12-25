@@ -443,6 +443,14 @@ export const en = {
     footer: 'Logged by the patient. Contains no predictions.',
   },
 
+  // The one quiet notice on the calendar, and what is said on opening.
+  notice: {
+    code: 'Your recovery code is not saved yet.',
+    future: (date: string) => `An entry is dated after today. Please correct ${date}.`,
+    open: 'Open backup',
+    removeFuture: 'Remove this entry',
+  },
+
   settings: {
     title: 'Settings',
     predictions: 'Predictions',
@@ -489,6 +497,17 @@ export const en = {
   },
 
   pause: {
+    add: 'Add a pause',
+    none: 'No pauses.',
+    noEnd: 'No last day yet',
+    removeAsk: 'Remove this pause?',
+    fromToday: 'First day of the pause',
+    problem: {
+      missing: 'Choose the first day.',
+      future: "The first day can't be in the future.",
+      order: "The last day can't be before the first.",
+      overlap: 'This overlaps another pause. Change that one, or choose other dates.',
+    },
     reason: 'Reason',
     reasons: {
       hormonal: 'Hormonal birth control',
@@ -509,6 +528,7 @@ export const en = {
   },
 
   start: {
+    menuRow: 'Add to Home Screen',
     welcome: 'Your cycle, kept on your phone.',
     chooseLanguage: 'Choose your language',
     homeTitle: 'Add it to your home screen first',
@@ -516,7 +536,6 @@ export const en = {
     homeShare: 'Tap the Share button in Safari.',
     homeAdd: 'Choose “Add to Home Screen”.',
     homeOpen: 'Open Ovary Action from its new icon.',
-    continueHere: 'Continue in this browser',
     howTitle: 'How do you want to begin?',
     fresh: 'Start new',
     restore: 'Restore with a recovery code',
@@ -528,6 +547,10 @@ export const en = {
   },
 
   backup: {
+    thisPhone: 'On this phone',
+    newer: (when: string) => `In the newer backup, saved ${when}`,
+    choice:
+      'The two differ. Keeping this phone saves it as the newest backup; the other stays among the older versions for a while. Restoring replaces what is on this phone, and you can undo that.',
     title: 'Backup',
     explain:
       'Once a day, when your home server can be reached, a locked copy is saved there. Only your recovery code opens it. 30 daily and 24 monthly versions are kept.',
@@ -549,6 +572,13 @@ export const en = {
   },
 
   recovery: {
+    check: 'Check',
+    checking: 'Checking…',
+    checkFailed: "That couldn't be saved. Try again.",
+    copyFailed: "Copying isn't possible here. Write the code down.",
+    newCodeAsk: 'Yes, make a new code',
+    newCodeDone: 'New code made. Keep it, then type it back.',
+    making: 'Making a new code…',
     title: 'Recovery code',
     explain: 'Keep this code somewhere other than this phone, such as a password manager or on paper.',
     lost: 'If you lose both the phone and the code, your data is gone. Nobody can bring it back.',
@@ -565,6 +595,8 @@ export const en = {
   },
 
   restore: {
+    failed: "Restoring didn't work. Nothing on this phone was changed.",
+    undone: 'Undone. What was there before is back.',
     title: 'Restore',
     code: 'Recovery code',
     find: 'Find backups',
@@ -586,6 +618,10 @@ export const en = {
   },
 
   import: {
+    columns: (start: string, end: string) =>
+      `Dates as 2026-12-31, 31/12/2026 or 31.12.2026. Column names that are recognised, for the start: ${start}. For the end: ${end}. Without them, the first column is the start and the second the end.`,
+    tooBig: 'This file is too big.',
+    undone: 'Import undone.',
     title: 'Import past dates',
     explain: 'Choose a CSV file with a start date and an end date on each line. You see everything before it is saved.',
     choose: 'Choose a file',
@@ -617,6 +653,8 @@ export const en = {
   },
 
   delete: {
+    failed: "This phone couldn't be wiped. Try again.",
+    startAgain: 'Start again',
     title: 'Delete everything',
     explain: 'This removes your backups, then everything on this phone. It can’t be undone.',
     // What she types to confirm.
@@ -632,6 +670,9 @@ export const en = {
   },
 
   about: {
+    development: 'Development build',
+    serverSees:
+      "The server can't read your backups. It can see on which days the app was opened and roughly how much data there is.",
     title: 'About',
     version: (sha: string) => `Version ${sha}`,
     built: (when: string) => `Built ${when}`,
