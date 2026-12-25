@@ -1,13 +1,73 @@
 /* Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
    SPDX-License-Identifier: AGPL-3.0-or-later */
 
+/* The colours come from the theme: +layout.svelte sets every --name in lib/themes/index.ts. */
+@font-face {
+  font-family: 'Bricolage Grotesque'; /* its licence: lib/fonts/OFL.txt */
+  src: url('./lib/fonts/bricolage-grotesque.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: block;
+}
 :root {
   color-scheme: light dark;
-  font-family: ui-rounded, system-ui, sans-serif;
+  /* Until the theme is known: the ground of the default one. */
+  --bg: #ffffff;
+  /* Headings and numbers. Reading text uses the phone's own font. */
+  --display: var(--themeFont, 'Bricolage Grotesque'), system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171e;
+  }
+}
+* {
+  box-sizing: border-box;
 }
 body {
   margin: 0;
-  padding: 1rem;
-  background: light-dark(#fffaf7, #1d1719);
-  color: light-dark(#33262a, #f6ecee);
+  background: var(--bg);
+  color: var(--ink);
+  font: 0.9375rem/1.4 system-ui, sans-serif;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: 2rem;
+}
+h2 {
+  font-size: 1.2rem;
+}
+h3 {
+  font-size: 1.05rem;
+}
+a {
+  color: var(--accent);
+}
+button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+/* An open dialog keeps the page behind it still. */
+:root:has(dialog[open]) {
+  overflow: hidden;
 }
