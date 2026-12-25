@@ -67,4 +67,15 @@
     margin: 2rem 0;
     font-size: 1.05rem;
   }
+  @media print {
+    /* A flex column does not break across pages reliably. */
+    .frame {
+      display: block;
+      min-height: 0;
+    }
+    main {
+      max-width: none;
+      padding: 0;
+    }
+  }
 </style>

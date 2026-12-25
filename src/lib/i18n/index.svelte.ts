@@ -35,6 +35,7 @@ const styles = {
   weekdayDayMonth: { weekday: 'long', day: 'numeric', month: 'long' },
   month: { month: 'long', year: 'numeric' },
   full: { day: 'numeric', month: 'long', year: 'numeric' },
+  shortYear: { day: 'numeric', month: 'short', year: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>
 
 // A date string parses as UTC midnight, so it is formatted in UTC too.

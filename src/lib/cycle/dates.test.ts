@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { addDays, daysBetween, isDate, today } from './dates.ts'
+import { addDays, daysBetween, isDate, monthsBefore, today } from './dates.ts'
 
 describe('dates', () => {
   it('reads today from the local clock', () => {
@@ -21,6 +21,14 @@ describe('dates', () => {
     expect(addDays(date, n)).toBe(result)
     expect(daysBetween(date, result)).toBe(n)
   })
+
+  it.each([
+    ['2026-12-25', 6, '2026-06-25'],
+    ['2026-05-31', 3, '2026-02-28'],
+    ['2028-05-31', 3, '2028-02-29'],
+    ['2026-01-15', 3, '2025-10-15'],
+    ['2028-02-29', 12, '2027-02-28'],
+  ])('%s less %i months is %s', (date, n, result) => expect(monthsBefore(date, n)).toBe(result))
 
   it.each([
     ['2028-02-29', true],

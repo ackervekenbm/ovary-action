@@ -20,6 +20,7 @@ export type Cycle = {
   length?: number
   periodDays: number // the logged length, or while `open` as far as it may run
   loggedDays: number // of those, the ones to show as logged
+  confirmedDays: number // up to the end she gave, or the last day she said or logged it was still going
   open: boolean // the period has no logged end
   unknown: boolean // touches a pause, holds an emergency pill, misses an entry or has a doubtful start: no fertile estimate
   askGap: boolean // so long that an entry may be missing, and she has not said
@@ -30,10 +31,12 @@ export type Analysis = {
   state: State
   next: Range[]
   basis: 'history' | 'typed' | 'none'
+  used: Cycle[] // the cycles the figures come from
   lengths: number[]
   median?: number
   shortest?: number
   longest?: number
+  limit: number // the largest difference that still counts as regular at her age
   regularity: 'regular' | 'irregular' | 'unlabelled' | 'tooFew'
   provisional: boolean
   unusual: 'short' | 'long' | null
@@ -69,6 +72,32 @@ function recent<T extends { start: string }>(items: T[], today: string): T[] {
 }
 
 export const inPause = (pauses: Pause[], date: string) => pauses.some((p) => p.from <= date && (!p.to || date <= p.to))
+
+export const ageOn = (doc: Doc, today: string) =>
+  doc.settings.birthYear ? Number(today.slice(0, 4)) - doc.settings.birthYear : undefined
+
+// The one place figures and labels come from, for any set of counted cycle lengths.
+export function cycleStats(lengths: number[], age: number | undefined) {
+  const n = lengths.length
+  const mid = n ? median(lengths) : undefined
+  const shortest = n ? Math.min(...lengths) : undefined
+  const longest = n ? Math.max(...lengths) : undefined
+  const limit = age && ((age >= 18 && age <= 25) || (age >= 42 && age <= 45)) ? 9 : 7
+  let regularity: 'regular' | 'irregular' | 'unlabelled' | 'tooFew' = 'tooFew'
+  if (n >= 3) {
+    if (age && (age < 18 || age > 45)) regularity = 'unlabelled'
+    else regularity = longest! - shortest! <= limit ? 'regular' : 'irregular'
+  }
+  return {
+    median: mid,
+    shortest,
+    longest,
+    limit,
+    regularity,
+    provisional: (regularity === 'regular' || regularity === 'irregular') && n <= 5,
+    unusual: n < 3 ? null : mid! < 21 ? ('short' as const) : mid! > 35 ? ('long' as const) : null,
+  }
+}
 
 // Oldest first, one per start date (the one with an end), none in the future, no end after today.
 function periodsUpTo(doc: Doc, today: string): Period[] {
@@ -127,12 +156,14 @@ export function analyse(doc: Doc, today: string): Analysis {
     const runsTo = p.end ?? (end && end < latest ? end : latest)
     // While it can still be running it is logged up to today, afterwards only as far as she confirmed.
     const loggedTo = p.end ?? (!next && today <= runsTo ? today : end && end < confirmed ? end : confirmed)
+    const knownTo = [p.end ?? (end && end < confirmed ? end : confirmed), today].sort()[0]!
     return {
       start: p.start,
       end,
       length,
       periodDays: daysBetween(p.start, runsTo) + 1,
       loggedDays: daysBetween(p.start, loggedTo) + 1,
+      confirmedDays: daysBetween(p.start, knownTo) + 1,
       open: !p.end,
       unknown,
       askGap,
@@ -140,22 +171,14 @@ export function analyse(doc: Doc, today: string): Analysis {
     }
   })
 
-  const lengths = recent(
+  const used = recent(
     cycles.filter((c) => c.counted),
     today,
-  ).map((c) => c.length!)
+  )
+  const lengths = used.map((c) => c.length!)
+  const stats = cycleStats(lengths, ageOn(doc, today))
+  const { median: mid, shortest, longest } = stats
   const n = lengths.length
-  const mid = n ? median(lengths) : undefined
-  const shortest = n ? Math.min(...lengths) : undefined
-  const longest = n ? Math.max(...lengths) : undefined
-
-  const age = doc.settings.birthYear && Number(today.slice(0, 4)) - doc.settings.birthYear
-  let regularity: Analysis['regularity'] = 'tooFew'
-  if (n >= 3) {
-    const limit = age && ((age >= 18 && age <= 25) || (age >= 42 && age <= 45)) ? 9 : 7
-    if (age && (age < 18 || age > 45)) regularity = 'unlabelled'
-    else regularity = longest! - shortest! <= limit ? 'regular' : 'irregular'
-  }
 
   const last = cycles.at(-1)
   const typed = doc.settings.typicalCycle
@@ -201,13 +224,9 @@ export function analyse(doc: Doc, today: string): Analysis {
     state,
     next,
     basis,
+    used,
     lengths,
-    median: mid,
-    shortest,
-    longest,
-    regularity,
-    provisional: (regularity === 'regular' || regularity === 'irregular') && n <= 5,
-    unusual: n < 3 ? null : mid! < 21 ? 'short' : mid! > 35 ? 'long' : null,
+    ...stats,
     periodLength,
     cycles,
     unreliable: !!last?.unknown && pills.some((d) => d >= last.start),

@@ -12,6 +12,13 @@ export const today = (now = new Date()): string => format(now.getFullYear(), now
 
 export const addDays = (date: string, n: number): string => new Date(utc(date) + n * DAY).toISOString().slice(0, 10)
 
+// The same day n calendar months earlier, or the last day of that month if it is shorter.
+export const monthsBefore = (date: string, n: number): string => {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
+  const last = new Date(Date.UTC(year, month - n, 0)).getUTCDate()
+  return new Date(Date.UTC(year, month - 1 - n, Math.min(day, last))).toISOString().slice(0, 10)
+}
+
 export const daysBetween = (from: string, to: string): number => Math.round((utc(to) - utc(from)) / DAY)
 
 // The round trip catches days that do not exist, such as 30 February.

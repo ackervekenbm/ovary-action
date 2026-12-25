@@ -356,46 +356,6 @@
   .row {
     display: flex;
   }
-  .switch {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    min-height: 2.75rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  /* The knob's side shows the state, as well as the colour. */
-  .switch input {
-    appearance: none;
-    position: relative;
-    flex: none;
-    width: 3.25rem;
-    height: 2rem;
-    margin: 0;
-    border: 2px solid var(--muted);
-    border-radius: 1rem;
-    cursor: pointer;
-  }
-  .switch input::before {
-    content: '';
-    position: absolute;
-    top: 0.25rem;
-    left: 0.25rem;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: 50%;
-    background: var(--muted);
-  }
-  .switch input:checked {
-    border-color: var(--ink);
-    background: var(--ink);
-  }
-  .switch input:checked::before {
-    left: 1.5rem;
-    background: var(--bg);
-  }
   .sex p {
     margin: 0.5rem 0;
   }
