@@ -5,12 +5,16 @@
 
 type Browser = { userAgent: string; maxTouchPoints?: number; standalone?: boolean }
 
-// Safari on an iPhone or iPad, in a tab: the home screen app keeps its own data, so entries made here
-// would not follow. Other browsers there name themselves; an app's built-in browser does not, and is held too.
+// Other browsers on these devices name themselves, and an app's built-in browser lacks the version.
+export const isSafari = (userAgent: string): boolean =>
+  /Version\/[\d.]+.*Safari\//.test(userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(userAgent)
+
+// Any browser on an iPhone or iPad, outside the home screen app: that app keeps its own data, so entries
+// made here would not follow.
 export function needsHomeScreen(nav: Browser, standaloneDisplay: boolean): boolean {
   if (standaloneDisplay || nav.standalone) return false
   const apple = /iPhone|iPad|iPod/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints! > 1)
-  return apple && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(nav.userAgent)
+  return apple
 }
 
 export const steps = ['language', 'home', 'how', 'past', 'code'] as const

@@ -233,3 +233,23 @@ describe('replace, undo, wipe', () => {
     await expect(undoReplace()).rejects.toThrow()
   })
 })
+
+describe('a tab that was open before a wipe', () => {
+  it('writes nothing back, while the app opened afterwards works', async () => {
+    vi.resetModules()
+    const stale = await import('./db.ts')
+    await stale.edit((d) => void (d.days['2026-12-01'] = { note: 'old' }))
+    await wipe()
+    await expect(stale.edit((d) => void (d.days['2026-12-01'] = { note: 'old' }))).rejects.toThrow('wiped')
+    await expect(stale.replaceDoc(emptyDoc())).rejects.toThrow('wiped')
+    await expect(stale.undoReplace()).rejects.toThrow('wiped')
+    await stale.load()
+    await expect(stale.edit(() => {})).rejects.toThrow('wiped')
+    expect(await load()).toBeNull()
+    vi.resetModules()
+    const next = await import('./db.ts')
+    await next.load()
+    await next.edit((d) => void (d.days['2026-12-02'] = { note: 'new' }))
+    expect(Object.keys((await load())!.days)).toEqual(['2026-12-02'])
+  })
+})

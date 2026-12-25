@@ -19,7 +19,7 @@
 
 <h1 class="sr">{m.nav.calendar}</h1>
 <Hero onperiods={periods} />
-<BackupNotice />
+<BackupNotice onperiods={periods} />
 <PromptCard onperiods={periods} />
 <Calendar />
 <DayCards />

@@ -105,6 +105,7 @@
       {#if question === 'offer'}
         <div class="card stack">
           <p>{m.pause.offer}</p>
+          <p class="hint">{m.pause.restarts}</p>
           <label>{m.pause.fromToday}<input class="field" type="date" max={app.today} bind:value={from} /></label>
           {#if wrong}<p class="wrong" role="alert">{wrong}</p>{/if}
           <div class="buttons">

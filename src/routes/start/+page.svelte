@@ -15,6 +15,7 @@
   import { app } from '#lib/data/store.svelte.ts'
   import { m } from '#lib/i18n/index.svelte.ts'
   import { gate } from '#lib/gate.svelte.ts'
+  import { isSafari } from '#lib/start.ts'
 
   let restoring = $state(false)
   let importing = $state(false)
@@ -23,6 +24,16 @@
   let offline = $state(false)
   let codeFailed = $state(false)
   let editor = $state<PeriodEditor>()
+  let copied = $state<boolean>()
+
+  const safari = isSafari(navigator.userAgent)
+  const address = `${location.origin}${resolve('/')}`
+  async function copyAddress() {
+    copied = await (navigator.clipboard?.writeText(address).then(
+      () => true,
+      () => false,
+    ) ?? Promise.resolve(false))
+  }
 
   const step = $derived(gate.step)
   $effect(() => {
@@ -49,8 +60,11 @@
     if (step === 'code') void makeCode()
   })
 
-  // A restored phone has its code already; the first backup need not hold her up.
-  function restored() {
+  // A restored phone has its code already; the first backup need not hold her up. A file sealed with another
+  // code leaves the phone's own one, which she still has to type.
+  async function restored() {
+    await backups.refresh()
+    if (backups.status?.code && !backups.status.confirmed) return gate.go('code')
     void backupNow().then(() => backups.refresh())
     void gate.finish()
   }
@@ -81,6 +95,12 @@
 {:else if step === 'home'}
   <h1 tabindex="-1" {@attach focus}>{m.start.homeTitle}</h1>
   <p>{m.start.homeWhy}</p>
+  {#if !safari}
+    <p>{m.start.openInSafari}</p>
+    <p class="address">{address}</p>
+    <button type="button" class="pill" onclick={copyAddress}>{m.recovery.copy}</button>
+    <p role="status">{copied === undefined ? '' : copied ? m.recovery.copied : ''}</p>
+  {:else}
   <ol>
     <li>
       <p>{m.start.homeShare}</p>
@@ -99,6 +119,7 @@
     </li>
     <li><p>{m.start.homeOpen}</p></li>
   </ol>
+  {/if}
   <button type="button" class="ghost" onclick={() => gate.go('language')}>{m.common.back}</button>
 {:else if step === 'how'}
   <h1 tabindex="-1" {@attach focus}>{m.start.howTitle}</h1>
@@ -143,9 +164,10 @@
     <p role="status">{m.recovery.offline}</p>
   {/if}
   <div class="buttons end">
-    <button type="button" class="pill" disabled={busy} onclick={finish}>
-      {busy ? m.backup.working : offline ? m.start.finish : backups.status?.confirmed ? m.common.next : m.common.skip}
-    </button>
+    <!-- Only once she has typed the code, so she is known to have it. -->
+    {#if backups.status?.confirmed}
+      <button type="button" class="pill" disabled={busy} onclick={finish}>{busy ? m.backup.working : m.start.finish}</button>
+    {/if}
     <button type="button" class="ghost" onclick={() => gate.go('past')}>{m.common.back}</button>
   </div>
 {/if}
@@ -157,6 +179,11 @@
   /* Focused only so that a screen reader starts at the new step. */
   h1:focus {
     outline: none;
+  }
+  .address {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    user-select: all;
   }
   .end {
     margin-top: 1.5rem;

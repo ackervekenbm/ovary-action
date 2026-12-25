@@ -4,7 +4,8 @@
 // Backup, restore and the code, for the screens. The code stays on the phone; requests carry only the token.
 //
 // In `meta`: backupCode, nextBackupCode (a code change not finished yet), backupState (State below),
-// oldTokens (sets of earlier codes, still kept) and deleteTokens (sets to remove from the server).
+// oldTokens (sets of earlier codes, still kept), deleteTokens (sets to remove from the server) and
+// deletePending (she deleted everything and some of those are still there).
 import { daysBetween, today } from '../cycle/dates.ts'
 import type { Doc } from '../cycle/types.ts'
 import { datesAfter, load, meta, replaceDoc, wipe } from '../data/db.ts'
@@ -45,7 +46,13 @@ export class FutureDatesError extends Error {
     super('the backup has dates after today')
   }
 }
-class ServerError extends Error {
+export class CodeNotStoredError extends Error {
+  override name = 'CodeNotStoredError'
+  constructor() {
+    super('the data was restored, but its code could not be stored')
+  }
+}
+export class ServerError extends Error {
   override name = 'ServerError'
   constructor(status: number) {
     super(`the server answered ${status}`)
@@ -211,7 +218,9 @@ function found(doc: Doc, adopt: () => Promise<void>): Found {
     apply: () =>
       locked(async () => {
         await replaceDoc(doc)
-        await adopt()
+        await adopt().catch(() => {
+          throw new CodeNotStoredError()
+        })
       }),
   }
 }
@@ -229,13 +238,15 @@ async function adoptCode(code: string, etag?: string) {
       ...(previous ? [{ token: previous }] : []),
     ]
   const next = await meta.get<string>('nextBackupCode')
+  const waiting = (await pending()).filter((t) => t !== token)
   await meta.setAll({
     backupCode: formatCode(parseCode(code)!),
     nextBackupCode: next && (await tokenOf(next)) !== token ? next : undefined,
     // A new code here was typed by her. The one already in use may never have been.
     backupState: { since: today(), etag, confirmed: same ? (await getState()).confirmed : true },
     oldTokens: orNone(old),
-    deleteTokens: orNone((await pending()).filter((t) => t !== token)),
+    deleteTokens: orNone(waiting),
+    deletePending: waiting.length ? await meta.get('deletePending') : undefined,
   })
 }
 
@@ -284,13 +295,16 @@ async function flush(): Promise<BackupResult> {
   return 'done'
 }
 
-// Call on opening. True if old backups were removed just now.
+// Call on opening. True if the backups left over from "delete everything" were removed just now.
 export const finishDelete = async (): Promise<boolean> => {
   let removed = false
   await quietly(async () => {
     if (!(await pending()).length) return 'notNeeded'
     const result = await flush()
-    removed = result === 'done'
+    if (result === 'done' && (await meta.get('deletePending'))) {
+      await meta.setAll({ deletePending: undefined })
+      removed = true
+    }
     return result
   })
   return removed
@@ -346,33 +360,39 @@ export const confirmCode = (typed: string): Promise<boolean> =>
     return true
   })
 
-// Forgets the code and keeps only the tokens needed to remove its backups.
-async function forgetCode() {
+// The entries of meta that forget the code and keep only the tokens needed to remove its backups.
+async function forgotten() {
   const codes = [await getCode(), await meta.get<string>('nextBackupCode')].filter((c) => c !== undefined)
   const tokens = await Promise.all(codes.map(tokenOf))
   const all = [...new Set([...(await pending()), ...(await oldSets()).map((o) => o.token), ...tokens])]
-  await meta.setAll({
+  return {
     backupCode: undefined,
     nextBackupCode: undefined,
     backupState: undefined,
     oldTokens: undefined,
     deleteTokens: orNone(all),
-  })
+  }
 }
 
 // All versions. If it cannot finish now, finishDelete does it later.
 export const deleteRemote = (): Promise<BackupResult> =>
   quietly(async () => {
-    await forgetCode()
+    await meta.setAll(await forgotten())
     return flush()
   })
 
-// Backups, then everything on the phone. 'pending': the phone is wiped, the locked backups still exist.
-// Throws only if the phone itself cannot be wiped.
-export const deleteEverything = (): Promise<'done' | 'pending'> =>
-  locked(async () => {
-    await forgetCode()
+// Everything on the phone at once, keeping only the tokens, then the backups. `wiped` is called in between.
+// 'pending': the locked backups still exist. Throws only if the phone itself cannot be wiped.
+export async function deleteEverything(wiped?: () => void): Promise<'done' | 'pending'> {
+  const { deleteTokens } = await forgotten()
+  await wipe(deleteTokens ? { deleteTokens, deletePending: true } : {})
+  wiped?.()
+  return locked(async () => {
+    // What a backup or code change that was running has written back meanwhile.
+    await meta.setAll(await forgotten())
     const result = await flush().catch(() => 'failed')
-    await wipe(['deleteTokens'])
-    return result === 'done' ? 'done' : 'pending'
+    if (result !== 'done') return 'pending'
+    await meta.setAll({ deletePending: undefined })
+    return 'done'
   })
+}

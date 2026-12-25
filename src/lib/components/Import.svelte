@@ -3,10 +3,11 @@
 
 <!-- Past dates from a file: everything is shown before anything is saved. -->
 <script lang="ts">
+  import { daysBetween } from '#lib/cycle/dates.ts'
   import type { Period } from '#lib/cycle/types.ts'
   import { headerNames, importPeriods, MAX_BYTES, parseCsv, undoImport, type Order } from '#lib/data/csv.ts'
   import { app } from '#lib/data/store.svelte.ts'
-  import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
+  import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
   import Choice from './Choice.svelte'
   import SaveError from './SaveError.svelte'
@@ -21,6 +22,11 @@
 
   const parsed = $derived(text === undefined ? undefined : parseCsv(text, app.today, app.doc, order))
   const count = $derived(parsed?.periods.length ?? 0)
+
+  const line = (p: Period) =>
+    p.end
+      ? `${fmtRange(p.start, p.end, 'full')} · ${m.common.days(daysBetween(p.start, p.end) + 1)}`
+      : `${fmtDate(p.start, 'full')} · ${m.periodEditor.noEnd}`
 
   async function choose(input: HTMLInputElement) {
     const file = input.files?.[0]
@@ -63,13 +69,20 @@
 
 <div class="stack">
   <p>{m.import.explain}</p>
-  <p class="hint">{m.import.columns(headerNames.start.join(', '), headerNames.end.join(', '))}</p>
+  <p>{m.import.example}</p>
+  <pre>{m.import.exampleFile}</pre>
+  <details>
+    <summary>{m.import.more}</summary>
+    <p class="hint">{m.import.columns(headerNames.start.join(', '), headerNames.end.join(', '))}</p>
+  </details>
   <label>
     {m.import.choose}
     <input type="file" onchange={(e) => choose(e.currentTarget)} />
   </label>
-  {#if problem || parsed?.unreadable}
-    <p class="wrong" role="alert">{problem === 'tooBig' ? m.import.tooBig : m.import.unreadable}</p>
+  {#if problem || parsed?.unreadable || parsed?.tooMany}
+    <p class="wrong" role="alert">
+      {problem === 'tooBig' ? m.import.tooBig : parsed?.tooMany ? m.import.tooMany : m.import.unreadable}
+    </p>
   {:else if parsed}
     {#if parsed.ambiguous || order}
       <fieldset>
@@ -84,18 +97,21 @@
       {#if parsed.problems.length}
         <h2>{m.import.problemsTitle}</h2>
         <ul>
-          {#each parsed.problems.slice(0, 50) as p (p.line)}
+          {#each parsed.problems as p (p.line)}
             <li>{m.import.problem(p.line, m.import.reasons[p.reason])}</li>
           {/each}
-          {#if parsed.problems.length > 50}<li>… (+{parsed.problems.length - 50})</li>{/if}
         </ul>
         {#if count}
           <label class="check"><input type="checkbox" bind:checked={skip} />{m.import.skipLines}</label>
         {/if}
       {/if}
+      {#if parsed.daysLeftOut}<p>{m.import.daysLeftOut(parsed.daysLeftOut)}</p>{/if}
       {#if count}
         <p><b>{m.import.found(count)}</b></p>
-        <p>{m.restore.range(fmtDate(parsed.periods[0]!.start, 'full'), fmtDate(parsed.periods.at(-1)!.end ?? parsed.periods.at(-1)!.start, 'full'))}</p>
+        <h2>{m.import.toAdd}</h2>
+        <ul>
+          {#each parsed.periods as p (p.start)}<li>{line(p)}</li>{/each}
+        </ul>
         <button type="button" class="pill" disabled={parsed.problems.length > 0 && !skip} onclick={confirm}>
           {m.import.confirm(count)}
         </button>
@@ -114,6 +130,24 @@
     min-height: 2.75rem;
     max-width: 100%;
     font: inherit;
+  }
+  pre {
+    margin: 0;
+    overflow-x: auto;
+    font-size: min(0.875rem, 4.5vw);
+  }
+  details {
+    width: 100%;
+  }
+  /* Stays a list item, which keeps the arrow that says it opens. */
+  summary {
+    min-height: 2.75rem;
+    padding: 0.7rem 0;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  h2 {
+    margin: 0;
   }
   fieldset {
     min-width: 0;

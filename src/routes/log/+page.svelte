@@ -15,7 +15,9 @@
   import { offersStart, startPeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
+  import { loggedRows } from '#lib/logged.ts'
   import { once } from '#lib/press.ts'
+  import { isGone } from '#lib/wiped.ts'
 
   // Fixed here: midnight may move the selected day while she writes.
   const date = app.selected
@@ -49,7 +51,23 @@
   let typed = $state('')
   const note = $derived(entry.note ?? (typed.trim() ? '' : typed))
 
-  const removeFuture = () => once(() => app.save((d) => void delete d.days[date]))
+  let asking = $state(false)
+  let removed = $state.raw<DayEntry>()
+  const removeFuture = () =>
+    once(async () => {
+      const entry = stored!
+      if (!(await app.save((d) => void delete d.days[date]))) return false
+      removed = entry
+      asking = false
+      return true
+    })
+  const putBack = () =>
+    once(async () => {
+      const entry = removed!
+      if (!(await app.save((d) => void (d.days[date] = entry), date))) return false
+      removed = undefined
+      return true
+    }, true)
 
   let periodHeading = $state<HTMLElement>()
   let startFailed = $state(false)
@@ -87,7 +105,7 @@
   beforeNavigate((nav) => {
     // She comes back to the day she was writing.
     app.selected = date
-    if (leaving) return
+    if (leaving || isGone()) return
     if (waiting) return nav.cancel()
     if (!draft.unsaved) return
     if (nav.willUnload) {
@@ -132,11 +150,30 @@
 
 {#if date > app.today}
   <p>{m.log.future}</p>
-  <!-- Written while the phone's date was ahead: a restore would refuse it, so it can be taken out. -->
+  <!-- Written while the phone's date was ahead, or the date is wrong now. A restore would refuse it. -->
   {#if stored}
-    <button type="button" class="ghost" onclick={removeFuture}>{m.notice.removeFuture}</button>
-    {#if app.saveError}<SaveError />{/if}
+    <div class="stack">
+      <p>{m.notice.futureEntry}</p>
+      <dl>
+        {#each loggedRows(stored, app.doc.settings.showSex) as [label, value] (label)}
+          <dt>{label}</dt>
+          {#if value}<dd>{value}</dd>{/if}
+        {/each}
+      </dl>
+      {#if asking}
+        <p>{m.notice.removeAsk}</p>
+        <div class="buttons">
+          <button type="button" class="ghost danger" onclick={removeFuture}>{m.common.remove}</button>
+          <button type="button" class="ghost" onclick={() => (asking = false)}>{m.common.cancel}</button>
+        </div>
+      {:else}
+        <button type="button" class="ghost danger" onclick={() => (asking = true)}>{m.notice.removeFuture}</button>
+      {/if}
+    </div>
   {/if}
+  <p role="status">{removed ? m.notice.removed : ''}</p>
+  {#if removed}<button type="button" class="ghost" onclick={putBack}>{m.common.undo}</button>{/if}
+  {#if app.saveError}<SaveError />{/if}
 {:else}
   <section class="period">
     <div>
@@ -373,6 +410,13 @@
   .note {
     display: block;
     margin-top: 0.75rem;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0 0 0.5rem;
+    white-space: pre-wrap;
   }
   textarea {
     display: block;

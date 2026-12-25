@@ -445,7 +445,12 @@ export const en = {
 
   // The one quiet notice on the calendar, and what is said on opening.
   notice: {
-    code: 'Your recovery code is not saved yet.',
+    openDay: 'Open that day',
+    futureEntry:
+      'This day is after today, yet it has an entry. First check the date on this phone: if that date is wrong, the entry is right, so keep it.',
+    removeAsk: 'Remove this entry?',
+    removed: 'Entry removed.',
+    code: 'Please check that you have your recovery code.',
     future: (date: string) => `An entry is dated after today. Please correct ${date}.`,
     open: 'Open backup',
     removeFuture: 'Remove this entry',
@@ -497,6 +502,7 @@ export const en = {
   },
 
   pause: {
+    keeps: 'Cycles from before the pause still count.',
     add: 'Add a pause',
     none: 'No pauses.',
     noEnd: 'No last day yet',
@@ -528,12 +534,13 @@ export const en = {
   },
 
   start: {
+    openInSafari: 'First open this page in Safari. Copy the address and paste it there.',
     menuRow: 'Add to Home Screen',
     welcome: 'Your cycle, kept on your phone.',
     chooseLanguage: 'Choose your language',
     homeTitle: 'Add it to your home screen first',
     homeWhy: 'Safari keeps the home screen app’s data separately, so do this before you enter anything.',
-    homeShare: 'Tap the Share button in Safari.',
+    homeShare: 'Tap Share. If you don’t see it, tap “…” first.',
     homeAdd: 'Choose “Add to Home Screen”.',
     homeOpen: 'Open Ovary Action from its new icon.',
     howTitle: 'How do you want to begin?',
@@ -547,6 +554,10 @@ export const en = {
   },
 
   backup: {
+    readFailed: "The newer backup couldn't be read, so its contents can't be shown.",
+    otherChoice: 'Another choice',
+    keepBlind:
+      'Keeping this phone saves what is on it as the newest backup, without your having seen the other one. The other stays among the older versions for a while.',
     thisPhone: 'On this phone',
     newer: (when: string) => `In the newer backup, saved ${when}`,
     choice:
@@ -588,13 +599,16 @@ export const en = {
     typeBack: 'Type the code to check you have it',
     mismatch: "That doesn't match. Check it and try again.",
     confirmed: 'Saved',
-    notConfirmed: 'Not saved yet',
+    notConfirmed: 'Not checked yet',
     offline: "Your home server can't be reached right now. Carry on; the app will remind you.",
     newCode: 'Make a new code',
     newCodeHint: 'This makes a new set of backups. The old one is removed once you have typed the new code back.',
   },
 
   restore: {
+    server: 'The home server answered with an error. Try again later.',
+    codeNotStored:
+      'Your entries were restored, but the recovery code could not be stored on this phone, so check the backup settings.',
     failed: "Restoring didn't work. Nothing on this phone was changed.",
     undone: 'Undone. What was there before is back.',
     title: 'Restore',
@@ -609,15 +623,21 @@ export const en = {
     confirm: 'Restore',
     restored: 'Restored.',
     undo: 'Undo restore',
-    badCode: 'The code has 25 characters. Check it and try again.',
+    badCode: 'This is not a complete code. It has 25 letters and digits, never the letter U.',
     wrongCode: "This code doesn't open that file. Check the code. If it is right, the file is damaged.",
     damaged: 'This backup is damaged and can’t be read.',
-    notFound: 'No backup was found for this code.',
+    notFound: 'No backup was found for this code. Check the code for typing mistakes.',
     newer: 'This backup comes from a newer version of the app. Update the app first.',
     future: 'This backup has dates after today. Check the date on this phone.',
   },
 
   import: {
+    tooMany: 'This file has too many lines.',
+    toAdd: 'Periods to be added',
+    daysLeftOut: (n: number) => `Day entries in this file are not imported: ${n}.`,
+    example: 'Two lines of an example file:',
+    exampleFile: 'start;end\n2026-09-02;2026-09-07',
+    more: 'More about the file',
     columns: (start: string, end: string) =>
       `Dates as 2026-12-31, 31/12/2026 or 31.12.2026. Column names that are recognised, for the start: ${start}. For the end: ${end}. Without them, the first column is the start and the second the end.`,
     tooBig: 'This file is too big.',
@@ -639,6 +659,8 @@ export const en = {
       future: 'the date is in the future',
       overlap: 'it overlaps another period',
       duplicate: 'this period is already there',
+      long: 'it would last more than 14 days; check the dates',
+      quote: 'a quotation mark is not closed properly',
     },
     skipLines: 'Leave these lines out',
     confirm: (n: number) => `Import ${periods(n)}`,
@@ -653,6 +675,7 @@ export const en = {
   },
 
   delete: {
+    copies: 'Files you exported or saved, and a code you copied, stay where you put them.',
     failed: "This phone couldn't be wiped. Try again.",
     startAgain: 'Start again',
     title: 'Delete everything',

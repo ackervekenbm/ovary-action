@@ -59,6 +59,25 @@ async function begin<Mode extends 'readonly' | 'readwrite'>(mode: Mode) {
   }
 }
 
+export class WipedError extends Error {
+  override name = 'WipedError'
+  constructor() {
+    super('everything was wiped since this tab was opened')
+  }
+}
+
+// How often the phone had been wiped when this tab first looked. A tab from before a wipe still holds her
+// entries, so it may write nothing until it is loaded again.
+let seen: number | undefined
+async function wipes(tx: IDBPTransaction<Schema, ('doc' | 'meta')[], 'readonly' | 'readwrite'>) {
+  const now = ((await tx.objectStore('meta').get('wipes')) as number | undefined) ?? 0
+  seen ??= now
+  return now
+}
+async function refuseWiped(tx: Tx): Promise<void> {
+  if ((await wipes(tx)) !== seen) throw new WipedError()
+}
+
 async function write<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
   const tx = await begin('readwrite')
   try {
@@ -101,7 +120,9 @@ async function upgrade(tx: Tx): Promise<Doc | undefined> {
 }
 
 export async function load(): Promise<Doc | null> {
-  const raw = await (await begin('readonly')).objectStore('doc').get('current')
+  const tx = await begin('readonly')
+  await wipes(tx)
+  const raw = await tx.objectStore('doc').get('current')
   if (raw === undefined) return null
   return versionOf(raw) === VERSION ? migrate(raw) : ((await write(upgrade)) ?? null)
 }
@@ -129,6 +150,7 @@ export const datesAfter = (doc: Doc, today: string): string[] => [
 // Read, change, check and write in one go, so an edit made elsewhere is never lost. `change` must not wait.
 export const edit = (change: (doc: Doc) => void, today = localToday()): Promise<Doc> =>
   writeDoc(async (tx) => {
+    await refuseWiped(tx)
     const doc = (await upgrade(tx)) ?? emptyDoc()
     // Ones already stored stay: a clock set back must not block every later edit.
     const known = datesAfter(doc, today)
@@ -146,6 +168,7 @@ export const edit = (change: (doc: Doc) => void, today = localToday()): Promise<
 
 export const replaceDoc = (doc: Doc): Promise<void> =>
   writeDoc(async (tx) => {
+    await refuseWiped(tx)
     const next = docSchema.parse(doc)
     const store = tx.objectStore('doc')
     const old = await store.get('current')
@@ -158,6 +181,7 @@ export const replaceDoc = (doc: Doc): Promise<void> =>
 // Swaps the two, so undoing loses nothing either.
 export const undoReplace = (): Promise<void> =>
   writeDoc(async (tx) => {
+    await refuseWiped(tx)
     const store = tx.objectStore('doc')
     const current = await store.get('current')
     const previous = await store.get('previous')
@@ -169,13 +193,17 @@ export const undoReplace = (): Promise<void> =>
     await store.put(current, 'previous')
   })
 
-// `keep`: entries of meta that outlive it.
-export const wipe = (keep: string[] = []): Promise<void> =>
-  writeDoc(async (tx) => {
+// Everything goes, and `keep` is stored in meta in the same transaction: all of it or nothing.
+export async function wipe(keep: Record<string, unknown> = {}): Promise<void> {
+  seen = await writeDoc(async (tx) => {
+    const count = (await wipes(tx)) + 1
     await tx.objectStore('doc').clear()
     const store = tx.objectStore('meta')
-    for (const key of await store.getAllKeys()) if (!keep.includes(key)) await store.delete(key)
+    await store.clear()
+    for (const [key, value] of Object.entries({ ...keep, wipes: count })) await store.put(value, key)
+    return count
   })
+}
 
 // Keys, backup state and flags.
 export const meta = {

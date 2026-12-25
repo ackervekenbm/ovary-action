@@ -16,6 +16,7 @@
   // What to say afterwards, in the language she had: the wipe takes the setting with it.
   let said = $state<string[]>()
   let heading = $state<HTMLElement>()
+  let wipedHere = false
 
   const word = $derived(m.delete.word)
   const matches = $derived(typed.trim().toLocaleUpperCase(language()).normalize() === word)
@@ -28,8 +29,11 @@
     const texts = { ...m.delete }
     try {
       await app.settled()
-      const result = await deleteEverything()
-      announceWipe()
+      // The phone is wiped before the server is asked, so the other tabs hear of it at once.
+      const result = await deleteEverything(() => {
+        wipedHere = true
+        announceWipe()
+      })
       said = [texts.done, ...(result === 'pending' ? [texts.offline] : []), texts.homelab, texts.startAgain]
       queueMicrotask(() => heading?.focus())
     } catch {
@@ -41,7 +45,7 @@
   // A full reload: nothing of hers stays in memory.
   const again = () => location.replace(resolve('/start'))
   onDestroy(() => {
-    if (said) again()
+    if (wipedHere) again()
   })
 </script>
 
@@ -55,6 +59,7 @@
   {:else}
     <p>{m.delete.explain}</p>
     <p class="hint">{m.delete.homelab}</p>
+    <p class="hint">{m.delete.copies}</p>
     <form class="stack" onsubmit={remove}>
       <label>
         {m.delete.type(word)}

@@ -6,4 +6,12 @@
 const channel = new BroadcastChannel('ovary-action wiped')
 
 export const announceWipe = (): void => channel.postMessage('wiped')
-export const onWiped = (then: () => void): void => void (channel.onmessage = then)
+let gone = false
+// This tab holds what was deleted: nothing may ask her to stay or try to keep it.
+export const isGone = (): boolean => gone
+export const onWiped = (then: () => void): void => {
+  channel.onmessage = () => {
+    gone = true
+    then()
+  }
+}

@@ -55,7 +55,7 @@
         <input class="field" bind:value={typed} autocomplete="off" autocapitalize="characters" spellcheck="false" />
       </label>
       {#if problem}<p class="wrong" role="alert">{problem}</p>{/if}
-      <button class="ghost" disabled={busy || !typed.trim()}>{busy ? m.recovery.checking : m.recovery.check}</button>
+      <button class="pill" disabled={busy || !typed.trim()}>{busy ? m.recovery.checking : m.recovery.check}</button>
     </form>
     <p role="status"><b>{confirmed ? m.recovery.confirmed : m.recovery.notConfirmed}</b></p>
   </div>

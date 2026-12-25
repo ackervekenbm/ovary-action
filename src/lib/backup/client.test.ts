@@ -15,6 +15,7 @@ import {
   backupNow,
   backupStatus,
   changeCode,
+  CodeNotStoredError,
   confirmCode,
   deleteEverything,
   deleteRemote,
@@ -531,7 +532,8 @@ describe('changeCode', () => {
     expect(await confirmCode(await current())).toBe(true)
     expect(sets()).toBe(2)
     fault = undefined
-    expect(await finishDelete()).toBe(true)
+    // Nothing of hers was deleted, so there is nothing to announce.
+    expect(await finishDelete()).toBe(false)
     expect(sets()).toBe(1)
     await opens(await current())
   })
@@ -637,5 +639,109 @@ describe('deleting', () => {
     await (await restore(code)).apply()
     expect(await finishDelete()).toBe(false)
     expect(sets()).toBe(1)
+  })
+})
+
+describe('delete everything, cut at every step', () => {
+  // Three sets to remove: the one in use, one from before a new code, and that of the unfinished code.
+  async function threeSets() {
+    await setUpBackup()
+    await note('private')
+    await backupNow()
+    await changeCode()
+    await confirmCode((await backupStatus()).code!)
+    await changeCode()
+    await changeCode()
+    expect(sets()).toBeGreaterThan(1)
+    sent = []
+    return sets()
+  }
+  const deletes = () => sent.filter((r) => r.method === 'DELETE').length
+  const wiped = async () => {
+    expect(await load()).toBeNull()
+    expect(await meta.get('backupCode')).toBeUndefined()
+    expect(await meta.get('nextBackupCode')).toBeUndefined()
+    expect(await meta.get('backupState')).toBeUndefined()
+  }
+  // The app is closed and opened again: nothing in memory, the same storage and server.
+  const reopened = async () => {
+    fault = undefined
+    vi.resetModules()
+    return import('./client.ts')
+  }
+
+  it('has wiped the phone before the first request, and finishes after a restart, wherever it is cut', async () => {
+    const all = await threeSets()
+    for (let cut = 1; cut <= all; cut++) {
+      await wipe()
+      rmSync(join(dir, 'vaults'), { recursive: true, force: true })
+      const count = await threeSets()
+      let removed = 0
+      fault = (method) => (method === 'DELETE' && ++removed === cut ? (new Promise(() => {}) as never) : undefined)
+      // Never answers: the app is closed while it waits.
+      const fresh = await reopened()
+      fault = (method) => (method === 'DELETE' && ++removed === cut ? (new Promise(() => {}) as never) : undefined)
+      void fresh.deleteEverything()
+      await vi.waitFor(() => expect(deletes()).toBe(cut))
+      await wiped()
+      expect(await meta.get<string[]>('deleteTokens')).toHaveLength(count - cut + 1)
+      const later = await reopened()
+      expect(await later.finishDelete()).toBe(true)
+      expect(sets()).toBe(0)
+      expect(await later.finishDelete()).toBe(false)
+    }
+  })
+
+  it('says it wiped before it waits for the server', async () => {
+    await threeSets()
+    fault = () => new Promise(() => {}) as never
+    const client = await reopened()
+    fault = () => new Promise(() => {}) as never
+    const said = vi.fn()
+    void client.deleteEverything(said)
+    await vi.waitFor(() => expect(said).toHaveBeenCalled())
+    await wiped()
+  })
+
+  it('changes nothing if the phone cannot be wiped', async () => {
+    const count = await threeSets()
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    await expect(deleteEverything()).rejects.toThrow()
+    vi.restoreAllMocks()
+    expect(await notes()).toBe('private')
+    expect((await backupStatus()).code).toBeDefined()
+    expect([sets(), deletes()]).toEqual([count, 0])
+  })
+
+  it('does not call old backups removed when only a replaced code’s set went', async () => {
+    await setUpBackup()
+    await note('a')
+    await backupNow()
+    await changeCode()
+    online = false
+    await confirmCode((await backupStatus()).code!)
+    online = true
+    expect(sets()).toBe(2)
+    expect(await finishDelete()).toBe(false)
+    expect(sets()).toBe(1)
+  })
+})
+
+describe('restore', () => {
+  it('says so when the data is back but the code could not be stored', async () => {
+    const code = await setUpBackup()
+    await note('a')
+    await backupNow()
+    await wipe()
+    const found = await restore(code)
+    const put = IDBObjectStore.prototype.put
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value, key) {
+      if (this.name === 'meta') throw new DOMException('full', 'QuotaExceededError')
+      return put.call(this, value, key)
+    })
+    await expect(found.apply()).rejects.toThrow(CodeNotStoredError)
+    expect(await notes()).toBe('a')
   })
 })

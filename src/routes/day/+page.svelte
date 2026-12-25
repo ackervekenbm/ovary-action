@@ -12,6 +12,7 @@
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, language, m } from '#lib/i18n/index.svelte.ts'
   import { curvePosition, fertileBand } from '#lib/hormones.ts'
+  import { loggedRows } from '#lib/logged.ts'
 
   const date = $derived(app.selected)
   const a = $derived(app.analysis)
@@ -39,21 +40,7 @@
   )
 
   const entry = $derived(app.doc.days[date])
-  // What she wrote, as label and value; a flag is a label alone.
-  const logged = $derived.by((): [string, string?][] => {
-    if (!entry) return []
-    const { log } = m
-    const rows: [string, string?][] = []
-    if (entry.flow) rows.push([log.flowTitle, log.flow[entry.flow]])
-    if (entry.moods) rows.push([log.moodTitle, entry.moods.map((v) => log.moods[v]).join(', ')])
-    if (entry.energy) rows.push([log.energyTitle, log.energy[entry.energy]])
-    if (entry.symptoms) rows.push([log.symptomsTitle, entry.symptoms.map((v) => log.symptoms[v]).join(', ')])
-    if (entry.painStoppedMe) rows.push([log.painStoppedMe])
-    if (entry.unprotectedSex) rows.push([log.sex, app.doc.settings.showSex ? undefined : m.day.sexNotOnCalendar])
-    if (entry.emergencyPill) rows.push([log.emergencyPill])
-    if (entry.note) rows.push([log.notes, entry.note])
-    return rows
-  })
+  const logged = $derived(loggedRows(entry, app.doc.settings.showSex))
 
   const title = $derived(fmtDate(date, date.slice(0, 4) === app.today.slice(0, 4) ? 'weekdayDayMonth' : 'full'))
 </script>

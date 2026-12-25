@@ -3,22 +3,13 @@
 
 <!-- Restoring, from the server or a saved file: find, look, then replace. `onrestored` is for first start. -->
 <script lang="ts">
-  import {
-    FutureDatesError,
-    listBackups,
-    NotFoundError,
-    restore,
-    restoreFile,
-    UnreachableError,
-    type Found,
-    type Version,
-  } from '#lib/backup/client.ts'
+  import { CodeNotStoredError, listBackups, restore, restoreFile, type Found, type Version } from '#lib/backup/client.ts'
   import { parseCode } from '#lib/backup/code.ts'
-  import { DamagedError, WrongCodeError } from '#lib/backup/crypto.ts'
+  import { DamagedError } from '#lib/backup/crypto.ts'
+  import { restoreMessage } from '#lib/backup/message.ts'
   import { backups } from '#lib/backup/status.svelte.ts'
   import { undoReplace } from '#lib/data/db.ts'
   import { overview } from '#lib/data/forms.ts'
-  import { NewerDataError } from '#lib/data/migrate.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, fmtTime, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
@@ -36,21 +27,6 @@
   const has = () => app.doc.periods.length > 0 || Object.keys(app.doc.days).length > 0
   const preview = $derived(found && overview(found.doc))
 
-  const message = (e: unknown) =>
-    e instanceof NotFoundError
-      ? m.restore.notFound
-      : e instanceof UnreachableError
-        ? m.backup.result.unreachable
-        : e instanceof WrongCodeError
-          ? m.restore.wrongCode
-          : e instanceof DamagedError
-            ? m.restore.damaged
-            : e instanceof NewerDataError
-              ? m.restore.newer
-              : e instanceof FutureDatesError
-                ? m.restore.future
-                : m.restore.failed
-
   async function look(work: () => Promise<Found>) {
     found = undefined
     done = problem = ''
@@ -59,7 +35,7 @@
     try {
       found = await work()
     } catch (e) {
-      problem = message(e)
+      problem = restoreMessage(e)
     }
     busy = false
   }
@@ -98,8 +74,9 @@
         await app.settled()
         await found!.apply()
       } catch (e) {
-        problem = message(e)
-        return false
+        problem = restoreMessage(e)
+        // Her entries are back all the same.
+        if (!(e instanceof CodeNotStoredError)) return false
       }
       await app.reload()
       await backups.refresh()
@@ -116,7 +93,7 @@
       try {
         await undoReplace()
       } catch (e) {
-        problem = message(e)
+        problem = restoreMessage(e)
         return false
       }
       await app.reload()

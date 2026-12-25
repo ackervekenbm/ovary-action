@@ -22,6 +22,8 @@
   let first = $state<HTMLElement>()
 
   const pauses = $derived(app.doc.pauses.toSorted((a, b) => b.from.localeCompare(a.from)))
+  // Only a pause with a reason starts the history again.
+  const effect = (r: PauseReason) => (r === 'none' ? m.pause.keeps : m.pause.restarts)
   const current = $derived(openPause(app.doc, app.today))
   const span = (p: Pause) =>
     p.to ? fmtRange(p.from, p.to, 'full') : `${fmtDate(p.from, 'full')} · ${m.pause.noEnd}`
@@ -73,7 +75,6 @@
 
 <SettingsPage title={m.settings.pause}>
   <p>{m.pause.explain}</p>
-  <p class="hint">{m.pause.restarts}</p>
   {#if failed}<SaveError />{/if}
 
   {#if current && editing === null}
@@ -85,7 +86,7 @@
     {#each pauses as p (p)}
       <li>
         <div class="row">
-          <span>{m.pause.reasons[p.reason]}<br /><span class="hint">{span(p)}</span></span>
+          <span>{m.pause.reasons[p.reason]}<br /><span class="hint">{span(p)}. {effect(p.reason)}</span></span>
           <span class="buttons">
             <button type="button" class="ghost" onclick={() => form(p)}>{m.common.edit}<span class="sr">: {span(p)}</span></button>
             <button type="button" class="ghost danger" onclick={() => (removing = p.from)}>
@@ -116,6 +117,7 @@
           {#each Object.entries(m.pause.reasons) as [value, label] (value)}<option {value}>{label}</option>{/each}
         </select>
       </label>
+      <p class="hint" role="status">{effect(reason)}</p>
       <label>{m.pause.from}<input class="field" type="date" max={app.today} bind:value={from} /></label>
       <label>{m.pause.to}<input class="field" type="date" min={from} bind:value={to} /></label>
       {#if to}<button type="button" class="ghost" onclick={() => (to = '')}>{m.pause.noEnd}</button>{/if}

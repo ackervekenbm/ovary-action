@@ -153,7 +153,8 @@ button:disabled {
   background: var(--bg);
   color: inherit;
   font: inherit;
-  font-size: max(1rem, 16px);
+  /* Larger text stops where a date or a choice would no longer fit a narrow screen. */
+  font-size: min(max(1rem, 16px), 5.5vw);
 }
 .stack {
   display: flex;

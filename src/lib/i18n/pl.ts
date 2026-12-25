@@ -436,7 +436,12 @@ export const pl = {
   },
 
   notice: {
-    code: 'Kod odzyskiwania nie jest jeszcze zapisany.',
+    openDay: 'Otwórz ten dzień',
+    futureEntry:
+      'Ten dzień jest późniejszy niż dzisiaj, a ma wpis. Najpierw sprawdź datę w telefonie: jeśli to ona jest błędna, wpis jest dobry i warto go zostawić.',
+    removeAsk: 'Usunąć ten wpis?',
+    removed: 'Wpis usunięty.',
+    code: 'Sprawdź, czy masz zapisany kod odzyskiwania.',
     future: (date: string) => `Jeden z wpisów ma datę późniejszą niż dzisiaj. Popraw: ${date}.`,
     open: 'Otwórz kopię zapasową',
     removeFuture: 'Usuń ten wpis',
@@ -474,7 +479,7 @@ export const pl = {
     export: 'Eksportuj wszystko',
     exportHint: 'Niezaszyfrowany plik',
     delete: 'Usuń wszystko',
-    deleteHint: 'Z telefonu i z kopii',
+    deleteHint: 'Dane w telefonie i kopie zapasowe',
     about: 'O aplikacji',
     footer: 'Wpisy zostają w tym telefonie. Kopie zapasowe są zaszyfrowane Twoim kodem odzyskiwania.',
     birthControlTitle: 'Antykoncepcja',
@@ -488,9 +493,10 @@ export const pl = {
   },
 
   pause: {
+    keeps: 'Cykle sprzed przerwy nadal się liczą.',
     add: 'Dodaj przerwę',
     none: 'Brak przerw.',
-    noEnd: 'Nie ma jeszcze ostatniego dnia',
+    noEnd: 'Bez daty końca',
     removeAsk: 'Usunąć tę przerwę?',
     fromToday: 'Pierwszy dzień przerwy',
     problem: {
@@ -519,12 +525,13 @@ export const pl = {
   },
 
   start: {
+    openInSafari: 'Najpierw otwórz tę stronę w Safari. Skopiuj adres i wklej go tam.',
     menuRow: 'Do ekranu początkowego',
     welcome: 'Twój cykl, zapisany w Twoim telefonie.',
     chooseLanguage: 'Wybierz język',
     homeTitle: 'Najpierw dodaj aplikację do ekranu początkowego',
     homeWhy: 'Safari przechowuje dane aplikacji z ekranu początkowego osobno, więc zrób to, zanim coś wpiszesz.',
-    homeShare: 'Stuknij w Safari przycisk „Udostępnij”.',
+    homeShare: 'Stuknij „Udostępnij”. Jeśli go nie widać, najpierw stuknij „…”.',
     homeAdd: 'Wybierz „Do ekranu początkowego”.',
     homeOpen: 'Otwórz Ovary Action z nowej ikony.',
     howTitle: 'Jak chcesz zacząć?',
@@ -538,10 +545,14 @@ export const pl = {
   },
 
   backup: {
+    readFailed: 'Nie udało się odczytać nowszej kopii, więc nie można pokazać, co w niej jest.',
+    otherChoice: 'Inne rozwiązanie',
+    keepBlind:
+      'Zostawienie danych z tego telefonu zapisze je jako najnowszą kopię, choć zawartość tamtej nie jest znana. Tamta zostanie przez jakiś czas wśród starszych wersji.',
     thisPhone: 'W tym telefonie',
     newer: (when: string) => `W nowszej kopii, zapisanej ${when}`,
     choice:
-      'Te dane się różnią. Zostawienie danych z telefonu zapisze je jako najnowszą kopię; druga zostanie jeszcze przez jakiś czas wśród starszych wersji. Przywrócenie zastąpi dane w tym telefonie i można to cofnąć.',
+      'Jeśli zostawisz dane z tego telefonu, zapiszą się jako najnowsza kopia, a tamta pozostanie przez jakiś czas wśród starszych wersji. Jeśli przywrócisz nowszą kopię, zastąpi ona dane w tym telefonie. Można to cofnąć.',
     title: 'Kopia zapasowa',
     explain:
       'Raz dziennie, gdy domowy serwer jest dostępny, zapisuje się na nim zaszyfrowana kopia. Otworzy ją tylko Twój kod odzyskiwania. Przechowywanych jest 30 wersji dziennych i 24 miesięczne.',
@@ -553,7 +564,7 @@ export const pl = {
       done: 'Kopia zapisana i sprawdzona.',
       notNeeded: 'Kopia jest aktualna.',
       unreachable: 'Brak połączenia z domowym serwerem. Spróbuj ponownie w domu.',
-      conflict: 'Jest nowsza kopia z innego telefonu. Wybierz, którą zachować.',
+      conflict: 'Jest nowsza kopia z innego telefonu. Wybierz, które dane zachować.',
       failed: 'Nie udało się zrobić kopii. Wpisy nadal są w tym telefonie.',
     },
     keepPhone: 'Zostaw dane z tego telefonu',
@@ -568,7 +579,7 @@ export const pl = {
     checkFailed: 'Nie udało się tego zapisać. Spróbuj ponownie.',
     copyFailed: 'Tutaj nie da się skopiować. Zapisz kod na kartce.',
     newCodeAsk: 'Tak, utwórz nowy kod',
-    newCodeDone: 'Nowy kod jest gotowy. Zachowaj go, a potem przepisz.',
+    newCodeDone: 'Nowy kod jest gotowy. Zapisz go poza telefonem, a potem wpisz poniżej.',
     making: 'Tworzenie nowego kodu…',
     title: 'Kod odzyskiwania',
     explain: 'Trzymaj ten kod poza telefonem, na przykład w menedżerze haseł albo na kartce.',
@@ -579,13 +590,16 @@ export const pl = {
     typeBack: 'Wpisz zapisany kod, żeby go sprawdzić',
     mismatch: 'Kod się nie zgadza. Sprawdź i spróbuj ponownie.',
     confirmed: 'Zapisany',
-    notConfirmed: 'Jeszcze niezapisany',
+    notConfirmed: 'Jeszcze niesprawdzony',
     offline: 'Domowy serwer jest teraz niedostępny. Możesz iść dalej; aplikacja przypomni o kopii.',
     newCode: 'Utwórz nowy kod',
-    newCodeHint: 'Powstanie nowy zestaw kopii. Stary zostanie usunięty, gdy przepiszesz nowy kod.',
+    newCodeHint: 'Powstanie nowy zestaw kopii. Stary zostanie usunięty, gdy wpiszesz nowy kod, żeby go sprawdzić.',
   },
 
   restore: {
+    server: 'Domowy serwer odpowiedział błędem. Spróbuj ponownie później.',
+    codeNotStored:
+      'Wpisy zostały przywrócone, ale nie udało się zapisać kodu odzyskiwania w telefonie. Sprawdź ustawienia kopii zapasowej.',
     failed: 'Nie udało się przywrócić danych. W telefonie nic się nie zmieniło.',
     undone: 'Cofnięto. Wróciło to, co było wcześniej.',
     title: 'Przywracanie',
@@ -600,15 +614,21 @@ export const pl = {
     confirm: 'Przywróć',
     restored: 'Przywrócono.',
     undo: 'Cofnij przywracanie',
-    badCode: 'Kod ma 25 znaków. Sprawdź i spróbuj ponownie.',
+    badCode: 'To nie jest pełny kod. Ma 25 liter i cyfr, bez litery U.',
     wrongCode: 'Ten kod nie otwiera tego pliku. Sprawdź kod. Jeśli jest dobry, plik jest uszkodzony.',
     damaged: 'Ta kopia jest uszkodzona i nie da się jej odczytać.',
-    notFound: 'Nie ma kopii dla tego kodu.',
+    notFound: 'Nie ma kopii dla tego kodu. Sprawdź, czy w kodzie nie ma literówki.',
     newer: 'Ta kopia pochodzi z nowszej wersji aplikacji. Najpierw zaktualizuj aplikację.',
     future: 'Ta kopia ma daty późniejsze niż dzisiaj. Sprawdź datę w telefonie.',
   },
 
   import: {
+    tooMany: 'Ten plik ma za dużo wierszy.',
+    toAdd: 'Okresy do dodania',
+    daysLeftOut: (n: number) => `Wpisy z dni z tego pliku nie są importowane: ${n}.`,
+    example: 'Dwa wiersze przykładowego pliku:',
+    exampleFile: 'Początek;Koniec\n02.09.2026;07.09.2026',
+    more: 'Więcej o pliku',
     columns: (start: string, end: string) =>
       `Daty w postaci 2026-12-31, 31/12/2026 lub 31.12.2026. Rozpoznawane nazwy kolumny z początkiem: ${start}. Z końcem: ${end}. Bez nich pierwsza kolumna to początek, a druga koniec.`,
     tooBig: 'Ten plik jest za duży.',
@@ -628,9 +648,11 @@ export const pl = {
     reasons: {
       date: 'nie da się odczytać daty',
       order: 'koniec jest przed początkiem',
-      future: 'data jest z przyszłości',
+      future: 'data jest późniejsza niż dzisiaj',
       overlap: 'nakłada się na inny okres',
       duplicate: 'ten okres już jest zapisany',
+      long: 'okres trwałby ponad 14 dni; sprawdź daty',
+      quote: 'cudzysłów nie jest poprawnie zamknięty',
     },
     skipLines: 'Pomiń te wiersze',
     confirm: (n: number) => `Importuj ${periods(n)}`,
@@ -645,6 +667,7 @@ export const pl = {
   },
 
   delete: {
+    copies: 'Wyeksportowane i zapisane pliki oraz skopiowany kod zostają tam, gdzie zostały umieszczone.',
     failed: 'Nie udało się wyczyścić telefonu. Spróbuj ponownie.',
     startAgain: 'Zacznij od nowa',
     title: 'Usuń wszystko',
@@ -670,7 +693,7 @@ export const pl = {
     source: 'Kod źródłowy',
     notMedical: 'To nie jest wyrób medyczny ani metoda antykoncepcji. Prognozy to szacunki na podstawie dat.',
     limit:
-      'Aplikację dostarcza Twój domowy serwer. Osoba, która nim zarządza, mogłaby podesłać wersję, która odczyta Twoje dane.',
+      'Aplikację dostarcza Twój domowy serwer. Osoba, która nim zarządza, mogłaby dostarczyć wersję, która odczyta Twoje dane.',
     healthSources: 'Teksty o zdrowiu opierają się na materiałach NHS i FIGO oraz opublikowanych badaniach.',
   },
 

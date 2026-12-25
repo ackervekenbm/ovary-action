@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { emptyDoc, type Doc, type Period } from '../cycle/types.ts'
-import { importPeriods, MAX_LINES, parseCsv, toCsv, undoImport } from './csv.ts'
+import { MAX_BYTES, MAX_LINES, importPeriods, parseCsv, toCsv, undoImport } from './csv.ts'
+import { addDays } from '../cycle/dates.ts'
 
 const today = '2026-12-10'
 const parse = (text: string, periods: Period[] = [], order?: 'dmy' | 'mdy') =>
@@ -60,6 +61,9 @@ describe('parseCsv', () => {
       '2026-06-01,2026-06-05',
       '2026-06-01',
       '2026-06-04,2026-06-09',
+      '2025-09-02,2026-07-09',
+      '2026-07-01,2026-07-15',
+      '2026-08-01,2026-08-14',
     ].join('\n')
     expect(parse(text).problems).toEqual([
       { line: 2, reason: 'date' },
@@ -70,6 +74,8 @@ describe('parseCsv', () => {
       { line: 8, reason: 'date' },
       { line: 10, reason: 'duplicate' },
       { line: 11, reason: 'overlap' },
+      { line: 12, reason: 'long' },
+      { line: 13, reason: 'long' },
     ])
   })
 
@@ -90,13 +96,48 @@ describe('parseCsv', () => {
   })
 
   it('refuses a file that is too long or not text', () => {
-    expect(parse('2026-09-02\n'.repeat(MAX_LINES + 1))).toEqual({ periods: [], problems: [], unreadable: true })
+    expect(parse('2026-09-02\n'.repeat(MAX_LINES + 1))).toEqual({ periods: [], problems: [], tooMany: true })
     expect(parse('\u0000PK')).toEqual({ periods: [], problems: [], unreadable: true })
   })
 
   it('reads the periods back from its own export, without the days', () => {
     const doc: Doc = { ...emptyDoc(), periods: [{ start: '2026-09-02', end: '2026-09-07' }], days: { '2026-09-03': {} } }
-    expect(parse(toCsv(doc))).toEqual({ periods: doc.periods, problems: [] })
+    expect(parse(toCsv(doc))).toEqual({ periods: doc.periods, problems: [], daysLeftOut: 1 })
+  })
+
+  it('takes a quote as opening only at the start of a cell', () => {
+    expect(parse('06.07.2026;10.07.2026;5" x\n03.08.2026;07.08.2026\n02.09.2026;07.09.2026').periods).toHaveLength(3)
+  })
+
+  it.each([
+    ['never closes', '2026-07-06,2026-07-10,"oops\n2026-08-03,2026-08-07\n2026-09-02,2026-09-07'],
+    ['closes in the middle of a word', '2026-07-06,"x\n2026-08-03,2026-08-07,5" y\n2026-09-02,2026-09-07'],
+    ['closes lines later', '2026-07-06,,"x\n2026-08-03,2026-08-07\n2026-09-02,2026-09-07,a"'],
+  ])('reports a quote that %s, and reads the lines after it', (_, text) => {
+    const read = parse(text)
+    expect(read.problems.filter((p) => p.reason === 'quote').map((p) => p.line)).toContain(1)
+    expect(read.periods.map((p) => p.start)).toContain('2026-08-03')
+    expect(read.periods.map((p) => p.start)).toContain('2026-09-02')
+  })
+
+  it('passes over empty rows, and reads the separator line a spreadsheet may add', () => {
+    expect(parse('sep=;\nstart;end\n2026-09-02;2026-09-07\n;\n;;\n')).toEqual({
+      periods: [{ start: '2026-09-02', end: '2026-09-07' }],
+      problems: [],
+    })
+  })
+
+  it.each([',', ';'] as const)('reads back ten years of daily entries from its own export with "%s"', (delimiter) => {
+    const doc: Doc = emptyDoc()
+    for (let i = 0; i < 3650; i++)
+      doc.days[addDays('2016-12-01', i)] = { flow: 'light', note: `a note; with, "words"\n2020-01-01 and more. `.repeat(5) }
+    for (let i = 0; i < 130; i++) {
+      const start = addDays('2016-12-01', i * 28)
+      doc.periods.push({ start, end: addDays(start, 4) })
+    }
+    const csv = toCsv(doc, delimiter)
+    expect(new TextEncoder().encode(csv).length).toBeLessThan(MAX_BYTES)
+    expect(parse(csv)).toEqual({ periods: doc.periods, problems: [], daysLeftOut: 3650 })
   })
 })
 

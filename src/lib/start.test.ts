@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { needsHomeScreen, resumeAt } from './start.ts'
+import { isSafari, needsHomeScreen, resumeAt } from './start.ts'
 
 const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
 const safari = `${iphone} Version/18.1 Mobile/15E148 Safari/604.1`
@@ -16,11 +16,21 @@ describe('needsHomeScreen', () => {
     ['a browser inside another app', { userAgent: `${iphone} Mobile/15E148` }, false, true],
     ['the installed app', { userAgent: safari, standalone: true }, false, false],
     ['display-mode standalone', { userAgent: safari }, true, false],
-    ['Chrome on iPhone', { userAgent: `${iphone} CriOS/131.0 Mobile/15E148 Safari/604.1` }, false, false],
-    ['Firefox on iPhone', { userAgent: `${iphone} FxiOS/133.0 Mobile/15E148 Safari/605.1.15` }, false, false],
+    ['Chrome on iPhone', { userAgent: `${iphone} CriOS/131.0 Mobile/15E148 Safari/604.1` }, false, true],
+    ['Firefox on iPhone', { userAgent: `${iphone} FxiOS/133.0 Mobile/15E148 Safari/605.1.15` }, false, true],
     ['Safari on a Mac', { userAgent: ipad, maxTouchPoints: 0 }, false, false],
     ['Android', { userAgent: android }, false, false],
   ])('%s', (_, nav, standalone, expected) => expect(needsHomeScreen(nav, standalone)).toBe(expected))
+})
+
+describe('isSafari', () => {
+  it.each([
+    [safari, true],
+    [ipad, true],
+    [`${iphone} CriOS/131.0 Mobile/15E148 Safari/604.1`, false],
+    [`${iphone} Version/18.1 EdgiOS/131.0 Mobile/15E148 Safari/604.1`, false],
+    [`${iphone} Mobile/15E148`, false],
+  ])('%s: %s', (userAgent, expected) => expect(isSafari(userAgent)).toBe(expected))
 })
 
 describe('resumeAt', () => {

@@ -3,53 +3,93 @@
 
 // Reading past dates from a file, and writing everything out for a spreadsheet.
 import { analyse } from '../cycle/analyse.ts'
-import { addDays, isDate, today as localToday } from '../cycle/dates.ts'
+import { addDays, daysBetween, isDate, today as localToday } from '../cycle/dates.ts'
 import { emptyDoc, type Doc, type Period } from '../cycle/types.ts'
 import { addPeriod, removePeriod } from './periods.ts'
 
-export const MAX_BYTES = 1_000_000
+// Ten years of daily entries with long notes, as her own export writes them, stay well within these.
+export const MAX_BYTES = 5_000_000
+// Lines that could be periods; her export's day rows do not count.
 export const MAX_LINES = 2000
+const MAX_RAW_LINES = 100_000
+// Longer is more likely a mistyped date than a period.
+const LONGEST = 14
 
 export type Order = 'dmy' | 'mdy'
-export type Reason = 'date' | 'order' | 'future' | 'overlap' | 'duplicate'
+export type Reason = 'date' | 'order' | 'future' | 'long' | 'overlap' | 'duplicate' | 'quote'
 export type Parsed = {
   periods: Period[]
   problems: { line: number; reason: Reason }[]
   ambiguous?: true // she has to say which order; nothing is read until then
   unreadable?: true
+  tooMany?: true
+  daysLeftOut?: number // day rows of her own export, which are not periods
 }
 
 const startNames = ['start', 'start date', 'period start', 'first day', 'from', 'początek', 'data początku', 'od', 'pierwszy dzień']
 const endNames = ['end', 'end date', 'period end', 'last day', 'to', 'koniec', 'data końca', 'do', 'ostatni dzień']
 export const headerNames = { start: startNames, end: endNames }
 
-// One line into cells. Quoted cells may hold the delimiter and doubled quotes.
-function cells(line: string, delimiter: string): string[] {
-  const out = ['']
-  let quoted = false
+// Is a quoted cell still open at the end of this line? Null if the quotes make no sense. A quote opens
+// only at the start of a cell, and closes only at its end.
+function quoted(line: string, delimiter: string, open: boolean): boolean | null {
+  let start = true
   for (let i = 0; i < line.length; i++) {
     const c = line[i]!
-    if (quoted) {
+    if (open) {
+      if (c !== '"') continue
+      if (line[i + 1] === '"') i++
+      else {
+        const rest = line.slice(i + 1).trimStart()
+        if (rest && !line.slice(i + 1).startsWith(delimiter) && !rest.startsWith(delimiter)) return null
+        open = false
+      }
+      start = false
+    } else if (c === delimiter) start = true
+    else if (c === '"' && start) open = true
+    else if (c.trim()) start = false
+  }
+  return open
+}
+
+// One record into cells, by the same rule.
+function cells(text: string, delimiter: string): string[] {
+  const out = ['']
+  let open = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!
+    if (open) {
       if (c !== '"') out[out.length - 1] += c
-      else if (line[i + 1] === '"') out[out.length - 1] += line[++i]
-      else quoted = false
-    } else if (c === '"' && !out.at(-1)) quoted = true
+      else if (text[i + 1] === '"') out[out.length - 1] += text[++i]
+      else open = false
+    } else if (c === '"' && !out.at(-1)!.trim()) open = true
     else if (c === delimiter) out.push('')
     else out[out.length - 1] += c
   }
   return out.map((cell) => cell.trim())
 }
 
+const looksLikeRow = /^\s*"?\d{1,4}[-./]\d{1,2}[-./]\d{1,4}"?\s*([,;\t]|$)/
+
 // Records, each with the line it starts on. A quoted cell, such as a note, may run over several lines.
-function records(text: string): { line: number; text: string }[] {
-  const out: { line: number; text: string }[] = []
-  let open = false
-  text.split(/\r\n|\r|\n/).forEach((part, i) => {
-    if (open) out.at(-1)!.text += `\n${part}`
-    else out.push({ line: i + 1, text: part })
-    if ((part.match(/"/g)?.length ?? 0) % 2) open = !open
-  })
-  return out.filter((r) => r.text.trim())
+// A quote that does not close properly spoils its own line only. Outside her export, a line that looks like
+// a row of dates is never taken for the middle of a note.
+function records(lines: string[], delimiter: string, own: boolean) {
+  const out: { line: number; text: string; bad?: true }[] = []
+  for (let i = 0; i < lines.length; i++) {
+    let open = quoted(lines[i]!, delimiter, false)
+    let j = i
+    while (open && j + 1 < lines.length) {
+      j++
+      open = !own && looksLikeRow.test(lines[j]!) ? null : quoted(lines[j]!, delimiter, true)
+    }
+    if (open === false) {
+      const text = lines.slice(i, j + 1).join('\n')
+      if (text.trim()) out.push({ line: i + 1, text })
+      i = j
+    } else out.push({ line: i + 1, text: lines[i]!, bad: true })
+  }
+  return out
 }
 
 const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/
@@ -77,28 +117,44 @@ function toDate(cell: string, order?: Order): string | null {
 }
 
 // Nothing of hers is changed here. A line that touches a period she has, or an earlier line, is a problem.
+// Every line with something on it is a period, a problem, the header or a counted day row.
 export function parseCsv(text: string, today = localToday(), doc: Doc = emptyDoc(), order?: Order): Parsed {
   const none = { periods: [], problems: [] }
-  const rows = records(text.replace(/^\uFEFF/, ''))
-  if (text.includes('\0') || rows.length > MAX_LINES) return { ...none, unreadable: true }
-  const first = rows[0]?.text ?? ''
-  const delimiter = [';', '\t'].find((d) => first.includes(d)) ?? (first.includes(',') || !/[;\t]/.test(text) ? ',' : ';')
-  let table = rows.map((r) => ({ line: r.line, cells: cells(r.text, delimiter) }))
+  if (text.includes('\0')) return { ...none, unreadable: true }
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)
+  if (lines.length > MAX_RAW_LINES) return { ...none, tooMany: true }
+  // Spreadsheets may name the separator on a line of its own.
+  const first = lines.findIndex((l) => l.trim())
+  const named = /^sep=(.)$/i.exec(lines[first] ?? '')?.[1]
+  if (named) lines[first] = ''
+  const top = lines.find((l) => l.trim()) ?? ''
+  const delimiter =
+    named ??
+    [';', '\t'].find((d) => top.includes(d)) ??
+    (top.includes(',') || !/[;\t]/.test(text) ? ',' : ';')
+
+  const lower = (row: string[]) => row.map((c) => c.toLowerCase().replace(/[\s_-]+/g, ' '))
+  const header = lower(cells(top, delimiter))
+  const own = header.includes('type') && header.includes('date')
+  let table = records(lines, delimiter, own)
+    .map((r) => ({ ...r, cells: cells(r.text, delimiter) }))
+    .filter((r) => r.bad || r.cells.some(Boolean))
 
   let [start, end] = [0, 1]
-  const header = table[0]?.cells.map((c) => c.toLowerCase().replace(/[\s_-]+/g, ' ')) ?? []
-  const named = header.findIndex((c) => startNames.includes(c))
-  if (named >= 0) {
-    start = named
+  const at = header.findIndex((c) => startNames.includes(c))
+  if (at >= 0) {
+    start = at
     end = header.findIndex((c) => endNames.includes(c))
   }
   // A first line without a digit is a header. One with digits is data, even if it cannot be read.
-  if (named >= 0 || (header.length && !header.some((c) => /\d/.test(c)))) table = table.slice(1)
+  if (!table[0]?.bad && (at >= 0 || (table.length && !header.some((c) => /\d/.test(c))))) table = table.slice(1)
   // Our own export: its day rows are not periods.
   const type = header.indexOf('type')
-  if (type >= 0 && header.includes('date')) table = table.filter((r) => r.cells[type] === 'period')
+  const days = own ? table.filter((r) => !r.bad && r.cells[type] === 'day').length : 0
+  if (days) table = table.filter((r) => r.bad || r.cells[type] !== 'day')
+  if (table.length > MAX_LINES) return { ...none, tooMany: true }
 
-  const read = table.map((r) => ({ line: r.line, start: r.cells[start] ?? '', end: r.cells[end] ?? '' }))
+  const read = table.map((r) => ({ line: r.line, bad: r.bad, start: r.cells[start] ?? '', end: r.cells[end] ?? '' }))
   if (!order && read.some((r) => isAmbiguous(r.start) || isAmbiguous(r.end))) return { ...none, ambiguous: true }
 
   // The days each of her periods covers; an open one as long as the calendar shows it.
@@ -109,14 +165,17 @@ export function parseCsv(text: string, today = localToday(), doc: Doc = emptyDoc
   for (const row of read) {
     const from = toDate(row.start, order)
     const to = row.end ? toDate(row.end, order) : undefined
-    const reason: Reason | null =
-      !from || to === null
+    const reason: Reason | null = row.bad
+      ? 'quote'
+      : !from || to === null
         ? 'date'
         : to && to < from
           ? 'order'
           : from > today || (to && to > today)
             ? 'future'
-            : taken.has(from)
+            : to && daysBetween(from, to) >= LONGEST
+              ? 'long'
+              : taken.has(from)
               ? 'duplicate'
               : covered.some((c) => from <= c.end && (to ?? from) >= c.start)
                 ? 'overlap'
@@ -128,7 +187,8 @@ export function parseCsv(text: string, today = localToday(), doc: Doc = emptyDoc
       periods.push(to ? { start: from!, end: to } : { start: from! })
     }
   }
-  return { periods: periods.sort((a, b) => a.start.localeCompare(b.start)), problems }
+  periods.sort((a, b) => a.start.localeCompare(b.start))
+  return { periods, problems, ...(days && { daysLeftOut: days }) }
 }
 
 export function importPeriods(doc: Doc, periods: Period[], today = localToday()): void {
@@ -152,8 +212,8 @@ function cell(value: unknown): string {
 }
 
 // One row per period and per day. The BOM makes spreadsheets read Polish letters. Pauses and settings are
-// only in the JSON.
-export function toCsv(doc: Doc): string {
+// only in the JSON. A Polish spreadsheet expects semicolons.
+export function toCsv(doc: Doc, delimiter: ',' | ';' = ','): string {
   const rows: Record<string, unknown>[] = [
     ...doc.periods.map((p) => ({ type: 'period', start: p.start, end: p.end })),
     ...Object.keys(doc.days)
@@ -161,5 +221,5 @@ export function toCsv(doc: Doc): string {
       .map((date) => ({ type: 'day', date, ...doc.days[date] })),
   ]
   const lines = [columns, ...rows.map((row) => columns.map((c) => cell(row[c])))]
-  return `\uFEFF${lines.map((l) => l.join(',')).join('\r\n')}\r\n`
+  return `\uFEFF${lines.map((l) => l.join(delimiter)).join('\r\n')}\r\n`
 }

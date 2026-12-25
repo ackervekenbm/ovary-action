@@ -107,7 +107,7 @@
     const ok = await app.save((d) => {
       if (!start) return addPeriod(d, { start: start2, end }, today)
       const old = d.periods.find((p) => p.start === start)
-      const runningOn = !end && old?.runningOn && old.runningOn >= start2 ? old.runningOn : undefined
+      const runningOn = !end && old?.runningOn && old.runningOn >= start2 && old.runningOn <= today ? old.runningOn : undefined
       movePeriod(d, start, { ...old, start: start2, end, runningOn }, today)
     })
     if (ok) done()

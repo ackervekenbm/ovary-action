@@ -3,7 +3,8 @@
 
 <!-- A newer backup from another phone: both sides, then her choice. -->
 <script lang="ts">
-  import { keepPhone, listBackups, takeBackup, UnreachableError, type Found } from '#lib/backup/client.ts'
+  import { CodeNotStoredError, keepPhone, listBackups, takeBackup, UnreachableError, type Found } from '#lib/backup/client.ts'
+  import { restoreMessage } from '#lib/backup/message.ts'
   import { backups } from '#lib/backup/status.svelte.ts'
   import { undoReplace } from '#lib/data/db.ts'
   import { overview } from '#lib/data/forms.ts'
@@ -13,8 +14,9 @@
 
   let newer = $state.raw<{ found: Found; time: number }>()
   let looked = false
-  // The newer backup is there but cannot be read, so keeping this phone is the only way on.
+  // The newer backup is there but cannot be read. She may still keep this phone's data, once told what that means.
   let unreadable = $state(false)
+  let blind = $state(false)
   let message = $state('')
   let restored = $state(false)
 
@@ -22,14 +24,16 @@
 
   async function look() {
     message = ''
-    unreadable = false
+    unreadable = blind = false
     try {
       const found = await takeBackup()
       const [newest] = await listBackups(backups.status!.code!)
       newer = { found, time: newest!.time }
     } catch (e) {
       unreadable = !(e instanceof UnreachableError)
-      message = unreadable ? m.restore.damaged : m.backup.result.unreachable
+      // "Restoring didn't work" would say the wrong thing here: nothing was being restored.
+      const text = restoreMessage(e)
+      message = text === m.restore.failed ? m.backup.readFailed : text
     }
   }
   $effect(() => {
@@ -57,17 +61,18 @@
 
   const take = () =>
     once(async () => {
+      message = ''
       try {
         await app.settled()
         await newer!.found.apply()
-      } catch {
-        message = m.restore.failed
-        return false
+      } catch (e) {
+        message = restoreMessage(e)
+        if (!(e instanceof CodeNotStoredError)) return false
       }
       await app.reload()
       await backups.refresh()
       restored = true
-      message = m.restore.restored
+      message ||= m.restore.restored
       return true
     })
 
@@ -86,6 +91,7 @@
     }, true)
 </script>
 
+<p role="status">{message}</p>
 {#if conflict}
   <div class="card stack">
     <p><b>{m.backup.result.conflict}</b></p>
@@ -102,11 +108,16 @@
       <button type="button" class="ghost" onclick={take}>{m.backup.takeBackup}</button>
     {:else if message}
       <button type="button" class="ghost" onclick={look}>{m.errors.retry}</button>
-      {#if unreadable}<button type="button" class="ghost" onclick={keep}>{m.backup.keepPhone}</button>{/if}
+      {#if unreadable && !blind}
+        <button type="button" class="ghost" onclick={() => (blind = true)}>{m.backup.otherChoice}</button>
+      {:else if blind}
+        <p>{m.backup.keepBlind}</p>
+        <button type="button" class="ghost" onclick={keep}>{m.backup.keepPhone}</button>
+        <button type="button" class="ghost" onclick={() => (blind = false)}>{m.common.cancel}</button>
+      {/if}
     {/if}
   </div>
 {/if}
-<p role="status">{message}</p>
 {#if restored}<button type="button" class="ghost" onclick={undo}>{m.restore.undo}</button>{/if}
 
 <style>
