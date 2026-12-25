@@ -31,6 +31,21 @@ describe('startPeriod', () => {
     expect(start([nov], '2026-11-07')).toHaveLength(2)
   })
 
+  it('moves a period’s start on the day directly before it, keeping the rest', () => {
+    const later = { start: '2026-11-27', end: '2026-12-01', runningOn: '2026-11-28', missedBefore: false, closeOk: true as const }
+    expect(start([nov, later], '2026-11-26')).toStrictEqual([nov, { start: '2026-11-26', end: '2026-12-01', runningOn: '2026-11-28' }])
+    expect(start([{ start: '2026-12-09' }], '2026-12-08')).toStrictEqual([{ start: '2026-12-08' }])
+    expect(start([nov], '2026-10-30')).toHaveLength(2)
+  })
+
+  it('drops the next gap’s answer when the start before it moves', () => {
+    const next = { start: '2026-12-05', missedBefore: false }
+    expect(start([period('2026-10-02'), next], '2026-10-01')).toStrictEqual([
+      { start: '2026-10-01', end: '2026-10-06' },
+      { start: '2026-12-05' },
+    ])
+  })
+
   it('reopens a period that ended yesterday', () => {
     expect(start([period('2026-12-04')], today)).toStrictEqual([{ start: '2026-12-04', runningOn: today }])
   })

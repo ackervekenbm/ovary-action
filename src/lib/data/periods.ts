@@ -29,7 +29,8 @@ function regap(doc: Doc, change: () => void): void {
   }
 }
 
-// Inside a period, or on the day directly after one, this continues that period; otherwise it adds one.
+// Inside a period, or on the day directly after one, this continues that period; on the day directly
+// before one, that period starts earlier; otherwise it adds one.
 export function startPeriod(doc: Doc, date: string, today = localToday()): void {
   notAfter(today, date)
   const p = doc.periods.toSorted(byStart).findLast((x) => x.start <= date)
@@ -52,6 +53,8 @@ export function startPeriod(doc: Doc, date: string, today = localToday()): void 
   }
   // An earlier, overlapping period may still cover the day.
   if (doc.periods.some((x) => x.start <= date && x.end && date <= x.end)) return
+  const next = doc.periods.find((x) => x.start === addDays(date, 1))
+  if (next) return regap(doc, () => (next.start = date))
   regap(doc, () => doc.periods.push({ start: date }))
 }
 

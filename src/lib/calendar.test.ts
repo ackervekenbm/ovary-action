@@ -116,3 +116,14 @@ describe('whyUnknown', () => {
     expect(why(demo(), '2026-07-20', '2026-12-30')).toBe('other')
   })
 })
+
+describe('shownDay with fertile days off', () => {
+  it('keeps period days and overdue days, and nothing that places the fertile ones', () => {
+    const doc = set({ showFertile: false })
+    const day = (date: string, today: string) => shownDay(analyse(doc, today), doc, date)
+    expect(day('2026-11-28', '2026-12-09')).toMatchObject({ phase: 'period', chance: 'unknown' })
+    expect(day('2026-11-28', '2026-12-09').fertileDays).toBeUndefined()
+    expect(day('2026-12-30', '2026-12-30').phase).toBe('overdue')
+    expect(day('2026-12-09', '2026-12-09').phase).toBeNull()
+  })
+})

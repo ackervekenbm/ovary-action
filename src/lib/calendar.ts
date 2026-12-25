@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // What the month shows: which days, and which marks. The meaning comes from the calculations.
-import { dayInfo, type Analysis, type DayInfo } from './cycle/analyse.ts'
+import { dayInfo, inPause, type Analysis, type DayInfo } from './cycle/analyse.ts'
 import { addDays } from './cycle/dates.ts'
 import type { Doc } from './cycle/types.ts'
 
@@ -24,12 +24,12 @@ export function shownDay(a: Analysis, doc: Doc, date: string): DayInfo {
   if (doc.settings.showFertile) return info
   // The other phases are placed by the fertile estimate, so they would show where it is.
   const phase = info.phase === 'period' || info.phase === 'overdue' ? info.phase : null
-  return { ...info, fertile: null, chance: 'unknown', phase }
+  return { ...info, fertile: null, fertileDays: undefined, chance: 'unknown', phase }
 }
 
 // Why the chance on a day can't be estimated. Today's reasons hold only from the running cycle on.
 export function whyUnknown(a: Analysis, date: string) {
-  if (a.pauses.some((p) => p.from <= date && (!p.to || date <= p.to))) return 'paused'
+  if (inPause(a.pauses, date)) return 'paused'
   const running = a.cycles.at(-1)
   if (!running || date < running.start) return 'other'
   if (a.state.kind === 'late') return 'late'

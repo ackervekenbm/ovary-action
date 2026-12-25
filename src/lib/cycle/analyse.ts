@@ -50,6 +50,7 @@ export type Analysis = {
 export type DayInfo = {
   cycleDay?: number
   length?: number // the cycle length this day is placed by
+  fertileDays?: { from: number; to: number } // the possible cycle days, when they can be estimated
   estimatedDay: boolean
   period: 'logged' | 'expected' | 'possible' | null
   fertile: 'possible' | 'higher' | null
@@ -67,7 +68,7 @@ function recent<T extends { start: string }>(items: T[], today: string): T[] {
   return lately.length >= 3 ? lately : items.slice(-6)
 }
 
-const inPause = (pauses: Pause[], date: string) => pauses.some((p) => p.from <= date && (!p.to || date <= p.to))
+export const inPause = (pauses: Pause[], date: string) => pauses.some((p) => p.from <= date && (!p.to || date <= p.to))
 
 // Oldest first, one per start date (the one with an end), none in the future, no end after today.
 function periodsUpTo(doc: Doc, today: string): Period[] {
@@ -264,7 +265,8 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   }
   if (paused) spec = null
 
-  const possible = !!spec && day >= spec.shortest - 23 && day <= spec.longest - 10
+  const fertileDays = spec ? { from: spec.shortest - 23, to: spec.longest - 10 } : undefined
+  const possible = !!fertileDays && day >= fertileDays.from && day <= fertileDays.to
   const higher = possible && spec!.regular && day >= spec!.median - 16 && day <= spec!.median - 12
   const level = higher ? 'higher' : possible ? 'possible' : null
   // While late, the running cycle keeps the fertile marks it showed and says nothing about its other days.
@@ -285,6 +287,7 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   return {
     cycleDay: day,
     length: spec?.median,
+    fertileDays: spec ? fertileDays : undefined,
     estimatedDay: ahead >= 0,
     period,
     fertile: period === 'logged' || period === 'expected' ? null : level,

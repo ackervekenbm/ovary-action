@@ -44,6 +44,10 @@
     return on ? [...others, value] : others
   }
 
+  // A note of only spaces and line breaks is not stored; it stays in the field all the same.
+  let typed = $state('')
+  const note = $derived(entry.note ?? (typed.trim() ? '' : typed))
+
   let periodHeading = $state<HTMLElement>()
   let startFailed = $state(false)
   const start = () =>
@@ -62,11 +66,16 @@
       return true
     })
 
+  // One way out at a time: a second tap, or a back gesture meanwhile, must not step back twice.
+  let going = false // Done was pressed
+  let waiting = false // a leave waits for the save
   let cameFrom = false
   afterNavigate(({ from }) => (cameFrom = !!from?.route.id))
   function back(event: MouseEvent) {
-    if (!cameFrom) return
+    if (!cameFrom && !waiting) return
     event.preventDefault()
+    if (going || waiting) return
+    going = true
     history.back()
   }
 
@@ -75,7 +84,9 @@
   beforeNavigate((nav) => {
     // She comes back to the day she was writing.
     app.selected = date
-    if (leaving || !draft.unsaved) return
+    if (leaving) return
+    if (waiting) return nav.cancel()
+    if (!draft.unsaved) return
     if (nav.willUnload) {
       // A write started now is cut off by the unload, so the browser asks her to stay a moment.
       void draft.flush()
@@ -83,11 +94,21 @@
       return
     }
     nav.cancel()
+    waiting = true
     // A cancelled back gesture is undone by one more step through history; wait for it before going again.
     const restored =
       nav.type === 'popstate' ? new Promise((r) => addEventListener('popstate', r, { once: true })) : undefined
-    void Promise.all([draft.flush(), restored]).then(([ok]) => {
-      if (!ok && !confirm(m.log.leaveUnsaved)) return
+    // Also what she typed while the first save ran.
+    const saveAll = async () => {
+      let ok = await draft.flush()
+      while (ok && draft.unsaved) ok = await draft.flush()
+      return ok
+    }
+    void Promise.all([saveAll(), restored]).then(([ok]) => {
+      if (!ok && !confirm(m.log.leaveUnsaved)) {
+        going = waiting = false
+        return
+      }
       leaving = true
       if (nav.type === 'popstate') history.go(nav.delta)
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- it is where she was already going
@@ -193,14 +214,19 @@
   </fieldset>
 
   <section class="sex">
-    <div class="row">
-      <!-- Without sex there is no pill after it: both go together, so neither counts unseen. -->
-      <Choice
-        label={m.log.sex}
+    <!-- Without sex there is no pill after it: both go together, so neither counts unseen. -->
+    <label class="switch">
+      {m.log.sex}
+      <input
+        type="checkbox"
+        role="switch"
         checked={!!entry.unprotectedSex}
-        onpick={(on) => draft.set(on ? { unprotectedSex: true } : { unprotectedSex: undefined, emergencyPill: undefined })}
+        onchange={(e) =>
+          draft.set(
+            e.currentTarget.checked ? { unprotectedSex: true } : { unprotectedSex: undefined, emergencyPill: undefined },
+          )}
       />
-    </div>
+    </label>
     {#if entry.unprotectedSex || entry.emergencyPill}
       <p>{m.log.emergencyInfo}</p>
       <div class="row">
@@ -218,8 +244,8 @@
     {m.log.notes}
     <textarea
       rows="4"
-      value={entry.note ?? ''}
-      oninput={(e) => draft.type(e.currentTarget.value)}
+      value={note}
+      oninput={(e) => draft.type((typed = e.currentTarget.value))}
       onblur={() => void draft.flush()}></textarea>
   </label>
 
@@ -329,6 +355,46 @@
   }
   .row {
     display: flex;
+  }
+  .switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  /* The knob's side shows the state, as well as the colour. */
+  .switch input {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 3.25rem;
+    height: 2rem;
+    margin: 0;
+    border: 2px solid var(--muted);
+    border-radius: 1rem;
+    cursor: pointer;
+  }
+  .switch input::before {
+    content: '';
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .switch input:checked {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+  .switch input:checked::before {
+    left: 1.5rem;
+    background: var(--bg);
   }
   .sex p {
     margin: 0.5rem 0;

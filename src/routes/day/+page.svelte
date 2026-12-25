@@ -7,29 +7,24 @@
   import { shownDay, whyUnknown } from '#lib/calendar.ts'
   import ChanceMeter from '#lib/components/ChanceMeter.svelte'
   import HormoneChart from '#lib/components/HormoneChart.svelte'
+  import { inPause } from '#lib/cycle/analyse.ts'
   import { patterns, patternsFor } from '#lib/cycle/patterns.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, language, m } from '#lib/i18n/index.svelte.ts'
-  import { curvePosition, dayPosition } from '#lib/hormones.ts'
+  import { curvePosition, fertileBand } from '#lib/hormones.ts'
 
   const date = $derived(app.selected)
   const a = $derived(app.analysis)
   const info = $derived(shownDay(a, app.doc, date))
   const show = $derived(app.doc.settings.showFertile)
-  // With fertile days off nothing typical shows, so no day can be told from another.
-  const phase = $derived(show ? info.phase : null)
-  const paused = $derived(a.pauses.some((p) => p.from <= date && (!p.to || date <= p.to)))
+  // `shownDay` leaves only the phases that say nothing about fertile days, when those are off.
+  const phase = $derived(info.phase)
   const noTypical = $derived(
-    paused ? m.day.noPhasePaused : info.cycleDay && !show ? m.day.hiddenFertile : m.day.noPhase,
+    inPause(a.pauses, date) ? m.day.noPhasePaused : info.cycleDay && !show ? m.day.hiddenFertile : m.day.noPhase,
   )
 
-  const position = $derived(phase ? curvePosition(info, a) : null)
-  // The same days the estimate counts as possible, in a cycle of this length.
-  const fertile = $derived.by((): [number, number] | null => {
-    const length = info.length
-    if (!length || info.chance === 'unknown') return null
-    return [dayPosition(length - 23, length), dayPosition(length - 10, length)]
-  })
+  const position = $derived(curvePosition(info, a))
+  const fertile = $derived(fertileBand(info))
   const own = $derived(phase && phase !== 'overdue' ? patternsFor(patterns(app.doc, a), info) : null)
 
   const about = $derived(
