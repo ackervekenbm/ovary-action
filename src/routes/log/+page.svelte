@@ -1,19 +1,236 @@
 <!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- Logs `app.selected`. The day is not in the address, so it never reaches the server or the history. -->
+<!-- Logs the day that was selected when the page opened. It saves as she goes. The day is not in the
+     address, so it never reaches the server or the history. -->
 <script lang="ts">
+  import { onDestroy } from 'svelte'
+  import { afterNavigate, beforeNavigate, goto } from '$app/navigation'
   import { resolve } from '$app/paths'
+  import { shownDay } from '#lib/calendar.ts'
+  import Choice from '#lib/components/Choice.svelte'
+  import SaveError from '#lib/components/SaveError.svelte'
+  import type { DayEntry, Energy } from '#lib/cycle/types.ts'
+  import { createDraft } from '#lib/data/draft.svelte.ts'
+  import { startPeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
+  import { once } from '#lib/press.ts'
+
+  // Fixed here: midnight may move the selected day while she writes.
+  const date = app.selected
+  const draft = createDraft(date, app.save)
+
+  const stored = $derived(app.doc.days[date])
+  const entry: DayEntry = $derived({ ...stored, ...draft.pending })
+  const info = $derived(shownDay(app.analysis, app.doc, date))
+  const inPeriod = $derived(info.period === 'logged')
+  const bled = $derived(['light', 'medium', 'heavy'].includes(stored?.flow ?? ''))
+  // Kept only while the page is open: nothing stored says that she declined.
+  let declined = $state(false)
+  const offer = $derived(bled && !inPeriod && !declined)
+
+  const title = $derived(
+    date === app.today
+      ? `${m.common.today}, ${fmtDate(date, 'short')}`
+      : fmtDate(date, date.slice(0, 4) === app.today.slice(0, 4) ? 'weekdayDayMonth' : 'full'),
+  )
+
+  const keys = <K extends string>(o: Record<K, string>) => Object.keys(o) as K[]
+  const energies: Energy[] = [1, 2, 3, 4, 5]
+
+  function toggle<T>(list: T[] | undefined, value: T, on: boolean): T[] {
+    const others = (list ?? []).filter((x) => x !== value)
+    return on ? [...others, value] : others
+  }
+
+  let periodHeading = $state<HTMLElement>()
+  let startFailed = $state(false)
+  const start = () =>
+    once(async () => {
+      const today = app.today
+      const ok = await app.save((d) => startPeriod(d, date, today))
+      startFailed = !ok
+      // The button she used goes.
+      if (ok) periodHeading?.focus()
+      return ok
+    })
+  const decline = () =>
+    once(async () => {
+      declined = true
+      periodHeading?.focus()
+      return true
+    })
+
+  let cameFrom = false
+  afterNavigate(({ from }) => (cameFrom = !!from?.route.id))
+  function back(event: MouseEvent) {
+    if (!cameFrom) return
+    event.preventDefault()
+    history.back()
+  }
+
+  // Nothing unsaved is left behind silently: leaving waits for the save, and asks if it failed.
+  let leaving = false
+  beforeNavigate((nav) => {
+    // She comes back to the day she was writing.
+    app.selected = date
+    if (leaving || !draft.unsaved) return
+    if (nav.willUnload) {
+      // A write started now is cut off by the unload, so the browser asks her to stay a moment.
+      void draft.flush()
+      nav.cancel()
+      return
+    }
+    nav.cancel()
+    // A cancelled back gesture is undone by one more step through history; wait for it before going again.
+    const restored =
+      nav.type === 'popstate' ? new Promise((r) => addEventListener('popstate', r, { once: true })) : undefined
+    void Promise.all([draft.flush(), restored]).then(([ok]) => {
+      if (!ok && !confirm(m.log.leaveUnsaved)) return
+      leaving = true
+      if (nav.type === 'popstate') history.go(nav.delta)
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- it is where she was already going
+      else void goto(nav.to!.url)
+    })
+  })
+  onDestroy(() => void (leaving || draft.flush()))
 </script>
 
 <svelte:head><title>{m.nav.log} · {m.common.appName}</title></svelte:head>
+<svelte:window onpagehide={() => void draft.flush()} />
+<svelte:document onvisibilitychange={() => void draft.flush()} />
 
 <header>
-  <h1>{fmtDate(app.selected, 'dayMonth')}</h1>
-  <a href={resolve('/')}>{m.common.done}</a>
+  <h1>{title}</h1>
+  <a href={resolve('/')} onclick={back}>{m.common.done}</a>
 </header>
+
+{#if date > app.today}
+  <p>{m.log.future}</p>
+{:else}
+  <section class="period">
+    <div>
+      <h2 bind:this={periodHeading} tabindex="-1">{m.log.periodTitle}</h2>
+      {#if info.cycleDay}
+        <p>{inPeriod ? m.log.dayOfPeriod(info.cycleDay) : m.log.cycleDay(info.cycleDay)}</p>
+      {/if}
+    </div>
+    {#if date === app.today && !inPeriod && !offer}
+      <button type="button" class="pill" onclick={start}>{m.log.startedToday}</button>
+    {/if}
+  </section>
+
+  <fieldset class="scale">
+    <legend>{m.log.flowTitle}</legend>
+    <div>
+      {#each keys(m.log.flow) as v (v)}
+        <Choice
+          type="radio"
+          name="flow"
+          label={m.log.flow[v]}
+          checked={entry.flow === v}
+          onpick={() => draft.set({ flow: entry.flow === v ? undefined : v })}
+        />
+      {/each}
+    </div>
+  </fieldset>
+  <!-- Always there, so that the question is announced when it appears. -->
+  <div role="status">
+    {#if offer}
+      <div class="offer">
+        <p>{m.log.startOffer}</p>
+        <button type="button" class="pill" onclick={start}>{m.log.periodStarted}</button>
+        <button type="button" class="ghost" onclick={decline}>{m.log.notPeriod}</button>
+      </div>
+    {/if}
+  </div>
+
+  <fieldset class="chips">
+    <legend>{m.log.moodTitle}</legend>
+    <div>
+      {#each keys(m.log.moods) as v (v)}
+        <Choice
+          label={m.log.moods[v]}
+          checked={!!entry.moods?.includes(v)}
+          onpick={(on) => draft.set({ moods: toggle(entry.moods, v, on) })}
+        />
+      {/each}
+    </div>
+  </fieldset>
+
+  <fieldset class="scale">
+    <legend>{m.log.energyTitle}</legend>
+    <div>
+      {#each energies as v (v)}
+        <Choice
+          type="radio"
+          name="energy"
+          label={m.log.energy[v]}
+          checked={entry.energy === v}
+          onpick={() => draft.set({ energy: entry.energy === v ? undefined : v })}
+        />
+      {/each}
+    </div>
+  </fieldset>
+
+  <fieldset class="chips">
+    <legend>{m.log.symptomsTitle}</legend>
+    <div>
+      {#each keys(m.log.symptoms) as v (v)}
+        <Choice
+          label={m.log.symptoms[v]}
+          checked={!!entry.symptoms?.includes(v)}
+          onpick={(on) => draft.set({ symptoms: toggle(entry.symptoms, v, on) })}
+        />
+      {/each}
+      <Choice
+        label={m.log.painStoppedMe}
+        checked={!!entry.painStoppedMe}
+        onpick={(on) => draft.set({ painStoppedMe: on || undefined })}
+      />
+    </div>
+  </fieldset>
+
+  <section class="sex">
+    <div class="row">
+      <!-- Without sex there is no pill after it: both go together, so neither counts unseen. -->
+      <Choice
+        label={m.log.sex}
+        checked={!!entry.unprotectedSex}
+        onpick={(on) => draft.set(on ? { unprotectedSex: true } : { unprotectedSex: undefined, emergencyPill: undefined })}
+      />
+    </div>
+    {#if entry.unprotectedSex || entry.emergencyPill}
+      <p>{m.log.emergencyInfo}</p>
+      <div class="row">
+        <Choice
+          label={m.log.emergencyPill}
+          checked={!!entry.emergencyPill}
+          onpick={(on) => draft.set({ emergencyPill: on || undefined })}
+        />
+      </div>
+      {#if entry.emergencyPill}<p>{m.log.emergencyAfter}</p>{/if}
+    {/if}
+  </section>
+
+  <label class="note">
+    {m.log.notes}
+    <textarea
+      rows="4"
+      value={entry.note ?? ''}
+      oninput={(e) => draft.type(e.currentTarget.value)}
+      onblur={() => void draft.flush()}></textarea>
+  </label>
+
+  <p class="hint">{m.log.savedHint}</p>
+
+  <!-- Stays in view, wherever on the page she is. -->
+  <div class="state">
+    <p role="status">{draft.saved ? m.log.saved : ''}</p>
+    {#if (draft.failed && draft.unsaved) || (startFailed && app.saveError)}<SaveError />{/if}
+  </div>
+{/if}
 
 <style>
   header {
@@ -23,15 +240,131 @@
     gap: 1rem;
   }
   h1 {
-    font-size: 1.625rem;
+    min-width: 0;
+    /* Larger text must not break a word in two. */
+    font-size: min(1.625rem, 9vw);
+  }
+  h1::first-letter {
+    text-transform: uppercase;
   }
   a {
     display: grid;
+    flex: none;
     min-width: 2.75rem;
     min-height: 2.75rem;
     place-items: center end;
     color: inherit;
     font-weight: 600;
     text-decoration: none;
+  }
+  .period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 0.75rem;
+    padding: 0.625rem 0;
+    border-block: 1px solid var(--line);
+  }
+  .period p {
+    margin: 0;
+    color: var(--muted);
+  }
+  .period .pill {
+    background: var(--today);
+    color: var(--onToday);
+  }
+  fieldset {
+    min-width: 0;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    border: 0;
+  }
+  legend,
+  h2,
+  .note {
+    font: 700 1.05rem var(--display);
+  }
+  legend {
+    padding: 0;
+    margin-bottom: 0.375rem;
+  }
+  fieldset div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  /* In a list a chip is only as wide as its words; in the two scales they fill the row. */
+  .chips div :global(label) {
+    flex-grow: 0;
+  }
+  /* Five side by side on a phone; with larger text or a narrow screen they wrap. */
+  .scale div {
+    gap: 0.25rem;
+  }
+  .scale :global(span) {
+    padding-inline: 0.4rem;
+    font-size: 0.8125rem;
+  }
+  .offer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding: 0.875rem 1rem;
+    border: 2px solid var(--accent);
+    border-radius: 1rem;
+    background: var(--surface);
+  }
+  .offer p {
+    width: 100%;
+    margin: 0;
+    font-weight: 600;
+  }
+  .sex {
+    margin-top: 1rem;
+    padding: 0.75rem 0;
+    border-block: 1px solid var(--line);
+  }
+  .row {
+    display: flex;
+  }
+  .sex p {
+    margin: 0.5rem 0;
+  }
+  .note {
+    display: block;
+    margin-top: 0.75rem;
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.375rem;
+    padding: 0.625rem 0.75rem;
+    border: 1.5px solid var(--muted);
+    border-radius: 0.75rem;
+    background: var(--bg);
+    color: inherit;
+    font: 400 max(1rem, 16px) system-ui, sans-serif;
+    resize: vertical;
+  }
+  .hint {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+  .state {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--bg);
+    text-align: center;
+  }
+  .state p {
+    margin: 0;
+    font-weight: 600;
+  }
+  .state p:not(:empty) {
+    padding: 0.375rem 0;
   }
 </style>

@@ -49,6 +49,7 @@ export type Analysis = {
 }
 export type DayInfo = {
   cycleDay?: number
+  length?: number // the cycle length this day is placed by
   estimatedDay: boolean
   period: 'logged' | 'expected' | 'possible' | null
   fertile: 'possible' | 'higher' | null
@@ -283,6 +284,7 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
 
   return {
     cycleDay: day,
+    length: spec?.median,
     estimatedDay: ahead >= 0,
     period,
     fertile: period === 'logged' || period === 'expected' ? null : level,

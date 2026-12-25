@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // What her own entries repeat: before a period, during it, and on the likeliest fertile days.
-import type { Analysis } from './analyse.ts'
+import type { Analysis, DayInfo } from './analyse.ts'
 import { addDays } from './dates.ts'
 import type { Doc, Mood, Symptom } from './types.ts'
 
@@ -44,4 +44,11 @@ export function patterns(doc: Doc, a: Analysis): Pattern[] {
       .map((what) => ({ what, when, seen: found.filter((s) => s.has(what)).length, of }))
       .filter((p) => p.seen * 2 > of)
   })
+}
+
+// Those that belong beside a day: its phase picks the window they were seen in.
+export function patternsFor(list: Pattern[], { phase, chance }: Pick<DayInfo, 'phase' | 'chance'>): Pattern[] {
+  const when =
+    phase === 'period' ? 'period' : phase === 'late' ? 'before' : phase === 'fertile' && chance === 'higher' ? 'fertile' : null
+  return list.filter((p) => p.when === when)
 }

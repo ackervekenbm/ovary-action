@@ -239,6 +239,7 @@ export const pl = {
     notMeasured: 'To typowy przebieg, a nie wynik Twoich badań.',
     noPhase: 'Nie wiadomo dokładnie, na który etap cyklu przypada ten dzień, więc nie widać tu typowego wzorca.',
     noPhasePaused: 'Gdy prognozy są wstrzymane, typowe wzorce nie są pokazywane.',
+    hiddenFertile: 'Typowe wzorce są ukryte, bo dni płodne są wyłączone.',
     chart: {
       label: 'Typowy poziom estrogenów i progesteronu w cyklu, z zaznaczonym tym dniem',
       oestrogen: 'Estrogeny',
@@ -295,6 +296,7 @@ export const pl = {
     saved: 'Zapisano',
     savedHint: 'Wpisy zapisują się w telefonie na bieżąco. Działa bez internetu.',
     future: 'Nie można zapisywać dni, które jeszcze nie nadeszły.',
+    leaveUnsaved: 'To nie jest zapisane. Wyjść mimo to i to stracić?',
   },
 
   insights: {

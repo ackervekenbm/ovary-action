@@ -241,6 +241,7 @@ export const en = {
     notMeasured: 'Typical, not measured in you.',
     noPhase: 'This day can’t be placed in a cycle well enough to show a typical pattern.',
     noPhasePaused: 'No typical patterns are shown while predictions are paused.',
+    hiddenFertile: 'Typical patterns are hidden because fertile days are turned off.',
     chart: {
       label: 'Typical oestrogen and progesterone over a cycle, with this day marked',
       oestrogen: 'Oestrogen',
@@ -299,6 +300,7 @@ export const en = {
     saved: 'Saved',
     savedHint: 'Saved on this phone as you go. Works offline.',
     future: "Days that haven't happened yet can't be logged.",
+    leaveUnsaved: 'This is not saved. Leave anyway and lose it?',
   },
 
   insights: {

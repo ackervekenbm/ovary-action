@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { analyse } from './analyse.ts'
 import { addDays } from './dates.ts'
 import { docOf, fromLengths } from './fixtures.ts'
-import { patterns } from './patterns.ts'
+import { patternsFor, type Pattern, patterns } from './patterns.ts'
+import type { DayInfo } from './analyse.ts'
 import type { DayEntry } from './types.ts'
 
 const periods = fromLengths([28, 28, 28, 28])
@@ -51,5 +52,15 @@ describe('patterns', () => {
       { what: 'irritable', when: 'fertile', seen: 3, of: 3 },
       { what: 'lowEnergy', when: 'fertile', seen: 2, of: 3 },
     ])
+  })
+})
+
+describe('patternsFor', () => {
+  const list: Pattern[] = (['before', 'period', 'fertile'] as const).map((when) => ({ what: 'tired', when, seen: 3, of: 3 }))
+  const day = (phase: DayInfo['phase'], chance: DayInfo['chance'] = 'lower') => patternsFor(list, { phase, chance }).map((p) => p.when)
+
+  it('picks the window the day belongs to', () => {
+    expect([day('period'), day('late'), day('fertile', 'higher')]).toEqual([['period'], ['before'], ['fertile']])
+    expect([day('fertile', 'possible'), day('after'), day('luteal'), day('overdue'), day(null)]).toEqual([[], [], [], [], []])
   })
 })

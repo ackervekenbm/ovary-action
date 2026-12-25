@@ -27,6 +27,17 @@ export function shownDay(a: Analysis, doc: Doc, date: string): DayInfo {
   return { ...info, fertile: null, chance: 'unknown', phase }
 }
 
+// Why the chance on a day can't be estimated. Today's reasons hold only from the running cycle on.
+export function whyUnknown(a: Analysis, date: string) {
+  if (a.pauses.some((p) => p.from <= date && (!p.to || date <= p.to))) return 'paused'
+  const running = a.cycles.at(-1)
+  if (!running || date < running.start) return 'other'
+  if (a.state.kind === 'late') return 'late'
+  if (a.unreliable) return 'emergencyPill'
+  if (a.lengths.length < 3) return 'fewCycles'
+  return a.regularity === 'irregular' ? 'irregular' : 'other'
+}
+
 export type Marks = {
   band: 'logged' | 'expected' | 'fertile' | null
   starts: boolean // the band is rounded off on this side; a week break does not

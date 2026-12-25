@@ -6,12 +6,13 @@
   import { resolve } from '$app/paths'
   import { shownDay } from '#lib/calendar.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { BOX, OESTROGEN, PROGESTERONE } from '#lib/hormones.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
+  import ChanceMeter from './ChanceMeter.svelte'
   import Icon from './Icon.svelte'
 
   const date = $derived(app.selected)
   const info = $derived(shownDay(app.analysis, app.doc, date))
-  const pips = { higher: 3, possible: 2, lower: 1, unknown: 0 }
 
   const about = $derived.by(() => {
     const { legend, cards } = m.calendar
@@ -50,18 +51,16 @@
     {#if app.doc.settings.showFertile}
       <a href={resolve('/day')}>
         <span>{m.calendar.cards.chance}</span>
-        <span class="pips" aria-hidden="true">
-          {#each [0, 1, 2] as i (i)}<i class={{ on: i < pips[info.chance] }}></i>{/each}
-        </span>
+        <ChanceMeter chance={info.chance} />
         <em>{m.chance.level[info.chance]}</em>
       </a>
     {/if}
     {#if info.phase}
       <a href={resolve('/day')}>
         <span>{m.calendar.cards.hormones}</span>
-        <svg width="74" height="38" viewBox="0 0 74 38" aria-hidden="true">
-          <path d="M2 32C16 31 20 5 30 5s8 20 16 18 10-7 14-7 8 10 12 14" />
-          <path class="second" d="M2 35c30 0 32-1 40-15s18-14 30 14" />
+        <svg width={BOX.width} height={BOX.height} viewBox="0 0 {BOX.width} {BOX.height}" aria-hidden="true">
+          <path d={OESTROGEN} />
+          <path class="second" d={PROGESTERONE} />
         </svg>
         <em>{m.calendar.cards.hormonesShort[info.phase]}</em>
       </a>
@@ -149,19 +148,6 @@
     border: 3px solid var(--ring);
     border-radius: 1.5rem;
     font: 500 1.25rem var(--display);
-  }
-  .pips {
-    display: flex;
-    gap: 4px;
-  }
-  i {
-    width: 8px;
-    height: 24px;
-    border: 2px solid var(--fertileInk);
-    border-radius: 3px;
-  }
-  i.on {
-    background: var(--fertileInk);
   }
   svg path {
     fill: none;

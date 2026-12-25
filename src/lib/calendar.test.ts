@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { describe, expect, it } from 'vitest'
-import { marks, monthGrid, shownDay } from './calendar.ts'
+import { marks, monthGrid, shownDay, whyUnknown } from './calendar.ts'
 import { analyse } from './cycle/analyse.ts'
 import { addDays } from './cycle/dates.ts'
 import { demo } from './cycle/fixtures.ts'
@@ -97,5 +97,22 @@ describe('marks', () => {
   it('marks a day she wrote something on', () => {
     expect(at(demoDoc(), '2026-12-09').entry).toBe(true)
     expect(at(demoDoc(), '2026-12-08').entry).toBe(false)
+  })
+})
+
+describe('whyUnknown', () => {
+  const why = (doc: Doc, date: string, today: string) => whyUnknown(analyse(doc, today), date)
+
+  it('names what holds for the running cycle', () => {
+    expect(why(demo(), '2026-12-30', '2026-12-30')).toBe('late')
+    expect(why({ ...demo(), periods: demo().periods.slice(-2) }, '2026-12-09', '2026-12-09')).toBe('fewCycles')
+    const pill = { ...demo(), days: { '2026-12-01': { unprotectedSex: true, emergencyPill: true } } } satisfies Doc
+    expect(why(pill, '2026-12-09', '2026-12-09')).toBe('emergencyPill')
+    const paused: Doc = { ...demo(), pauses: [{ from: '2026-12-01', reason: 'none' }] }
+    expect(why(paused, '2026-12-09', '2026-12-09')).toBe('paused')
+  })
+
+  it('does not put today’s reason on an earlier cycle', () => {
+    expect(why(demo(), '2026-07-20', '2026-12-30')).toBe('other')
   })
 })
