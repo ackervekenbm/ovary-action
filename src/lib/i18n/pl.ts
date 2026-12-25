@@ -327,6 +327,7 @@ export const pl = {
     chartHint: 'Jedna kropka to jeden dzień; duże kropki to okres. Po prawej: długość cyklu w dniach.',
     running: 'trwa',
     notCounted: 'nieuwzględniony',
+    periodIs: (what: string) => `okres: ${what}`,
     periodOf: (n: number) => `okres: ${days(n)}`,
     recentOnly: 'Liczby dotyczą ostatnich 6 miesięcy albo, jeśli przypadają na nie mniej niż 3 cykle, ostatnich 6 cykli.',
     cycleOf: (n: number) => `cykl: ${days(n)}`,
@@ -382,8 +383,8 @@ export const pl = {
     colFlow: 'Najsilniejsze krwawienie',
     ongoing: 'trwa',
     noEnd: 'bez daty końca',
-    lastBleeding: (date: string) => `ostatnie zapisane krwawienie: ${date}`,
-    stillGoingOn: (date: string) => `jeszcze trwała: ${date}`,
+    lastBleeding: (date: string) => `krwawienie zapisane do ${date}`,
+    stillGoingOn: (date: string) => `potwierdzone, że trwa: ${date}`,
     notComplete: (date: string) => `niezakończony do ${date}`,
     uncertain: (date: string, before: string) => `${date} (niepewna; poprzednia zaczęła się ${before})`,
     earlier: (date: string, bleeding: string, flow: string) =>

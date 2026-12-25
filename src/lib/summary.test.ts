@@ -157,6 +157,14 @@ describe('summary', () => {
     expect(summary(demoDoc(), '2026-10-05', '2026-12-10', off, '2026-12-10').earlier).toBeUndefined()
   })
 
+  it('does not carry a lone start past the days she confirmed', () => {
+    const doc = demoOpen()
+    expect(summary(doc, '2026-11-29', '2026-11-29', off, '2026-11-29').earlier).toBeUndefined()
+    expect(summary(doc, '2026-11-27', '2026-11-29', off, '2026-11-29').rows).toHaveLength(1)
+    doc.periods[5]!.runningOn = '2026-11-29'
+    expect(summary(doc, '2026-11-29', '2026-11-29', off, '2026-11-29').earlier?.start).toBe('2026-11-27')
+  })
+
   it('lists bleeding outside periods, bleeding after sex, symptoms and pain', () => {
     const doc = demoDoc()
     doc.days['2026-12-03'] = { flow: 'light', symptoms: ['bleedingAfterSex'] }

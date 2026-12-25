@@ -528,3 +528,25 @@ describe('an open period and a day logged as none', () => {
     expect(analyse(docOf(uneven), '2026-11-01').periodLength).toMatchObject({ usual: 4, shown: 5.5 })
   })
 })
+
+describe('an open period with bleeding every day', () => {
+  const run = (bled: number[], today: string) => {
+    const doc = docOf([{ start: '2026-11-27' }])
+    doc.days = Object.fromEntries(bled.map((i) => [addDays('2026-11-27', i), { flow: 'light' as const }]))
+    return { doc, a: analyse(doc, today) }
+  }
+  const days = (n: number) => Array.from({ length: n }, (_, i) => i)
+
+  it('keeps counting past 14 days, for the calendar, the state and the prompt too', () => {
+    const { doc, a } = run(days(20), '2026-12-16')
+    expect(a.cycles[0]).toMatchObject({ periodDays: 20, loggedDays: 20, confirmedDays: 20, lastBleeding: '2026-12-16' })
+    expect(a.periodToday).toBe('open')
+    expect(prompts(doc, a).map((p) => p.kind)).not.toContain('periodEnd')
+    expect(dayInfo(a, '2026-12-16').period).toBe('logged')
+  })
+
+  it('stops at the first day past day 14 without bleeding', () => {
+    const { a } = run([...days(16), 17, 18], '2026-12-16')
+    expect(a.cycles[0]).toMatchObject({ confirmedDays: 16, lastBleeding: '2026-12-12' })
+  })
+})

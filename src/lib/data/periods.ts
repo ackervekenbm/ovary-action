@@ -3,7 +3,7 @@
 
 // Changes to her periods, made on the document inside `edit`. Nothing here stores anything.
 import { analyse } from '../cycle/analyse.ts'
-import { addDays, today as localToday } from '../cycle/dates.ts'
+import { addDays, daysBetween, today as localToday } from '../cycle/dates.ts'
 import type { Doc, Period } from '../cycle/types.ts'
 
 function notAfter(today: string, ...dates: (string | undefined)[]) {
@@ -28,6 +28,10 @@ function regap(doc: Doc, change: () => void): void {
     delete p.closeOk
   }
 }
+
+// Bleeding within 14 days after a period began is not asked about: it would invite a second period.
+export const offersStart = (doc: Doc, date: string) =>
+  !doc.periods.some((p) => p.start <= date && daysBetween(p.start, date) < 15)
 
 // Inside a period, or on the day directly after one, this continues that period; on the day directly
 // before one, that period starts earlier; otherwise it adds one.

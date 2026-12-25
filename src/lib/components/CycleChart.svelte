@@ -17,7 +17,7 @@
   function period(c: Cycle) {
     if (!c.open) return m.insights.periodOf(c.confirmedDays)
     // Only the last cycle's period can still be running.
-    return openPeriod(ongoing && !c.end, c, (d) => fmtDate(d, 'full')).filter(Boolean).join(', ')
+    return m.insights.periodIs(openPeriod(ongoing && !c.end, c, (d) => fmtDate(d, 'full')).filter(Boolean).join(', '))
   }
 </script>
 

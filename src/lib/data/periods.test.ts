@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { docOf, period } from '../cycle/fixtures.ts'
 import type { Period } from '../cycle/types.ts'
-import { addPeriod, endPeriod, movePeriod, removePeriod, startPeriod } from './periods.ts'
+import { addPeriod, endPeriod, movePeriod, offersStart, removePeriod, startPeriod } from './periods.ts'
 
 const today = '2026-12-09'
 const after = (periods: Period[], change: (doc: ReturnType<typeof docOf>) => void) => {
@@ -152,4 +152,13 @@ it('continues an open period over a day logged as none', () => {
   const doc = docOf([{ start: '2026-11-27' }], { days: { '2026-11-28': { flow: 'none' } } })
   startPeriod(doc, '2026-11-29', '2026-11-29')
   expect(doc.periods).toEqual([{ start: '2026-11-27', runningOn: '2026-11-29' }])
+})
+
+it.each([
+  ['2026-12-04', false], // day 8 of the period from 27 November
+  ['2026-12-11', false], // 14 days after its start
+  ['2026-12-12', true],
+  ['2026-11-20', true], // before any start
+])('asks on %s whether a period started: %s', (date, asks) => {
+  expect(offersStart(docOf([{ start: '2026-11-27' }]), date)).toBe(asks)
 })

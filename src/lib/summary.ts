@@ -64,7 +64,7 @@ export function summary(doc: Doc, from: string, to: string, opts: { notes: boole
   // A period that began before the first date and reaches it: named, never part of the figures.
   const before = a.cycles.findLast((c) => c.start < from)
   const earlier =
-    before && addDays(before.start, before.loggedDays - 1) >= from ? { ...row(before), counted: false } : undefined
+    before && addDays(before.start, before.confirmedDays - 1) >= from ? { ...row(before), counted: false } : undefined
   const lengths = rows.flatMap((r) => (r.counted ? [r.length!] : []))
   const age = ageOn(doc, today)
   const stats = cycleStats(lengths, age)

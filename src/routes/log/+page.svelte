@@ -12,7 +12,7 @@
   import SaveError from '#lib/components/SaveError.svelte'
   import type { DayEntry, Energy } from '#lib/cycle/types.ts'
   import { createDraft } from '#lib/data/draft.svelte.ts'
-  import { startPeriod } from '#lib/data/periods.ts'
+  import { offersStart, startPeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
@@ -28,7 +28,8 @@
   const bled = $derived(['light', 'medium', 'heavy'].includes(stored?.flow ?? ''))
   // Kept only while the page is open: nothing stored says that she declined.
   let declined = $state(false)
-  const offer = $derived(bled && !inPeriod && !declined)
+  const askable = $derived(offersStart(app.doc, date))
+  const offer = $derived(bled && !inPeriod && !declined && askable)
 
   const title = $derived(
     date === app.today
@@ -137,8 +138,11 @@
         <p>{inPeriod ? m.log.dayOfPeriod(info.cycleDay) : m.log.cycleDay(info.cycleDay)}</p>
       {/if}
     </div>
-    {#if date === app.today && !inPeriod && !offer}
-      <button type="button" class="pill" onclick={start}>{m.log.startedToday}</button>
+    <!-- Where she is not asked, bleeding can still be made a period here. -->
+    {#if !inPeriod && !offer && (date === app.today || (bled && !askable))}
+      <button type="button" class="pill" onclick={start}>
+        {date === app.today ? m.log.startedToday : m.log.periodStarted}
+      </button>
     {/if}
   </section>
 

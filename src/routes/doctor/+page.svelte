@@ -61,7 +61,7 @@
     const counts = `(${m.doctor.counts(s.counted, s.leftOut)})`
     if (r === 'tooFew') return `${label} ${counts}`
     const limit = r === 'regular' || r === 'irregular' ? `, ${m.doctor.limit(s.limit)}` : ''
-    return `${label}: ${m.doctor.spread(s.longest! - s.shortest!)}${limit} ${counts}`
+    return `${label}; ${m.doctor.spread(s.longest! - s.shortest!)}${limit} ${counts}`
   }
 </script>
 

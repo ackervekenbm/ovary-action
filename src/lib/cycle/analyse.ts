@@ -160,7 +160,7 @@ export function analyse(doc: Doc, today: string): Analysis {
     const restarted = pauses.some((x) => x.reason !== 'none' && p.start <= (x.to ?? today))
 
     // An open period runs to the latest of the usual length, "still going" and bleeding
-    // within 14 days of its start, before the next one. A day logged as "None" after the start
+    // within 14 days of its start, or later while it goes on day after day, before the next one. A day logged as "None" after the start
     // ends that, unless she said it was still going later.
     const day14 = addDays(p.start, 13)
     const since = p.runningOn ?? p.start
@@ -168,9 +168,15 @@ export function analyse(doc: Doc, today: string): Analysis {
       .filter((d) => d > since && d <= today && (!next || d < next.start) && doc.days[d]!.flow === 'none')
       .sort()[0]
     const bled = bleeding
-      .filter((d) => d >= p.start && d <= day14 && (!next || d < next.start) && (!stop || d < stop))
+      .filter((d) => d >= p.start && (!next || d < next.start) && (!stop || d < stop))
       .sort()
-    const confirmed = [p.start, since, ...bled].sort().at(-1)!
+    let confirmed = since
+    let lastBleeding: string | undefined
+    for (const d of bled) {
+      if (d > day14 && d > addDays(confirmed, 1)) break
+      lastBleeding = d
+      if (d > confirmed) confirmed = d
+    }
     const latest = stop ? confirmed : [addDays(p.start, usual - 1), confirmed].sort().at(-1)!
     const runsTo = p.end ?? (end && end < latest ? end : latest)
     // While it can still be running it is logged up to today, afterwards only as far as she confirmed.
@@ -183,8 +189,8 @@ export function analyse(doc: Doc, today: string): Analysis {
       periodDays: daysBetween(p.start, runsTo) + 1,
       loggedDays: daysBetween(p.start, loggedTo) + 1,
       confirmedDays: daysBetween(p.start, knownTo) + 1,
-      lastBleeding: p.end ? undefined : bled.at(-1),
-      stillGoing: !p.end && p.runningOn && p.runningOn > (bled.at(-1) ?? '') ? p.runningOn : undefined,
+      lastBleeding: p.end ? undefined : lastBleeding,
+      stillGoing: !p.end && p.runningOn && p.runningOn > (lastBleeding ?? '') ? p.runningOn : undefined,
       open: !p.end,
       unknown,
       askGap,
