@@ -7,8 +7,9 @@ import { today as localToday } from '../cycle/dates.ts'
 import { emptyDoc, type Doc } from '../cycle/types.ts'
 import { CHANNEL, edit, load, meta } from './db.ts'
 
-async function askToPersist(doc: Doc) {
-  if (!doc.periods.length && !Object.keys(doc.days).length) return
+const hasEntries = (doc: Doc) => doc.periods.length > 0 || Object.keys(doc.days).length > 0
+
+async function askToPersist() {
   if (!navigator.storage?.persist || (await meta.get('persistentStorage')) !== undefined) return
   await meta.set('persistentStorage', await navigator.storage.persist())
 }
@@ -21,6 +22,8 @@ export function createStore() {
   let loadError = $state.raw<Error | null>(null)
   let saveError = $state.raw<Error | null>(null)
   const analysis: Analysis = $derived(analyse(doc, today))
+
+  let asking = false
 
   // Saves and reloads run one after another, so an older read never replaces a newer one.
   let tail: Promise<unknown> = Promise.resolve()
@@ -84,7 +87,12 @@ export function createStore() {
           return false
         }
         // Not part of the save: a refusal here loses nothing.
-        askToPersist(doc).catch((e: unknown) => console.warn('persistent storage', (e as Error).name))
+        if (!asking && hasEntries(doc)) {
+          asking = true
+          askToPersist()
+            .catch((e: unknown) => console.warn('persistent storage', (e as Error).name))
+            .finally(() => (asking = false))
+        }
         return true
       }),
   }

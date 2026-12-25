@@ -29,8 +29,8 @@ function open() {
       db.createObjectStore('meta')
     },
     // A newer app in another tab wants to upgrade: step aside.
-    blocking() {
-      void connection?.then((db) => db.close())
+    blocking(_current, _blocked, event) {
+      ;(event.target as IDBDatabase).close()
       forget()
     },
     terminated: forget,
@@ -42,8 +42,25 @@ function open() {
 
 const channel = new BroadcastChannel(CHANNEL)
 
+// The browser can drop a connection without saying so, which shows when a transaction will not start.
+// Nothing has been written at that point, so it is safe to reconnect, once.
+async function begin<Mode extends 'readonly' | 'readwrite'>(mode: Mode) {
+  for (let retried = false; ; retried = true) {
+    const opening = open()
+    const db = await opening
+    try {
+      // `strict`: "saved" means on the disk, not in a buffer.
+      return db.transaction(['doc', 'meta'], mode, { durability: 'strict' })
+    } catch (e) {
+      if (retried) throw e
+      if (connection === opening) forget()
+      db.close()
+    }
+  }
+}
+
 async function write<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
-  const tx = (await open()).transaction(['doc', 'meta'], 'readwrite')
+  const tx = await begin('readwrite')
   try {
     const result = await work(tx)
     await tx.done
@@ -65,6 +82,11 @@ async function writeDoc<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
   return result
 }
 
+// Data from a newer app is never written over.
+function refuseNewer(doc: unknown): void {
+  if (Number((doc as { version?: unknown } | undefined)?.version) > VERSION) throw new NewerDataError()
+}
+
 // The stored document in today's shape. An older one is copied first, in the same transaction.
 async function upgrade(tx: Tx): Promise<Doc | undefined> {
   const store = tx.objectStore('doc')
@@ -79,7 +101,7 @@ async function upgrade(tx: Tx): Promise<Doc | undefined> {
 }
 
 export async function load(): Promise<Doc | null> {
-  const raw = await (await open()).get('doc', 'current')
+  const raw = await (await begin('readonly')).objectStore('doc').get('current')
   if (raw === undefined) return null
   return versionOf(raw) === VERSION ? migrate(raw) : ((await write(upgrade)) ?? null)
 }
@@ -97,19 +119,27 @@ function tidy(doc: Doc): void {
   }
 }
 
-const periodDatesAfter = (doc: Doc, today: string) =>
-  doc.periods.flatMap((p) => [p.start, p.end, p.runningOn]).filter((d): d is string => !!d && d > today)
+const datesAfter = (doc: Doc, today: string): string[] => [
+  ...doc.periods.flatMap((p) => [p.start, p.end, p.runningOn]).filter((d): d is string => !!d && d > today),
+  ...Object.keys(doc.days)
+    .filter((d) => d > today)
+    .map((d) => `day ${d}`),
+]
 
 // Read, change, check and write in one go, so an edit made elsewhere is never lost. `change` must not wait.
 export const edit = (change: (doc: Doc) => void, today = localToday()): Promise<Doc> =>
   writeDoc(async (tx) => {
     const doc = (await upgrade(tx)) ?? emptyDoc()
     // Ones already stored stay: a clock set back must not block every later edit.
-    const known = periodDatesAfter(doc, today)
-    change(doc)
+    const known = datesAfter(doc, today)
+    const result = change(doc) as unknown
+    if (typeof (result as PromiseLike<unknown> | undefined)?.then === 'function') {
+      ;(result as PromiseLike<unknown>).then(undefined, () => {}) // the error below is the one to report
+      throw new Error('the change must not wait')
+    }
     tidy(doc)
     const next = docSchema.parse(doc)
-    if (periodDatesAfter(next, today).some((d) => !known.includes(d))) throw new Error('a period date is after today')
+    if (datesAfter(next, today).some((d) => !known.includes(d))) throw new Error('a date is after today')
     await tx.objectStore('doc').put(next, 'current')
     return next
   })
@@ -119,8 +149,7 @@ export const replaceDoc = (doc: Doc): Promise<void> =>
     const next = docSchema.parse(doc)
     const store = tx.objectStore('doc')
     const old = await store.get('current')
-    // Damaged data may be replaced, newer data may not.
-    if (Number((old as { version?: unknown } | undefined)?.version) > VERSION) throw new NewerDataError()
+    refuseNewer(old) // damaged data may be replaced, newer data may not
     if (old === undefined) await store.delete('previous')
     else await store.put(old, 'previous')
     await store.put(next, 'current')
@@ -133,6 +162,9 @@ export const undoReplace = (): Promise<void> =>
     const current = await store.get('current')
     const previous = await store.get('previous')
     if (previous === undefined) throw new Error('nothing to undo')
+    refuseNewer(current)
+    const version = versionOf(previous)
+    if (version < VERSION) await store.put(previous, `beforeMigration${version}`)
     await store.put(migrate(previous), 'current')
     await store.put(current, 'previous')
   })
@@ -145,7 +177,8 @@ export const wipe = (): Promise<void> =>
 
 // Keys, backup state and flags.
 export const meta = {
-  get: async <T = unknown>(key: string): Promise<T | undefined> => (await open()).get('meta', key) as Promise<T | undefined>,
+  get: async <T = unknown>(key: string): Promise<T | undefined> =>
+    (await begin('readonly')).objectStore('meta').get(key) as Promise<T | undefined>,
   set: (key: string, value: unknown): Promise<void> =>
     write(async (tx) => void (await tx.objectStore('meta').put(value, key))),
 }

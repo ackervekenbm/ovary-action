@@ -50,6 +50,8 @@ export function startPeriod(doc: Doc, date: string, today = localToday()): void 
       return
     }
   }
+  // An earlier, overlapping period may still cover the day.
+  if (doc.periods.some((x) => x.start <= date && x.end && date <= x.end)) return
   regap(doc, () => doc.periods.push({ start: date }))
 }
 
@@ -57,6 +59,8 @@ export function endPeriod(doc: Doc, date: string, today = localToday()): void {
   notAfter(today, date)
   const p = doc.periods.toSorted(byStart).findLast((x) => x.start <= date)
   if (!p) throw new Error('no period to end')
+  // A stale screen must not stretch a finished period; lengthening one goes through movePeriod.
+  if (p.end && p.end < date) throw new Error('that period has already ended')
   p.end = date
   delete p.runningOn
 }

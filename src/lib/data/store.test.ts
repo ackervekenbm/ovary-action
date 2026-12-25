@@ -76,6 +76,26 @@ describe('store', () => {
     expect(app.ready).toBe(false)
   })
 
+  it('asks once when two first saves come quickly', async () => {
+    const app = await ready()
+    await Promise.all([1, 2].map((n) => app.save((d) => void (d.days[`2026-12-0${n}`] = { energy: 3 }))))
+    await vi.waitFor(async () => expect(await meta.get('persistentStorage')).toBe(true))
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves after the connection was closed without an event', async () => {
+    const app = await ready()
+    const original = IDBDatabase.prototype.transaction
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(function (this: IDBDatabase, ...args) {
+      this.close()
+      return original.apply(this, args)
+    })
+    expect(await app.save((d) => void (d.days['2026-12-01'] = { energy: 3 }))).toBe(true)
+    expect(app.saveError).toBeNull()
+    // Let the question finish inside this test.
+    await vi.waitFor(async () => expect(await meta.get('persistentStorage')).toBe(true))
+  })
+
   it('asks for persistent storage once, after the first entry', async () => {
     const app = await ready()
     await app.save((d) => void (d.settings.weekStart = 1))

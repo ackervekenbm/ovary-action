@@ -76,6 +76,22 @@ describe('edit', () => {
     expect((await load())!.periods).toHaveLength(2)
   })
 
+  it('refuses an async change, whether it succeeds or fails', async () => {
+    await expect(edit(async (d) => void (d.days['2026-12-01'] = { note: 'a' }))).rejects.toThrow('wait')
+    await expect(edit(async () => Promise.reject(new Error('later')))).rejects.toThrow('wait')
+    expect(await load()).toBeNull()
+  })
+
+  it('refuses a new day entry after today, but not one already stored', async () => {
+    const add = (date: string) => edit((d) => void (d.days[date] = { energy: 3 }), '2026-12-09')
+    await expect(add('2026-12-10')).rejects.toThrow('after today')
+    await put({ ...emptyDoc(), days: { '2026-12-20': { energy: 1 } } }) // the phone's clock went back
+    await add('2026-12-20')
+    await add('2026-12-09')
+    await expect(add('2026-12-21')).rejects.toThrow('after today')
+    expect(Object.keys((await load())!.days).sort()).toEqual(['2026-12-09', '2026-12-20'])
+  })
+
   it('drops cleared fields, empty lists and empty days', async () => {
     await edit((d) => {
       d.periods.push({ start: '2026-12-01', end: undefined })
@@ -85,6 +101,50 @@ describe('edit', () => {
     const doc = (await load())!
     expect(doc.periods[0]).toStrictEqual({ start: '2026-12-01' })
     expect(doc.days).toStrictEqual({ '2026-12-01': { energy: 2 } })
+  })
+})
+
+describe('a dead connection', () => {
+  // Closed by the browser with no `close` event: the next transaction throws.
+  const kill = () => {
+    const original = IDBDatabase.prototype.transaction
+    return vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(function (this: IDBDatabase, ...args) {
+      this.close()
+      return original.apply(this, args)
+    })
+  }
+
+  it('is reopened by a write, a load and a meta read', async () => {
+    await note('2026-12-01', 'a')
+    kill()
+    await note('2026-12-02', 'b')
+    kill()
+    expect(Object.keys((await load())!.days)).toEqual(['2026-12-01', '2026-12-02'])
+    await meta.set('k', 1)
+    kill()
+    expect(await meta.get('k')).toBe(1)
+  })
+
+  it('is reopened only once', async () => {
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
+      throw new DOMException('lost', 'UnknownError')
+    })
+    await expect(note('2026-12-01', 'a')).rejects.toThrow('lost')
+    expect(spy).toHaveBeenCalledTimes(2)
+  })
+
+  it('writes with strict durability', async () => {
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction')
+    await note('2026-12-01', 'a')
+    expect(spy.mock.calls[0]![2]).toEqual({ durability: 'strict' })
+  })
+
+  it('steps aside for a newer version of the database', async () => {
+    await load()
+    const newer = await openDB(DB_NAME, 2, { blocked: () => expect.unreachable('left open') })
+    await expect(load()).rejects.toThrow(NewerDataError)
+    newer.close()
+    await new Promise((done) => (indexedDB.deleteDatabase(DB_NAME).onsuccess = done))
   })
 })
 
@@ -113,6 +173,25 @@ describe('other versions', () => {
     await put(old)
     await expect(load()).rejects.toThrow()
     expect(await get('current')).toEqual(old)
+  })
+
+  it('does not undo over newer data', async () => {
+    await note('2026-12-01', 'a')
+    await replaceDoc(emptyDoc())
+    const newer = { version: 2, something: 'new' }
+    await put(newer)
+    await expect(undoReplace()).rejects.toThrow(NewerDataError)
+    expect(await get('current')).toEqual(newer)
+  })
+
+  it('keeps a copy when undoing to an older document', async () => {
+    const old = { ...emptyDoc(), version: 0 }
+    migrations[0] = (d) => Object.assign(d as object, { version: 1 })
+    await put(old)
+    await replaceDoc(emptyDoc())
+    await undoReplace()
+    expect(await get('beforeMigration0')).toEqual(old)
+    expect(await get('current')).toEqual(emptyDoc())
   })
 
   it('refuses what is not a document', async () => {

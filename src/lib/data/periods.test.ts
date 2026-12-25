@@ -46,6 +46,11 @@ describe('startPeriod', () => {
     expect(start([running], '2026-12-02')).toStrictEqual([{ start: '2026-12-02' }, running])
   })
 
+  it('adds nothing inside an earlier period that overlaps a later one', () => {
+    const both = [period('2026-11-01', 10), period('2026-11-03', 2)]
+    expect(start(both, '2026-11-08')).toStrictEqual(both)
+  })
+
   it('refuses a day after today', () => {
     expect(() => start([], '2026-12-10')).toThrow('after today')
   })
@@ -60,6 +65,12 @@ describe('endPeriod', () => {
       { start: '2026-12-01', end: '2026-12-04' },
     ])
     expect(end([nov, { start: '2026-12-01' }], '2026-11-04')[0]).toStrictEqual({ start: '2026-11-01', end: '2026-11-04' })
+  })
+
+  it('shortens an ended period but never stretches one', () => {
+    expect(end([nov], '2026-11-03')).toStrictEqual([{ start: '2026-11-01', end: '2026-11-03' }])
+    expect(end([nov], '2026-11-05')).toStrictEqual([nov])
+    expect(() => end([nov], '2026-11-06')).toThrow('already ended')
   })
 
   it('refuses a day after today or before any period', () => {
