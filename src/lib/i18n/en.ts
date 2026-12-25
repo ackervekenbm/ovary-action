@@ -1,0 +1,617 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Every English text, grouped by screen. Dates arrive already formatted.
+// Health texts carry their source. They describe what is typical, never what was measured in her.
+import type { DayInfo } from '#lib/cycle/analyse.ts'
+import type { Pattern } from '#lib/cycle/patterns.ts'
+import type { BirthControl, Flow, Mood, PauseReason, Symptom } from '#lib/cycle/types.ts'
+
+const rules = new Intl.PluralRules('en-GB')
+const word = (n: number, one: string, other: string) => (rules.select(n) === 'one' ? one : other)
+const days = (n: number) => `${n} ${word(n, 'day', 'days')}`
+const cycles = (n: number) => `${n} ${word(n, 'cycle', 'cycles')}`
+const periods = (n: number) => `${n} ${word(n, 'period', 'periods')}`
+const span = (min: number, max: number) => (min === max ? days(min) : `${min} to ${days(max)}`)
+
+const flow = {
+  none: 'None',
+  spotting: 'Spotting',
+  light: 'Light',
+  medium: 'Medium',
+  heavy: 'Heavy',
+} satisfies Record<Flow, string>
+
+const moods = {
+  calm: 'Calm',
+  happy: 'Happy',
+  irritable: 'Irritable',
+  low: 'Low mood',
+  anxious: 'Anxious',
+  upAndDown: 'Up and down',
+} satisfies Record<Mood, string>
+
+const symptoms = {
+  tired: 'Tired',
+  bloating: 'Bloating',
+  cramps: 'Cramps',
+  headache: 'Headache',
+  soreBreasts: 'Sore breasts',
+  backPain: 'Back pain',
+  spots: 'Spots',
+  poorSleep: 'Poor sleep',
+  bleedingAfterSex: 'Bleeding after sex',
+} satisfies Record<Symptom, string>
+
+const patternNames: Record<Pattern['what'], string> = { ...moods, ...symptoms, lowEnergy: 'Low energy' }
+
+type Phase = NonNullable<DayInfo['phase']>
+
+// Libido: https://pubmed.ncbi.nlm.nih.gov/30148371/ and https://pubmed.ncbi.nlm.nih.gov/37037659/
+const libido = 'Some people notice more sexual desire around ovulation; many notice no pattern.'
+// Exercise: https://pubmed.ncbi.nlm.nih.gov/32661839/ and https://pubmed.ncbi.nlm.nih.gov/37033884/
+const exercise = "Research hasn't shown a meaningful, predictable effect. Go by how you feel."
+// Energy: https://pmc.ncbi.nlm.nih.gov/articles/PMC12017372
+const lowEnergy = 'Some people feel lower in energy just before or during their period.'
+// Mood: https://pubmed.ncbi.nlm.nih.gov/23036262/ and https://www.nhs.uk/conditions/pre-menstrual-syndrome/
+const moodBefore = "Some people notice mood changes in the days before their period; many don't."
+const noTypical = 'No typical change. Your own entries say more.'
+
+export const en = {
+  common: {
+    appName: 'Ovary Action',
+    days,
+    cycles,
+    periods,
+    save: 'Save',
+    cancel: 'Cancel',
+    done: 'Done',
+    close: 'Close',
+    back: 'Back',
+    next: 'Next',
+    skip: 'Skip',
+    undo: 'Undo',
+    edit: 'Edit',
+    remove: 'Remove',
+    on: 'On',
+    off: 'Off',
+    today: 'Today',
+    notContraception: 'An estimate, not contraception.',
+  },
+
+  nav: {
+    label: 'Main',
+    calendar: 'Calendar',
+    insights: 'Insights',
+    log: 'Log a day',
+    doctor: 'Doctor',
+    settings: 'Settings',
+  },
+
+  calendar: {
+    // These three go under the big number.
+    daysToPeriod: (n: number) => `${word(n, 'day', 'days')} to period`,
+    daysLate: (n: number) => `${word(n, 'day', 'days')} late`,
+    daysToFertile: (n: number) => `${word(n, 'day', 'days')} to fertile days`,
+    anyDay: 'Period any day now',
+    periodDay: (day: number) => `Period, day ${day}`,
+    nextIn: (n: number) => `next one in ${days(n)}`,
+    expected: (range: string) => `Expected ${range}`,
+    expectedBy: (date: string) => `Expected by ${date}`,
+    fromEstimate: 'from your estimate',
+    fertileNow: 'Fertile days',
+    fertileUntil: (date: string) => `until ${date}`,
+    fertileUnknown: "Fertile days: can't estimate",
+    showFertile: 'Show fertile days',
+    showPeriod: 'Show days to period',
+    logStart: 'Log period',
+    logEnd: 'Period ended',
+    emptyTitle: 'No periods yet',
+    emptyHint: 'Add a past period, or log one when it starts.',
+    noPredictionTitle: 'No prediction yet',
+    noPredictionHint: 'It starts after one full cycle. You can also enter your usual cycle length in Settings.',
+    afterPauseHint: 'Predictions come back once your next period is logged.',
+    pausedTitle: 'Predictions paused',
+    // https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/
+    lateUnknown: "The app can't tell why.",
+    lateTest: 'A pregnancy test is reliable from now.',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+    legendButton: 'What the marks mean',
+    legend: {
+      logged: 'Period, logged',
+      expected: 'Period, expected',
+      possible: 'May start early or run late',
+      fertilePast: 'Fertile days, estimated',
+      fertileAhead: 'Fertile days, coming up',
+      likeliest: 'Likeliest days',
+      today: 'Today',
+      entry: 'You wrote something',
+      sex: 'Unprotected sex',
+    },
+    cards: {
+      cycleDay: 'Cycle day',
+      chance: 'Chance of pregnancy',
+      hormones: 'Hormones',
+      libido: 'Libido',
+      mood: 'Mood, energy',
+      late: 'Running late',
+      editDay: 'Edit day',
+      details: 'Details',
+      // Sources: the long texts under `day`.
+      hormonesShort: {
+        period: 'Both low',
+        after: 'Oestrogen rising',
+        fertile: 'Oestrogen peaks',
+        luteal: 'Progesterone high',
+        late: 'Both falling',
+        overdue: "Can't tell",
+      } satisfies Record<Phase, string>,
+      libidoFertile: 'Higher for some',
+      libidoOther: 'Varies',
+      moodDip: 'Can dip for some',
+      moodOther: 'See your log',
+    },
+  },
+
+  prompts: {
+    periodEnd: (start: string) => `When did your period from ${start} end?`,
+    pickEnd: 'Choose the last day',
+    stillGoing: 'Still going',
+    overlap: (start: string) => `The period from ${start} overlaps the one before it. Please check the dates.`,
+    tooClose: (start: string) => `The period from ${start} began less than 15 days after the one before. Are both right?`,
+    bothRight: 'Both are right',
+    fix: 'Change the dates',
+    missedEntry: (start: string) => `There is a long gap before ${start}. Is a period missing?`,
+    addMissing: 'Add the missing period',
+    gapRight: 'The gap is right',
+  },
+
+  periodEditor: {
+    add: 'Add a past period',
+    edit: 'Edit period',
+    all: 'All periods',
+    firstDay: 'First day',
+    lastDay: 'Last day',
+    noEnd: 'No end date yet',
+    removeAsk: 'Remove this period?',
+    endBeforeStart: "The last day can't be before the first.",
+    inFuture: "A date can't be in the future.",
+  },
+
+  // Chance: https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/
+  chance: {
+    title: 'Chance of pregnancy',
+    level: {
+      higher: 'Higher',
+      possible: 'Possible',
+      lower: 'Lower, not zero',
+      unknown: "Can't estimate",
+    } satisfies Record<DayInfo['chance'], string>,
+    explain: {
+      higher: 'Around the estimated day of ovulation.',
+      possible: 'Within the wider estimate of fertile days.',
+      lower: 'Outside the estimated fertile days, but not zero.',
+    },
+    why: {
+      fewCycles: 'This needs at least 3 full cycles.',
+      late: 'Your period is later than expected.',
+      irregular: 'Your cycles vary too much to say more for this day.',
+      emergencyPill: 'The emergency pill can shift this cycle.',
+      paused: 'Predictions are paused.',
+      other: 'There is not enough to go on for this day.',
+    },
+    fromDates: 'Estimated from dates only. Not contraception.',
+  },
+
+  day: {
+    calendar: 'Calendar',
+    editLog: 'Edit log',
+    cycleDay: (day: number) => `Day ${day}`,
+    aboutDay: (day: number) => `About day ${day}`,
+    periodPossible: 'Your period is possible',
+    // https://www.msdmanuals.com/professional/gynecology-and-obstetrics/female-reproductive-endocrinology/female-reproductive-endocrinology
+    phase: {
+      period: 'Period',
+      after: 'Between period and fertile days',
+      fertile: 'Fertile days, estimated',
+      luteal: 'After the fertile days',
+      late: 'Days before the period',
+      overdue: 'Later than expected',
+    } satisfies Record<Phase, string>,
+    hormonesTitle: 'Hormones, typical for these days',
+    hormones: {
+      period: 'Oestrogen and progesterone are typically low.',
+      after: 'Oestrogen is typically rising. Progesterone stays low.',
+      fertile: 'Oestrogen typically peaks, then LH surges and an egg is released.',
+      luteal: 'Progesterone is typically high, with a second, lower rise of oestrogen.',
+      late: 'If there is no pregnancy, oestrogen and progesterone are both typically falling.',
+      overdue: "Your period is later than estimated, so this day can't be matched to a typical pattern.",
+    } satisfies Record<Phase, string>,
+    notMeasured: 'Typical, not measured in you.',
+    noPhase: 'This day can’t be placed in a cycle well enough to show a typical pattern.',
+    noPhasePaused: 'No typical patterns are shown while predictions are paused.',
+    chart: {
+      label: 'Typical oestrogen and progesterone over a cycle, with this day marked',
+      oestrogen: 'Oestrogen',
+      progesterone: 'Progesterone',
+      dayOne: 'Day 1',
+      fertile: 'Fertile days',
+      today: 'Today',
+      thisDay: 'This day',
+    },
+    noticeTitle: 'What some people notice',
+    libidoTitle: 'Libido',
+    exerciseTitle: 'Exercise',
+    moodTitle: 'Mood and energy',
+    libido,
+    exercise,
+    mood: {
+      period: lowEnergy,
+      after: noTypical,
+      fertile: noTypical,
+      luteal: noTypical,
+      late: moodBefore,
+      overdue: 'Your own entries say more than a typical pattern here.',
+    } satisfies Record<Phase, string>,
+    ownTitle: 'From your own entries',
+    noPattern: 'No pattern on these days so far.',
+    entriesTitle: 'Logged on this day',
+    nothingLogged: 'Nothing logged.',
+    sexNotOnCalendar: 'Shown here, not on the calendar.',
+  },
+
+  log: {
+    periodTitle: 'Period',
+    dayOfPeriod: (day: number) => `Day ${day} of your period`,
+    cycleDay: (day: number) => `Cycle day ${day}`,
+    startedToday: 'Started today',
+    startOffer: 'Did your period start on this day?',
+    periodStarted: 'Period started',
+    notPeriod: 'No, not a period',
+    flowTitle: 'Bleeding',
+    flow,
+    moodTitle: 'Mood',
+    moods,
+    energyTitle: 'Energy',
+    energy: { 1: 'Drained', 2: 'Low', 3: 'Okay', 4: 'Good', 5: 'High' },
+    symptomsTitle: 'Pain and symptoms',
+    symptoms,
+    painStoppedMe: 'Pain stopped my usual activities',
+    sex: 'Unprotected sex',
+    // https://www.nhs.uk/conditions/contraception/emergency-contraception/
+    emergencyInfo: 'Emergency contraception has to be used within 3 to 5 days. The sooner, the better.',
+    emergencyPill: 'Took the emergency pill',
+    // https://www.sexualhealthsheffield.nhs.uk/wp-content/uploads/2019/06/FPA-Guide-to-emergency-contraception-1009.pdf
+    emergencyAfter:
+      'Your next period may come early or late. Take a pregnancy test if it is about a week late. See a doctor if it is more than 7 days late or unusually light or short, or if you get sudden pain low in your tummy.',
+    notes: 'Notes',
+    saved: 'Saved',
+    savedHint: 'Saved on this phone as you go. Works offline.',
+    future: "Days that haven't happened yet can't be logged.",
+  },
+
+  insights: {
+    headline: {
+      tooFew: 'Not enough cycles yet',
+      regular: 'Your cycle is regular',
+      regularSoFar: 'Your cycle is regular so far',
+      irregular: 'Your cycle is irregular',
+      irregularSoFar: 'Your cycle is irregular so far',
+      longer: 'Regular, but longer than usual',
+      shorter: 'Regular, but shorter than usual',
+      unlabelled: 'Your cycles',
+    },
+    needThree: (have: number) => `A label needs 3 full cycles. So far: ${have}.`,
+    lengths: (n: number, min: number, max: number) => `Cycles counted: ${n}. Length: ${span(min, max)}.`,
+    // https://pmc.ncbi.nlm.nih.gov/articles/PMC10952771/
+    spread: (diff: number, limit: number) =>
+      `The shortest and longest differ by ${days(diff)}; up to ${limit} counts as regular.`,
+    atYourAge: 'That limit is the one for your age.',
+    noAgreedLimit: 'Under 18 and over 45 there is no agreed limit, so you see the numbers without a label.',
+    causedBy: (shortStart: string, short: number, longStart: string, long: number) =>
+      `The difference comes from the cycle that began ${shortStart} (${days(short)}) and the one that began ${longStart} (${days(long)}).`,
+    unusual: 'Cycles shorter than 21 or longer than 35 days are worth mentioning to your doctor.',
+    provisional: (n: number) => `Based on ${cycles(n)}. That is a short history, so this can still change.`,
+    paused: 'Predictions are paused. Your history stays here.',
+    chartLabel: 'Your cycles, one line each',
+    chartHint: 'One dot is one day; large dots are your period. On the right: cycle length in days.',
+    running: 'now',
+    notCounted: 'not counted',
+    typicalValue: days,
+    typicalCycle: 'typical cycle (median)',
+    periodLength: 'period length',
+    periodValue: span,
+    periodUsual: (n: number) => `Usually ${days(n)}.`,
+    // https://www.nhs.uk/conditions/irregular-periods/
+    prolonged: 'Some periods lasted more than 7 days. Mention this to your doctor.',
+    patternsTitle: 'From your own entries',
+    noPatterns: 'No pattern so far. It takes entries from at least 3 cycles.',
+    pattern: ({ what, when, seen, of }: Pattern) => {
+      const where = {
+        before: `before ${seen} of ${periods(of)}`,
+        period: `during ${seen} of ${periods(of)}`,
+        fertile: `on the likeliest fertile days in ${seen} of ${cycles(of)}`,
+      }[when]
+      return `${patternNames[what]} ${where} you logged.`
+    },
+    causesTitle: 'What can make cycles irregular?',
+    // https://www.nhs.uk/conditions/irregular-periods/ and https://www.nhs.uk/conditions/missed-or-late-periods/
+    causes:
+      'Common reasons include puberty, the years before menopause, pregnancy, breastfeeding, hormonal birth control, a big change in weight, stress, a lot of exercise, thyroid problems, PCOS (now also called PMOS), diabetes, heart disease, some medicines and natural variation. The app can’t tell which one applies.',
+    doctorTitle: 'When to see a doctor',
+    // https://www.nhs.uk/conditions/irregular-periods/ https://www.nhs.uk/conditions/heavy-periods/
+    // https://www.nhs.uk/conditions/period-pain/ https://www.nhs.uk/conditions/pre-menstrual-syndrome/
+    doctor: [
+      'See your doctor if your cycles are often shorter than 21 or longer than 35 days, a period lasts more than 7 days, or you miss three periods in a row.',
+      'Also if bleeding is very heavy (a new pad or tampon every 1 to 2 hours, or clots bigger than about 2.5 cm), or you bleed between periods or after sex.',
+      'Also if pain or mood changes get in the way of daily life, periods become more painful, heavier or irregular, or you have irregular periods and are trying to get pregnant.',
+    ].join(' '),
+    // https://www.nhs.uk/symptoms/vaginal-bleeding-between-periods-or-after-sex/
+    // https://www.chelwest.nhs.uk/your-visit/patient-leaflets/womens-services/medical-management-of-miscarriage
+    urgent:
+      'Get medical help the same day for severe pain, or pain much worse than usual, that painkillers don’t help, or for a missed period with unusual bleeding and tummy pain. Call 112 if bleeding is very heavy and you feel faint, dizzy or unwell.',
+    toDoctor: 'Summary for a doctor',
+  },
+
+  // What goes in the summary: https://pmc.ncbi.nlm.nih.gov/articles/PMC10952771/
+  doctor: {
+    title: 'Summary for a doctor',
+    threeMonths: '3 months',
+    sixMonths: '6 months',
+    oneYear: '1 year',
+    ownDates: 'Own dates',
+    from: 'From',
+    to: 'To',
+    includeNotes: 'Include notes',
+    includeSex: 'Include unprotected sex',
+    print: 'Save as PDF',
+    paperTitle: 'Menstrual cycle summary',
+    age: 'Age',
+    lastPeriod: 'First day of last period',
+    colStart: 'Period started',
+    colBleeding: 'Bleeding',
+    colCycle: 'Cycle length',
+    colFlow: 'Heaviest flow',
+    ongoing: 'ongoing',
+    dayRunning: (day: number) => `day ${day}`,
+    cycleLength: 'Cycle length',
+    lengthSummary: (min: number, median: number, max: number) =>
+      `shortest ${min}, median ${median}, longest ${days(max)}`,
+    noFullCycle: 'no complete cycle',
+    regularity: 'Regularity',
+    regular: 'regular',
+    irregular: 'irregular',
+    between: 'Bleeding between periods',
+    afterSex: 'Bleeding after sex',
+    symptoms: 'Pain and symptoms',
+    symptomCount: (name: string, n: number) => `${name}: ${days(n)}`,
+    painStopped: 'Pain stopped usual activities',
+    birthControl: 'Birth control',
+    pauses: 'Pauses in predictions',
+    pauseSpan: (reason: string, from: string, to: string) => `${reason}: ${from} to ${to}`,
+    pauseOpen: (reason: string, from: string) => `${reason}: since ${from}`,
+    emergencyPill: 'Emergency pill',
+    sex: 'Unprotected sex',
+    notes: 'Notes',
+    noneLogged: 'none logged',
+    footer: 'Logged by the patient. Contains no predictions.',
+  },
+
+  settings: {
+    title: 'Settings',
+    predictions: 'Predictions',
+    pause: 'Pause predictions',
+    pauseHint: 'Birth control, pregnancy, other',
+    birthYear: 'Birth year',
+    birthYearHint: 'Only used to judge regularity',
+    birthYearBad: 'Enter a year, for example 1996.',
+    typicalCycle: 'Usual cycle length',
+    typicalCycleHint: 'In days. Used only until there is a full cycle.',
+    typicalCycleBad: 'Enter a number from 15 to 90.',
+    notSet: 'Not set',
+    showFertile: 'Show fertile days',
+    calendar: 'Calendar',
+    weekStart: 'Week starts on',
+    sunday: 'Sunday',
+    monday: 'Monday',
+    showSex: 'Show unprotected sex',
+    appearance: 'Appearance',
+    language: 'Language',
+    english: 'English',
+    polish: 'Polski',
+    theme: 'Theme',
+    followSeasons: 'Follow the seasons',
+    data: 'Your data',
+    backup: 'Backup',
+    recoveryCode: 'Recovery code',
+    import: 'Import past dates',
+    importHint: 'From a file',
+    export: 'Export everything',
+    exportHint: 'Readable file',
+    delete: 'Delete everything',
+    deleteHint: 'Phone and backups',
+    about: 'About',
+    footer: 'Your entries stay on this phone. Backups are locked with your recovery code.',
+    birthControlTitle: 'Birth control',
+    birthControl: {
+      none: 'None',
+      hormonal: 'Hormonal',
+      copperIud: 'Copper coil (IUD)',
+      condoms: 'Condoms',
+      other: 'Other',
+    } satisfies Record<BirthControl, string>,
+  },
+
+  pause: {
+    reason: 'Reason',
+    reasons: {
+      hormonal: 'Hormonal birth control',
+      pregnancy: 'Pregnancy',
+      afterBirth: 'After birth',
+      breastfeeding: 'Breastfeeding',
+      miscarriage: 'After a miscarriage',
+      none: 'No reason given',
+    } satisfies Record<PauseReason, string>,
+    from: 'From',
+    to: 'Last paused day',
+    explain: 'No predictions, late counter or hormone texts. You can keep logging.',
+    restarts: 'Cycles from before the pause stay visible but no longer count. Fertile days come back after 3 new cycles.',
+    start: 'Pause',
+    end: 'End the pause',
+    offer: 'Hormonal birth control changes bleeding and ovulation. Pause predictions?',
+    notNow: 'Not now',
+  },
+
+  start: {
+    welcome: 'Your cycle, kept on your phone.',
+    chooseLanguage: 'Choose your language',
+    homeTitle: 'Add it to your home screen first',
+    homeWhy: 'Safari keeps the home screen app’s data separately, so do this before you enter anything.',
+    homeShare: 'Tap the Share button in Safari.',
+    homeAdd: 'Choose “Add to Home Screen”.',
+    homeOpen: 'Open Ovary Action from its new icon.',
+    continueHere: 'Continue in this browser',
+    howTitle: 'How do you want to begin?',
+    fresh: 'Start new',
+    restore: 'Restore with a recovery code',
+    pastTitle: 'Your past periods',
+    pastHint: 'The more the app knows, the better it estimates.',
+    importFile: 'Import from a file',
+    tapIn: 'Add them by hand',
+    finish: 'Open the calendar',
+  },
+
+  backup: {
+    title: 'Backup',
+    explain:
+      'Once a day, when your home server can be reached, a locked copy is saved there. Only your recovery code opens it. 30 daily and 24 monthly versions are kept.',
+    checked: (when: string) => `Checked ${when}`,
+    never: 'Not backed up yet',
+    now: 'Back up now',
+    working: 'Backing up…',
+    result: {
+      done: 'Backup saved and checked.',
+      notNeeded: 'The backup is already up to date.',
+      unreachable: "Your home server can't be reached. Try again at home.",
+      conflict: 'There is a newer backup from another phone. Choose which one to keep.',
+      failed: 'The backup failed. Your entries are still on this phone.',
+    },
+    keepPhone: 'Keep what is on this phone',
+    takeBackup: 'Restore the newer backup',
+    old: (n: number) => `No backup for ${days(n)}.`,
+    saveFile: 'Save the locked file elsewhere',
+  },
+
+  recovery: {
+    title: 'Recovery code',
+    explain: 'Keep this code somewhere other than this phone, such as a password manager or on paper.',
+    lost: 'If you lose both the phone and the code, your data is gone. Nobody can bring it back.',
+    show: 'Show the code',
+    copy: 'Copy',
+    copied: 'Copied',
+    typeBack: 'Type the code to check you have it',
+    mismatch: "That doesn't match. Check it and try again.",
+    confirmed: 'Saved',
+    notConfirmed: 'Not saved yet',
+    offline: "Your home server can't be reached right now. Carry on; the app will remind you.",
+    newCode: 'Make a new code',
+    newCodeHint: 'This makes a new set of backups, then removes the old one. The old code stops working.',
+  },
+
+  restore: {
+    title: 'Restore',
+    code: 'Recovery code',
+    find: 'Find backups',
+    working: 'Looking…',
+    chooseVersion: 'Choose a backup',
+    chooseFile: 'Use a saved backup file',
+    preview: (n: number, entries: number) => `${periods(n)}, ${days(entries)} with entries.`,
+    range: (from: string, to: string) => `From ${from} to ${to}.`,
+    replaces: 'This replaces what is on this phone. You can undo it.',
+    confirm: 'Restore',
+    restored: 'Restored.',
+    undo: 'Undo restore',
+    badCode: 'The code has 25 characters. Check it and try again.',
+    wrongCode: "This code doesn't open that backup.",
+    damaged: 'This backup is damaged and can’t be read.',
+    notFound: 'No backup was found for this code.',
+    unreachable: "Your home server can't be reached. Try again at home.",
+    newer: 'This backup comes from a newer version of the app. Update the app first.',
+  },
+
+  import: {
+    title: 'Import past dates',
+    explain: 'Choose a CSV file with a start date and an end date on each line. You see everything before it is saved.',
+    choose: 'Choose a file',
+    dateOrder: 'Some dates can be read two ways. Which comes first?',
+    dayFirst: 'Day, then month',
+    monthFirst: 'Month, then day',
+    found: (n: number) => `Found: ${periods(n)}.`,
+    nothing: 'No periods were found in this file.',
+    unreadable: "This file can't be read.",
+    problemsTitle: 'Lines with a problem',
+    problem: (line: number, reason: string) => `Line ${line}: ${reason}`,
+    reasons: {
+      date: "the date can't be read",
+      order: 'it ends before it starts',
+      future: 'the date is in the future',
+      overlap: 'it overlaps another period',
+      duplicate: 'this period is already there',
+    },
+    skipLines: 'Leave these lines out',
+    confirm: (n: number) => `Import ${periods(n)}`,
+    imported: (n: number) => `Imported: ${periods(n)}.`,
+  },
+
+  export: {
+    title: 'Export everything',
+    warning: 'These files are not encrypted. Anyone who has them can read them.',
+    json: 'Everything (JSON)',
+    csv: 'For a spreadsheet (CSV)',
+  },
+
+  delete: {
+    title: 'Delete everything',
+    explain: 'This removes your backups, then everything on this phone. It can’t be undone.',
+    // What she types to confirm.
+    word: 'DELETE',
+    type: (word: string) => `Type ${word} to confirm`,
+    confirm: 'Delete everything',
+    working: 'Deleting…',
+    done: 'Everything is deleted.',
+    offline:
+      'This phone is wiped. The locked backups still exist; they will be removed the next time you open the app at home.',
+    finished: 'The old backups are now removed.',
+    homelab: 'Encrypted copies can stay in the home server’s own backups for about 8 days.',
+  },
+
+  about: {
+    title: 'About',
+    version: (sha: string) => `Version ${sha}`,
+    built: (when: string) => `Built ${when}`,
+    licence: 'Free software under the AGPL-3.0-or-later licence.',
+    source: 'Source code',
+    notMedical: 'Not a medical device and not contraception. Predictions are estimates from dates.',
+    limit:
+      'The app is sent to your phone by your home server. Whoever controls that server could send a version that reads your data.',
+    healthSources: 'Health texts are based on the NHS, FIGO and published research.',
+  },
+
+  update: {
+    ready: 'A new version is ready.',
+    now: 'Update',
+    later: 'Later',
+  },
+
+  errors: {
+    notSaved: 'Not saved. What you typed is still here; try again.',
+    storageFull: "The phone's storage may be full.",
+    loadFailed: "Your entries can't be opened right now. Close the app and open it again.",
+    newerData: 'These entries were saved by a newer version of the app. Update the app to open them.',
+    invalid: 'That entry doesn’t look right. Check the dates.',
+    retry: 'Try again',
+  },
+}
+
+export type Messages = typeof en
