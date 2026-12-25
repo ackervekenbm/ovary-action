@@ -21,7 +21,7 @@ export type Cycle = {
   periodDays: number // the logged length, or while `open` as far as it may run
   loggedDays: number // of those, the ones to show as logged
   open: boolean // the period has no logged end
-  unknown: boolean // touches a pause, holds an emergency pill, or misses an entry: no fertile estimate
+  unknown: boolean // touches a pause, holds an emergency pill, misses an entry or has a doubtful start: no fertile estimate
   askGap: boolean // so long that an entry may be missing, and she has not said
   counted: boolean // may be used for predictions
 }
@@ -63,11 +63,13 @@ function recent<T extends { start: string }>(items: T[], today: string): T[] {
 
 const inPause = (pauses: Pause[], date: string) => pauses.some((p) => p.from <= date && (!p.to || date <= p.to))
 
-// Oldest first, one per start date (the one with an end), none in the future.
+// Oldest first, one per start date (the one with an end), none in the future, no end after today.
 function periodsUpTo(doc: Doc, today: string): Period[] {
   const byStart = new Map<string, Period>()
   for (const p of doc.periods) if (p.start <= today && !byStart.get(p.start)?.end) byStart.set(p.start, p)
-  return [...byStart.values()].sort((a, b) => a.start.localeCompare(b.start))
+  return [...byStart.values()]
+    .map((p) => (p.end && p.end > today ? { ...p, end: today } : p))
+    .sort((a, b) => a.start.localeCompare(b.start))
 }
 
 export function analyse(doc: Doc, today: string): Analysis {
@@ -85,6 +87,11 @@ export function analyse(doc: Doc, today: string): Analysis {
   }
 
   const pills = Object.keys(doc.days).filter((d) => doc.days[d]!.emergencyPill)
+  const bleeding = Object.keys(doc.days).filter(
+    (d) => d <= today && ['light', 'medium', 'heavy'].includes(doc.days[d]!.flow ?? ''),
+  )
+  // A start under 15 days after the previous one is not trusted until she says both are right.
+  const doubtful = periods.map((p, i) => i > 0 && !p.closeOk && daysBetween(periods[i - 1]!.start, p.start) < 15)
   const spans = periods.map((p, i) => {
     const next = periods[i + 1]
     const end = next && addDays(next.start, -1)
@@ -92,26 +99,23 @@ export function analyse(doc: Doc, today: string): Analysis {
     const paused = pauses.some((x) => x.from <= (end ?? today) && (!x.to || x.to >= p.start))
     return { p, next, end, length, paused }
   })
-  const ordinary = spans.flatMap((s) => (s.length && !s.paused && !s.next!.missedBefore ? [s.length] : []))
+  const ordinary = spans.flatMap((s, i) =>
+    s.length && !s.paused && !s.next!.missedBefore && !doubtful[i + 1] ? [s.length] : [],
+  )
   const askFrom = ordinary.length ? 1.75 * median(ordinary) : Infinity
 
-  const cycles: Cycle[] = spans.map(({ p, next, end, length, paused }) => {
+  const cycles: Cycle[] = spans.map(({ p, next, end, length, paused }, i) => {
     const askGap = !paused && !!next && next.missedBefore === undefined && length! >= askFrom
     const pill = pills.some((d) => d >= p.start && (!end || d <= end))
-    const unknown = paused || pill || askGap || !!next?.missedBefore
+    const unknown = paused || pill || askGap || !!next?.missedBefore || !!doubtful[i] || !!doubtful[i + 1]
     // A pause with a reason restarts history: nothing that began before it ended counts again.
     const restarted = pauses.some((x) => x.reason !== 'none' && p.start <= (x.to ?? today))
 
-    // An open period runs to the latest of the usual length, "still going" and bleeding within 14 days of its start, before the next one.
-    const bleeding = Object.keys(doc.days).filter(
-      (d) =>
-        ['light', 'medium', 'heavy'].includes(doc.days[d]!.flow ?? '') &&
-        d >= p.start &&
-        d <= addDays(p.start, 13) &&
-        d <= today &&
-        (!next || d < next.start),
-    )
-    const confirmed = [p.start, p.runningOn ?? p.start, ...bleeding].sort().at(-1)!
+    // An open period runs to the latest of the usual length, "still going" and bleeding
+    // within 14 days of its start, before the next one.
+    const day14 = addDays(p.start, 13)
+    const bled = bleeding.filter((d) => d >= p.start && d <= day14 && (!next || d < next.start))
+    const confirmed = [p.start, p.runningOn ?? p.start, ...bled].sort().at(-1)!
     const latest = [addDays(p.start, usual - 1), confirmed].sort().at(-1)!
     const runsTo = p.end ?? (end && end < latest ? end : latest)
     // While it can still be running it is logged up to today, afterwards only as far as she confirmed.
@@ -148,7 +152,7 @@ export function analyse(doc: Doc, today: string): Analysis {
 
   const last = cycles.at(-1)
   const typed = doc.settings.typicalCycle
-  const basis = n ? 'history' : typed && last ? 'typed' : 'none'
+  const basis = n ? 'history' : typed && last && !doubtful.at(-1) ? 'typed' : 'none'
   const openPause = pauses.find((p) => !p.to || p.to >= today)
   // After a pause, predictions wait for the next logged period.
   const waiting = pauses.some((p) => p.to && p.to < today && last && last.start <= p.to)
@@ -161,7 +165,8 @@ export function analyse(doc: Doc, today: string): Analysis {
       : [typed! - 7, typed!, typed! + 7]
     next = [1, 2, 3].map((k) => ({
       from: addDays(last!.start, k * low),
-      likely: addDays(last!.start, k * likely),
+      // A first start that has moved to today keeps a cycle between it and the later ones.
+      likely: [addDays(last!.start, k * likely), k > 1 ? addDays(today, (k - 1) * likely) : ''].sort()[1]!,
       to: addDays(last!.start, k * high),
     }))
     lateBy = Math.max(0, daysBetween(next[0]!.to, today))
@@ -217,7 +222,7 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
     ? 'logged'
     : expected && !paused
       ? 'expected'
-      : a.next.some((r) => date >= r.from && date <= lastUsualDay(r.to))
+      : date >= a.today && a.next.some((r) => date >= r.from && date <= lastUsualDay(r.to))
         ? 'possible'
         : null
 
@@ -238,7 +243,7 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   if (finished) {
     const length = current.length!
     if (!current.unknown) spec = { shortest: length, median: length, longest: length, regular: true }
-  } else if (a.lengths.length >= 3 && !(ahead < 0 && current.unknown) && a.state.kind !== 'paused') {
+  } else if (a.lengths.length >= 3 && !current.unknown && a.state.kind !== 'paused') {
     spec = { shortest: a.shortest!, median: a.median!, longest: a.longest!, regular: a.regularity === 'regular' }
   }
   if (paused) spec = null
@@ -273,14 +278,14 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
 
 // The fertile days of the running cycle, or else of the next one.
 export function fertileWindow(a: Analysis): { from: string; to: string } | null {
-  if (!a.next[0] || a.lengths.length < 3) return null
+  const current = a.cycles.at(-1)
+  if (!a.next[0] || a.lengths.length < 3 || current!.unknown) return null
   const window = (start: string) => ({
     from: addDays(start, Math.max(a.shortest! - 23, 1) - 1),
     to: addDays(start, a.longest! - 11),
   })
-  const current = a.cycles.at(-1)!
-  const running = window(current.start)
-  if (!current.unknown && running.to >= a.today && running.to >= running.from) return running
+  const running = window(current!.start)
+  if (running.to >= a.today && running.to >= running.from) return running
   const likely = a.next[0].likely
   const following = window(likely > a.today ? likely : a.today)
   return following.to >= following.from ? following : null

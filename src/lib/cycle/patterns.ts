@@ -25,7 +25,7 @@ export function patterns(doc: Doc, a: Analysis): Pattern[] {
   return (['before', 'period', 'fertile'] as const).flatMap((when) => {
     // Only the windows with an entry count.
     const logged = windows[when]
-      .map((w) => w.flatMap((d) => (Object.keys(doc.days[d] ?? {}).length ? [doc.days[d]!] : [])))
+      .map((w) => w.flatMap((d) => (Object.values(doc.days[d] ?? {}).some((v) => !Array.isArray(v) || v.length) ? [doc.days[d]!] : [])))
       .filter((entries) => entries.length)
     const found = logged.map(
       (entries) =>

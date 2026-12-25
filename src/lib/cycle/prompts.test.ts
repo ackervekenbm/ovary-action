@@ -23,7 +23,8 @@ describe('prompts', () => {
   })
 
   it('puts a missing end first and discards nothing', () => {
-    const periods = [period('2026-10-01'), period('2026-10-05'), { start: '2026-11-20' }]
+    const early = [period('2026-08-05'), period('2026-09-02'), period('2026-10-01')]
+    const periods = [...early, period('2026-10-05'), { start: '2026-12-01' }]
     expect(ask(periods).map((p) => p.kind)).toEqual(['periodEnd', 'overlap', 'missedEntry'])
   })
 

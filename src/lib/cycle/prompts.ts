@@ -23,7 +23,7 @@ export function prompts(doc: Doc, a: Analysis): Prompt[] {
     ...ask('overlap', pairs.filter(overlaps).map((x) => x.p.start)),
     ...ask(
       'tooClose',
-      pairs.filter((x) => !overlaps(x) && daysBetween(x.before.start, x.p.start) < 15).map((x) => x.p.start),
+      pairs.filter((x) => !overlaps(x) && !x.p.closeOk && daysBetween(x.before.start, x.p.start) < 15).map((x) => x.p.start),
     ),
     ...ask(
       'missedEntry',

@@ -33,6 +33,13 @@ describe('patterns', () => {
     expect(run([[0, 0, cramps], [1, 0, cramps], [2, 0, note], [3, 0, note]])).toEqual([])
   })
 
+  it('does not count an entry with only empty lists', () => {
+    const empty: DayEntry = { symptoms: [], moods: [] }
+    expect(run([[0, 0, cramps], [1, 0, cramps], [2, 0, cramps], [3, 0, empty]])).toEqual([
+      { what: 'cramps', when: 'period', seen: 3, of: 3 },
+    ])
+  })
+
   it('finds low energy and moods before a period and on higher days', () => {
     const low: DayEntry = { energy: 2, moods: ['irritable'] }
     // 1 to 5 days before a start; higher days of a 28-day cycle are 12 to 16.

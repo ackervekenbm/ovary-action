@@ -307,8 +307,17 @@ describe('emergency pill', () => {
     const a = analyse(docOf(demo().periods, { days }), '2026-12-09')
     expect(a.unreliable).toBe(true)
     expect(dayInfo(a, '2026-12-09')).toMatchObject({ fertile: null, chance: 'unknown', phase: null })
-    // The next cycle is still estimated.
-    expect(fertileWindow(a)).toEqual({ from: '2026-12-29', to: '2027-01-13' })
+    expect(fertileWindow(a)).toBeNull()
+  })
+
+  it('estimates nothing fertile until the next period is logged', () => {
+    const doc = docOf(demo().periods, { days: { '2026-12-09': { emergencyPill: true } } })
+    const a = analyse(doc, '2026-12-10')
+    expect(a.next).toHaveLength(3)
+    for (const d of ['2026-12-25', '2027-01-05'])
+      expect(dayInfo(a, d)).toMatchObject({ chance: 'unknown', fertile: null })
+    for (const d of span('2026-11-27', '2027-03-01')) expect(dayInfo(a, d).chance).toBe('unknown')
+    expect(fertileWindow(a)).toBeNull()
   })
 
   it('never counts that cycle later', () => {
@@ -361,4 +370,78 @@ it.each(['2028-02-29', '2026-03-29', '2026-10-25'])('cycle days rise by exactly 
   const a = analyse(docOf([period(addDays(date, -10))]), addDays(date, 10))
   const days = span(addDays(date, -2), addDays(date, 2)).map((d) => dayInfo(a, d).cycleDay)
   expect(days).toEqual([9, 10, 11, 12, 13])
+})
+
+describe('a start under 15 days after the previous one', () => {
+  const history = ['2026-07-06', '2026-08-03', '2026-08-31', '2026-09-28', '2026-10-26']
+  const at = (starts: string[], closeOk?: true) =>
+    docOf(starts.map((s, i) => (i && closeOk ? { ...period(s), closeOk } : period(s))))
+
+  it('says nothing about the cycles on both sides of it', () => {
+    const a = analyse(at([...history, '2026-11-08', '2026-11-23']), '2026-12-01')
+    expect(a.lengths).toEqual([28, 28, 28, 28])
+    for (const d of span('2026-10-26', '2026-11-22')) expect(dayInfo(a, d).chance).toBe('unknown')
+  })
+
+  it('gives no prediction from a doubtful start without other history', () => {
+    const doc = docOf([period('2026-12-01'), period('2026-12-05')], {}, { typicalCycle: 28 })
+    expect(analyse(doc, '2026-12-12')).toMatchObject({ state: { kind: 'noPrediction' }, next: [], basis: 'none' })
+  })
+
+  it('keeps the earlier history and predicts a range without fertile days', () => {
+    const a = analyse(at([...history, '2026-10-30']), '2026-11-02')
+    expect(a).toMatchObject({ lengths: [28, 28, 28, 28], regularity: 'regular' })
+    expect(a.next[0]!.likely).toBe('2026-11-27')
+    expect(dayInfo(a, '2026-11-10')).toMatchObject({ chance: 'unknown', fertile: null })
+    expect(fertileWindow(a)).toBeNull()
+  })
+
+  it('counts them once she says both are right', () => {
+    const starts = ['2026-10-01', '2026-10-15', '2026-10-29', '2026-11-12', '2026-11-26']
+    const unanswered = analyse(at(starts), '2026-12-01')
+    expect(unanswered).toMatchObject({ lengths: [], regularity: 'tooFew' })
+    expect(dayInfo(unanswered, '2026-10-20').chance).toBe('unknown')
+    const doc = at(starts, true)
+    const a = analyse(doc, '2026-12-01')
+    expect(a.lengths).toEqual([14, 14, 14, 14])
+    expect(dayInfo(a, '2026-10-20').chance).not.toBe('unknown')
+    expect(prompts(doc, a)).toEqual([])
+  })
+})
+
+describe('untidy input', () => {
+  it('caps an end after today', () => {
+    const a = analyse(docOf([{ start: '2026-12-08', end: '2026-12-20' }]), '2026-12-09')
+    expect(a.cycles[0]).toMatchObject({ periodDays: 2, loggedDays: 2 })
+    expect(a.periodLength.max).toBe(2)
+    expect(dayInfo(a, '2026-12-10').period).toBeNull()
+  })
+
+  it('sorts periods and keeps one per start', () => {
+    const doc = demo()
+    const messy = docOf([...doc.periods.toReversed(), { start: '2026-09-02' }])
+    expect(analyse(messy, '2026-12-09')).toEqual(analyse(doc, '2026-12-09'))
+  })
+
+  it('treats a period starting on the last paused day as part of the pause', () => {
+    const doc = docOf(demo().periods, { pauses: [{ from: '2026-11-01', to: '2026-11-27', reason: 'hormonal' }] })
+    const a = analyse(doc, '2026-12-09')
+    expect(a).toMatchObject({ state: { kind: 'noPrediction' }, lengths: [] })
+  })
+})
+
+it('keeps later projected starts a cycle after one that moved to today', () => {
+  const doc = docOf(fromLengths([28, 28, 35]))
+  const today = addDays(doc.periods.at(-1)!.start, 35)
+  const a = analyse(doc, today)
+  expect(a.state).toEqual({ kind: 'anyDay' })
+  expect(a.next[1]!.likely).toBe(addDays(today, 28))
+  expect(a.next[2]!.likely).toBe(addDays(today, 56))
+  expect(dayInfo(a, addDays(today, 27)).period).not.toBe('expected')
+  expect(dayInfo(a, addDays(today, 28)).period).toBe('expected')
+})
+
+it('marks no possible period days in the past', () => {
+  const a = analyse(demo(), '2026-12-27')
+  for (const d of ['2026-12-23', '2026-12-24']) expect(dayInfo(a, d).period).toBeNull()
 })
