@@ -119,7 +119,7 @@ function tidy(doc: Doc): void {
   }
 }
 
-const datesAfter = (doc: Doc, today: string): string[] => [
+export const datesAfter = (doc: Doc, today: string): string[] => [
   ...doc.periods.flatMap((p) => [p.start, p.end, p.runningOn]).filter((d): d is string => !!d && d > today),
   ...Object.keys(doc.days)
     .filter((d) => d > today)
@@ -169,10 +169,12 @@ export const undoReplace = (): Promise<void> =>
     await store.put(current, 'previous')
   })
 
-export const wipe = (): Promise<void> =>
+// `keep`: entries of meta that outlive it.
+export const wipe = (keep: string[] = []): Promise<void> =>
   writeDoc(async (tx) => {
     await tx.objectStore('doc').clear()
-    await tx.objectStore('meta').clear()
+    const store = tx.objectStore('meta')
+    for (const key of await store.getAllKeys()) if (!keep.includes(key)) await store.delete(key)
   })
 
 // Keys, backup state and flags.
@@ -181,4 +183,11 @@ export const meta = {
     (await begin('readonly')).objectStore('meta').get(key) as Promise<T | undefined>,
   set: (key: string, value: unknown): Promise<void> =>
     write(async (tx) => void (await tx.objectStore('meta').put(value, key))),
+  // Several at once, all or none. Undefined removes.
+  setAll: (entries: Record<string, unknown>): Promise<void> =>
+    write(async (tx) => {
+      const store = tx.objectStore('meta')
+      for (const [key, value] of Object.entries(entries))
+        await (value === undefined ? store.delete(key) : store.put(value, key))
+    }),
 }

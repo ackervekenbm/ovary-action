@@ -578,10 +578,11 @@ export const en = {
     restored: 'Restored.',
     undo: 'Undo restore',
     badCode: 'The code has 25 characters. Check it and try again.',
-    wrongCode: "This code doesn't open that backup.",
+    wrongCode: "This code doesn't open that file. Check the code. If it is right, the file is damaged.",
     damaged: 'This backup is damaged and can’t be read.',
     notFound: 'No backup was found for this code.',
     newer: 'This backup comes from a newer version of the app. Update the app first.',
+    future: 'This backup has dates after today. Check the date on this phone.',
   },
 
   import: {

@@ -74,6 +74,9 @@ jobs:
         run: |
           set -e
           page=$(curl -fsS -D headers.txt http://127.0.0.1:8187/)
+          grep -qi '^x-frame-options: DENY' headers.txt
+          grep -qi '^referrer-policy: no-referrer' headers.txt
+          grep -qi '^x-content-type-options: nosniff' headers.txt
           grep -q '<title>Ovary Action</title>' <<<"$page"
           # The page only starts if the policy lets its inline script run.
           nonce=$(grep -o '<script nonce="[^"]*"' <<<"$page" | cut -d'"' -f2)
@@ -142,10 +145,43 @@ jobs:
           docker logs ovary-action-smoke-user
           exit 1
 
+      - name: Keep a backup across a replaced container
+        run: |
+          set -e
+          docker volume create ovary-action-smoke-backup
+          start() {
+            docker run -d --name ovary-action-smoke-backup -p 8190:3000 -v ovary-action-smoke-backup:/app/data ovary-action:smoke
+            for i in $(seq 1 60); do
+              curl -fsS http://127.0.0.1:8190/healthz 2>/dev/null | grep -qx ok && return
+              sleep 1
+            done
+            echo "::error::backup container: not healthy in 60s"
+            exit 1
+          }
+          url=http://127.0.0.1:8190/api/backup
+          # A made-up token, and a file that only has the shape of a sealed one.
+          token=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=')
+          printf '{"format":"ovary-action-backup","v":1,"salt":"AAAAAAAAAAAAAAAAAAAAAA==","iv":"AAAAAAAAAAAAAAAA","data":"AAAA"}' > sealed.json
+          put() {
+            curl -sS -o /dev/null -w '%{http_code}' -X PUT -H 'Content-Type: application/json' -H 'If-None-Match: *' \
+              --data-binary @sealed.json "$@" "$url"
+          }
+          start
+          test "$(put)" = 401
+          test "$(put -H "Authorization: Bearer $token")" = 201
+          docker rm -f ovary-action-smoke-backup
+          start
+          curl -fsS -D api-headers.txt -o got.json -H "Authorization: Bearer $token" "$url"
+          cmp sealed.json got.json
+          grep -qi '^cache-control: no-store' api-headers.txt
+          # Deleting works although no Origin matches, and leaves nothing.
+          curl -fsS -X DELETE -H 'Content-Type: application/json' -H "Authorization: Bearer $token" "$url"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$url")" = 404
+
       - name: Dump container logs
         if: failure()
         run: |
-          for c in ovary-action-smoke ovary-action-smoke-old ovary-action-smoke-user; do
+          for c in ovary-action-smoke ovary-action-smoke-old ovary-action-smoke-user ovary-action-smoke-backup; do
             echo "== $c"
             docker logs "$c" 2>&1 || true
           done

@@ -570,10 +570,11 @@ export const pl = {
     restored: 'Przywrócono.',
     undo: 'Cofnij przywracanie',
     badCode: 'Kod ma 25 znaków. Sprawdź i spróbuj ponownie.',
-    wrongCode: 'Ten kod nie otwiera tej kopii.',
+    wrongCode: 'Ten kod nie otwiera tego pliku. Sprawdź kod. Jeśli jest dobry, plik jest uszkodzony.',
     damaged: 'Ta kopia jest uszkodzona i nie da się jej odczytać.',
     notFound: 'Nie ma kopii dla tego kodu.',
     newer: 'Ta kopia pochodzi z nowszej wersji aplikacji. Najpierw zaktualizuj aplikację.',
+    future: 'Ta kopia ma daty późniejsze niż dzisiaj. Sprawdź datę w telefonie.',
   },
 
   import: {

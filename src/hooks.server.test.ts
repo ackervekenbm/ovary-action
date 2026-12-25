@@ -47,3 +47,10 @@ it.each(['localhost', 'evil.example'])('puts the security headers on every respo
   expect(headers.get('referrer-policy')).toBe('no-referrer')
   expect(headers.get('x-content-type-options')).toBe('nosniff')
 })
+
+it.each(['localhost', 'evil.example'])('lets nothing cache an API answer (%s)', async (host) => {
+  const request = new Request('http://localhost/api/backup', { headers: { host } })
+  const event = { request } as Parameters<typeof handle>[0]['event']
+  const { headers } = await handle({ event, resolve: async () => new Response('ok') })
+  expect(headers.get('cache-control')).toBe('no-store')
+})
