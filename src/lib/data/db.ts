@@ -1,0 +1,151 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Her data in IndexedDB: one document, and a few things about the app. Every write is one
+// transaction, so it happens completely or not at all.
+import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb'
+import { today as localToday } from '../cycle/dates.ts'
+import { docSchema, emptyDoc, type Doc } from '../cycle/types.ts'
+import { migrate, NewerDataError, VERSION, versionOf } from './migrate.ts'
+
+export const DB_NAME = 'ovary-action'
+// Posted after every write of the document.
+export const CHANNEL = 'ovary-action'
+
+// `doc` holds 'current', 'previous' (before a replace) and 'beforeMigration<n>'.
+interface Schema extends DBSchema {
+  doc: { key: string; value: unknown }
+  meta: { key: string; value: unknown }
+}
+type Tx = IDBPTransaction<Schema, ('doc' | 'meta')[], 'readwrite'>
+
+let connection: Promise<IDBPDatabase<Schema>> | undefined
+const forget = () => (connection = undefined)
+
+function open() {
+  return (connection ??= openDB<Schema>(DB_NAME, 1, {
+    upgrade(db) {
+      db.createObjectStore('doc')
+      db.createObjectStore('meta')
+    },
+    // A newer app in another tab wants to upgrade: step aside.
+    blocking() {
+      void connection?.then((db) => db.close())
+      forget()
+    },
+    terminated: forget,
+  }).catch((e: unknown) => {
+    forget()
+    throw (e as Error).name === 'VersionError' ? new NewerDataError() : e
+  }))
+}
+
+const channel = new BroadcastChannel(CHANNEL)
+
+async function write<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+  const tx = (await open()).transaction(['doc', 'meta'], 'readwrite')
+  try {
+    const result = await work(tx)
+    await tx.done
+    return result
+  } catch (e) {
+    tx.done.catch(() => {})
+    try {
+      tx.abort()
+    } catch {
+      // It has already failed or finished.
+    }
+    throw e
+  }
+}
+
+async function writeDoc<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+  const result = await write(work)
+  channel.postMessage('changed')
+  return result
+}
+
+// The stored document in today's shape. An older one is copied first, in the same transaction.
+async function upgrade(tx: Tx): Promise<Doc | undefined> {
+  const store = tx.objectStore('doc')
+  const raw = await store.get('current')
+  if (raw === undefined) return undefined
+  const version = versionOf(raw)
+  if (version === VERSION) return migrate(raw)
+  await store.put(raw, `beforeMigration${version}`)
+  const doc = migrate(raw)
+  await store.put(doc, 'current')
+  return doc
+}
+
+export async function load(): Promise<Doc | null> {
+  const raw = await (await open()).get('doc', 'current')
+  if (raw === undefined) return null
+  return versionOf(raw) === VERSION ? migrate(raw) : ((await write(upgrade)) ?? null)
+}
+
+// Cleared fields are left out, not stored as undefined; so are empty lists, notes and days.
+function tidy(doc: Doc): void {
+  const drop = (item: object, empty: (value: unknown) => boolean) => {
+    for (const [key, value] of Object.entries(item))
+      if (empty(value)) delete (item as Record<string, unknown>)[key]
+  }
+  for (const item of [...doc.periods, ...doc.pauses, doc.settings]) drop(item, (v) => v === undefined)
+  for (const [date, day] of Object.entries(doc.days)) {
+    drop(day, (v) => v === undefined || v === '' || (Array.isArray(v) && !v.length))
+    if (!Object.keys(day).length) delete doc.days[date]
+  }
+}
+
+const periodDatesAfter = (doc: Doc, today: string) =>
+  doc.periods.flatMap((p) => [p.start, p.end, p.runningOn]).filter((d): d is string => !!d && d > today)
+
+// Read, change, check and write in one go, so an edit made elsewhere is never lost. `change` must not wait.
+export const edit = (change: (doc: Doc) => void, today = localToday()): Promise<Doc> =>
+  writeDoc(async (tx) => {
+    const doc = (await upgrade(tx)) ?? emptyDoc()
+    // Ones already stored stay: a clock set back must not block every later edit.
+    const known = periodDatesAfter(doc, today)
+    change(doc)
+    tidy(doc)
+    const next = docSchema.parse(doc)
+    if (periodDatesAfter(next, today).some((d) => !known.includes(d))) throw new Error('a period date is after today')
+    await tx.objectStore('doc').put(next, 'current')
+    return next
+  })
+
+export const replaceDoc = (doc: Doc): Promise<void> =>
+  writeDoc(async (tx) => {
+    const next = docSchema.parse(doc)
+    const store = tx.objectStore('doc')
+    const old = await store.get('current')
+    // Damaged data may be replaced, newer data may not.
+    if (Number((old as { version?: unknown } | undefined)?.version) > VERSION) throw new NewerDataError()
+    if (old === undefined) await store.delete('previous')
+    else await store.put(old, 'previous')
+    await store.put(next, 'current')
+  })
+
+// Swaps the two, so undoing loses nothing either.
+export const undoReplace = (): Promise<void> =>
+  writeDoc(async (tx) => {
+    const store = tx.objectStore('doc')
+    const current = await store.get('current')
+    const previous = await store.get('previous')
+    if (previous === undefined) throw new Error('nothing to undo')
+    await store.put(migrate(previous), 'current')
+    await store.put(current, 'previous')
+  })
+
+export const wipe = (): Promise<void> =>
+  writeDoc(async (tx) => {
+    await tx.objectStore('doc').clear()
+    await tx.objectStore('meta').clear()
+  })
+
+// Keys, backup state and flags.
+export const meta = {
+  get: async <T = unknown>(key: string): Promise<T | undefined> => (await open()).get('meta', key) as Promise<T | undefined>,
+  set: (key: string, value: unknown): Promise<void> =>
+    write(async (tx) => void (await tx.objectStore('meta').put(value, key))),
+}

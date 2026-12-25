@@ -100,7 +100,7 @@ export function analyse(doc: Doc, today: string): Analysis {
     return { p, next, end, length, paused }
   })
   const ordinary = spans.flatMap((s, i) =>
-    s.length && !s.paused && !s.next!.missedBefore && !doubtful[i + 1] ? [s.length] : [],
+    s.length && !s.paused && !s.next!.missedBefore && !doubtful[i] && !doubtful[i + 1] ? [s.length] : [],
   )
   const askFrom = ordinary.length ? 1.75 * median(ordinary) : Infinity
 

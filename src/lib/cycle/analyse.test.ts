@@ -445,3 +445,9 @@ it('marks no possible period days in the past', () => {
   const a = analyse(demo(), '2026-12-27')
   for (const d of ['2026-12-23', '2026-12-24']) expect(dayInfo(a, d).period).toBeNull()
 })
+
+it('leaves cycles beside a doubtful start out of the gap median', () => {
+  const doc = docOf(['2026-10-01', '2026-10-14', '2026-10-29', '2026-11-26'].map((s) => period(s)))
+  const a = analyse(doc, '2026-12-09')
+  expect(prompts(doc, a).map((p) => p.kind)).not.toContain('missedEntry')
+})

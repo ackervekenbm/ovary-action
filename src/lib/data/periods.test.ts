@@ -1,0 +1,109 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { describe, expect, it } from 'vitest'
+import { docOf, period } from '../cycle/fixtures.ts'
+import type { Period } from '../cycle/types.ts'
+import { endPeriod, movePeriod, removePeriod, startPeriod } from './periods.ts'
+
+const today = '2026-12-09'
+const after = (periods: Period[], change: (doc: ReturnType<typeof docOf>) => void) => {
+  const doc = docOf(structuredClone(periods))
+  change(doc)
+  return doc.periods
+}
+const start = (periods: Period[], date: string) => after(periods, (d) => startPeriod(d, date, today))
+const nov = period('2026-11-01') // 1 to 5 November
+
+describe('startPeriod', () => {
+  it('adds a period, in date order', () => {
+    expect(start([nov], '2026-12-01')).toStrictEqual([nov, { start: '2026-12-01' }])
+    expect(start([nov], '2026-10-01')).toStrictEqual([{ start: '2026-10-01' }, nov])
+  })
+
+  it('changes nothing inside an ended period', () => {
+    expect(start([nov], '2026-11-01')).toStrictEqual([nov])
+    expect(start([nov], '2026-11-03')).toStrictEqual([nov])
+  })
+
+  it('extends an ended period on the day directly after it', () => {
+    expect(start([nov], '2026-11-06')).toStrictEqual([{ start: '2026-11-01', end: '2026-11-06' }])
+    expect(start([nov], '2026-11-07')).toHaveLength(2)
+  })
+
+  it('reopens a period that ended yesterday', () => {
+    expect(start([period('2026-12-04')], today)).toStrictEqual([{ start: '2026-12-04', runningOn: today }])
+  })
+
+  it('records that a running period is still going', () => {
+    const running = [{ start: '2026-12-05' }]
+    expect(start(running, today)).toStrictEqual([{ start: '2026-12-05', runningOn: today }])
+    expect(start([{ start: '2026-12-04' }], today)).toStrictEqual([{ start: '2026-12-04', runningOn: today }])
+  })
+
+  it('does not move a running period for an earlier start', () => {
+    const running = { start: '2026-12-08' }
+    expect(start([running], '2026-12-02')).toStrictEqual([{ start: '2026-12-02' }, running])
+  })
+
+  it('refuses a day after today', () => {
+    expect(() => start([], '2026-12-10')).toThrow('after today')
+  })
+})
+
+describe('endPeriod', () => {
+  const end = (periods: Period[], date: string) => after(periods, (d) => endPeriod(d, date, today))
+
+  it('ends the period that began last on or before the day', () => {
+    expect(end([nov, { start: '2026-12-01', runningOn: '2026-12-03' }], '2026-12-04')).toStrictEqual([
+      nov,
+      { start: '2026-12-01', end: '2026-12-04' },
+    ])
+    expect(end([nov, { start: '2026-12-01' }], '2026-11-04')[0]).toStrictEqual({ start: '2026-11-01', end: '2026-11-04' })
+  })
+
+  it('refuses a day after today or before any period', () => {
+    expect(() => end([nov], '2026-12-10')).toThrow('after today')
+    expect(() => end([nov], '2026-10-31')).toThrow('no period')
+  })
+})
+
+describe('gap answers', () => {
+  const answered = { missedBefore: false, closeOk: true as const }
+  const three: Period[] = [period('2026-09-01'), { ...period('2026-10-01'), ...answered }, { ...period('2026-11-01'), ...answered }]
+  const [sep, oct, novA] = three as [Period, Period, Period]
+  const bare = (p: Period) => period(p.start)
+
+  it('are cleared after a removed period', () => {
+    expect(after(three, (d) => removePeriod(d, sep.start))).toStrictEqual([bare(oct), novA])
+    expect(after(three, (d) => removePeriod(d, '2026-01-01'))).toStrictEqual(three)
+  })
+
+  it('are cleared after an added period', () => {
+    const added = start(three, '2026-10-20')
+    expect(added).toStrictEqual([sep, oct, { start: '2026-10-20' }, bare(novA)])
+  })
+
+  it('are cleared on a moved start and on the one after it', () => {
+    const moved = after(three, (d) => movePeriod(d, oct.start, { ...oct, start: '2026-10-02' }, today))
+    expect(moved).toStrictEqual([sep, { start: '2026-10-02', end: oct.end }, bare(novA)])
+  })
+
+  it('stay, or are set, when no start changes', () => {
+    const next = { ...oct, end: '2026-10-06', missedBefore: true, runningOn: undefined }
+    expect(after(three, (d) => movePeriod(d, oct.start, next, today))).toStrictEqual([
+      sep,
+      { start: oct.start, end: '2026-10-06', ...answered, missedBefore: true },
+      novA,
+    ])
+  })
+
+  it('movePeriod refuses a missing period, a taken start and a day after today', () => {
+    const move = (from: string, next: Period) => () => after(three, (d) => movePeriod(d, from, next, today))
+    expect(move('2026-01-01', sep)).toThrow('no period')
+    expect(move(sep.start, bare(oct))).toThrow('already')
+    expect(move(sep.start, { start: '2026-12-10' })).toThrow('after today')
+    expect(move(sep.start, { start: sep.start, end: '2026-12-10' })).toThrow('after today')
+    expect(move(sep.start, { start: sep.start, runningOn: '2026-12-10' })).toThrow('after today')
+  })
+})
