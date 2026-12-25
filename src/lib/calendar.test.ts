@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { marks, monthGrid, shownDay, whyUnknown } from './calendar.ts'
 import { analyse } from './cycle/analyse.ts'
 import { addDays } from './cycle/dates.ts'
-import { demo } from './cycle/fixtures.ts'
+import { demo, demoOpen } from './cycle/fixtures.ts'
 import type { Doc } from './cycle/types.ts'
 import { demoDoc } from './data/demo.ts'
 
@@ -125,5 +125,18 @@ describe('shownDay with fertile days off', () => {
     expect(day('2026-11-28', '2026-12-09').fertileDays).toBeUndefined()
     expect(day('2026-12-30', '2026-12-30').phase).toBe('overdue')
     expect(day('2026-12-09', '2026-12-09').phase).toBeNull()
+  })
+
+  it('does not mark the usual length of a period with no end', () => {
+    const doc = set({ showFertile: false }, demoOpen())
+    const a = analyse(doc, '2026-12-30')
+    // Only 27 November is logged; up to the last day of the passed range every day looks alike.
+    const found = new Set(
+      Array.from({ length: 30 }, (_, i) => {
+        const { phase, chance, fertile } = shownDay(a, doc, addDays('2026-11-28', i))
+        return JSON.stringify({ phase, chance, fertile })
+      }),
+    )
+    expect([...found]).toEqual([JSON.stringify({ phase: null, chance: 'unknown', fertile: null })])
   })
 })

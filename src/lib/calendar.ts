@@ -23,7 +23,8 @@ export function shownDay(a: Analysis, doc: Doc, date: string): DayInfo {
   const info = dayInfo(a, date)
   if (doc.settings.showFertile) return info
   // The other phases are placed by the fertile estimate, so they would show where it is.
-  const phase = info.phase === 'period' || info.phase === 'overdue' ? info.phase : null
+  // An open period's usual length is placed like a phase, so only her logged days keep theirs.
+  const phase = info.phase === 'overdue' || (info.phase === 'period' && info.period === 'logged') ? info.phase : null
   return { ...info, fertile: null, fertileDays: undefined, chance: 'unknown', phase }
 }
 
