@@ -1,0 +1,24 @@
+# Runs the published image on any Docker host: `docker compose up -d`, then
+# open http://localhost:8187. To open it from your phone, put it behind HTTPS
+# and set ORIGIN in a file called `.env` next to this one (see .env.example).
+services:
+  ovary-action:
+    image: ghcr.io/ackervekenbm/ovary-action:latest
+    ports:
+      - "8187:3000"
+    environment:
+      # The exact address you type in the browser. Other host names are refused.
+      ORIGIN: ${ORIGIN:-http://localhost:8187}
+      # Largest upload, for backups. Leave it as it is.
+      BODY_SIZE_LIMIT: 10M
+    volumes:
+      - ovary-action-data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+volumes:
+  ovary-action-data:
