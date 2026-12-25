@@ -57,6 +57,10 @@
   .fertile.likeliest {
     background: var(--fertileStrong);
   }
+  /* A line under past fertile days, so that they differ from logged ones in shape too. */
+  .fertile:not(.coming) {
+    border-bottom: 2px solid var(--fertileLine);
+  }
   .fertile.coming {
     border-width: 2px 0;
     border-style: solid;
@@ -114,14 +118,16 @@
   }
   .dot {
     position: absolute;
-    bottom: 5px;
+    bottom: 7px;
     width: 5px;
     height: 5px;
     border-radius: 50%;
     background: var(--fertileInk);
   }
+  /* Inside the circle, clear of the line under it. */
   .today .dot {
-    bottom: 0;
+    bottom: 8px;
+    background: var(--onToday);
   }
   svg {
     position: absolute;

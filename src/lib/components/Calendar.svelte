@@ -11,8 +11,9 @@
   import Icon from './Icon.svelte'
   import Legend from './Legend.svelte'
 
-  // Follows the selected day, until she turns the page.
-  let month = $derived(app.selected.slice(0, 7))
+  // Follows the selected day. A month she turned to stays, also when a new day moves "today" on.
+  let turned = $state<string | null>(null)
+  const month = $derived(turned ?? app.selected.slice(0, 7))
   let legend = $state(false)
   let grid: HTMLElement
 
@@ -25,7 +26,14 @@
   const tabStop = $derived(days.some((d) => d.date === app.selected) ? app.selected : `${month}-01`)
 
   // 31 days after the 1st is always in the next month, and a day before it in the previous one.
-  const turn = (by: 1 | -1) => (month = addDays(`${month}-01`, by > 0 ? 31 : -1).slice(0, 7))
+  function turn(by: 1 | -1) {
+    const next = addDays(`${month}-01`, by > 0 ? 31 : -1).slice(0, 7)
+    turned = next === app.selected.slice(0, 7) ? null : next
+  }
+  function pick(date: string) {
+    turned = null
+    app.selected = date
+  }
 
   function name(date: string, mk: Marks): string {
     const { legend: say } = m.calendar
@@ -50,8 +58,7 @@
     if (!step) return
     event.preventDefault()
     const date = addDays(from, step)
-    app.selected = date
-    month = date.slice(0, 7)
+    pick(date)
     await tick()
     grid.querySelector<HTMLElement>(`[data-date="${date}"]`)?.focus()
   }
@@ -65,7 +72,7 @@
     type="button"
     aria-label={m.calendar.legendButton}
     aria-expanded={legend}
-    aria-controls="legend"
+    aria-controls={legend ? 'legend' : undefined}
     onclick={() => (legend = !legend)}><Icon name="info" /></button
   >
 </div>
@@ -83,9 +90,8 @@
         data-date={date}
         tabindex={date === tabStop ? 0 : -1}
         aria-label={name(date, mk)}
-        aria-current={date === app.today ? 'date' : undefined}
         aria-pressed={date === app.selected}
-        onclick={() => (app.selected = date)}
+        onclick={() => pick(date)}
         onkeydown={(e) => move(e, date)}
       >
         <DayMark day={Number(date.slice(8))} marks={mk} today={date === app.today} selected={date === app.selected} />

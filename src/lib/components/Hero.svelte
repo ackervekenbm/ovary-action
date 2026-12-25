@@ -5,10 +5,11 @@
      has to be said beside them. -->
 <script lang="ts">
   import { fertileWindow } from '#lib/cycle/analyse.ts'
-  import { addDays, daysBetween } from '#lib/cycle/dates.ts'
+  import { daysBetween } from '#lib/cycle/dates.ts'
   import { endPeriod, startPeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
+  import { focusCircle, once } from '#lib/press.ts'
   import { themeFor } from '#lib/themes/index.ts'
   import SaveError from './SaveError.svelte'
 
@@ -73,61 +74,68 @@
       .join('. '),
   )
 
-  const last = $derived(a.cycles.at(-1))
   // Within a finished period there is nothing left to log today.
-  const action = $derived(
-    !last || app.today > addDays(last.start, last.periodDays - 1) ? 'start' : last.open ? 'end' : null,
-  )
+  const action = $derived(a.periodToday === 'open' ? 'end' : a.periodToday ? null : 'start')
 
-  let busy = false
   let failed = $state(false)
   // Undo lasts until anything else in the document changes.
   let undo = $state.raw<{ periods: typeof app.doc.periods; after: string } | null>(null)
-  const canUndo = $derived(!!undo && JSON.stringify(app.doc) === undo.after)
+  $effect(() => {
+    if (undo && JSON.stringify(app.doc) !== undo.after) undo = null
+  })
 
-  async function press(kind: 'start' | 'end') {
-    if (busy) return
-    busy = true
-    failed = false
-    const periods = app.doc.periods
-    const running = last?.start
-    const today = app.today
-    let ended = false
-    const ok = await app.save((d) => {
-      if (kind === 'start') return startPeriod(d, today)
-      try {
-        endPeriod(d, today)
-      } catch (e) {
-        ended = true
-        throw e
+  const press = (kind: 'start' | 'end') =>
+    once(async () => {
+      failed = false
+      const periods = app.doc.periods
+      const running = a.cycles.at(-1)?.start
+      const today = app.today
+      let behind = false
+      const ok = await app.save((d) => {
+        if (kind === 'start') return startPeriod(d, today)
+        try {
+          // Removed elsewhere: never end an earlier one instead.
+          if (!d.periods.some((p) => p.start === running)) throw new Error('that period is gone')
+          endPeriod(d, today)
+        } catch (e) {
+          behind = true
+          throw e
+        }
+      })
+      // Changed elsewhere: show how it stands, and the period if it is still there.
+      if (behind) {
+        await app.reload()
+        if (app.doc.periods.some((p) => p.start === running)) onperiods(running!)
+        else await focusCircle()
+        return false
       }
-    })
-    // Another screen ended it first: show it, so that she can change it.
-    if (ended) {
-      await app.reload()
-      onperiods(running!)
-    } else if (!ok) failed = true
-    else if (JSON.stringify(app.doc.periods) !== JSON.stringify(periods))
+      failed = !ok
+      if (!ok || JSON.stringify(app.doc.periods) === JSON.stringify(periods)) return false
       undo = { periods, after: JSON.stringify(app.doc) }
-    busy = false
-  }
+      if (kind === 'end') await focusCircle()
+      return true
+    })
 
-  async function takeBack() {
-    if (busy || !undo) return
-    busy = true
-    const { periods, after } = undo
-    failed = !(await app.save((d) => {
-      if (JSON.stringify(d) !== after) throw new Error('changed since')
-      d.periods = structuredClone(periods)
-    }))
-    if (!failed) undo = null
-    busy = false
-  }
+  const takeBack = () =>
+    once(async () => {
+      if (!undo) return false
+      const { periods, after } = undo
+      const ok = await app.save((d) => {
+        if (JSON.stringify(d) !== after) throw new Error('changed since')
+        d.periods = structuredClone(periods)
+      })
+      failed = !ok
+      if (ok) {
+        undo = null
+        await focusCircle()
+      }
+      return ok
+    })
 </script>
 
 <div class="hero">
   <div class="art"><Art /></div>
-  <div class="disc">
+  <div class="disc" id="circle" role="group" aria-labelledby="circle-text" tabindex="-1">
     <svelte:element
       this={flips ? 'button' : 'div'}
       class="face"
@@ -135,7 +143,7 @@
       role={flips ? 'button' : undefined}
       onclick={flips ? () => (side = fertile ? 'period' : 'fertile') : undefined}
     >
-      <span class="sr">{spoken}</span>
+      <span class="sr" id="circle-text">{spoken}</span>
       {#if face.number !== undefined}
         <strong aria-hidden="true">{face.number}</strong>
         <span aria-hidden="true">{face.words}</span>
@@ -155,12 +163,13 @@
   </div>
 </div>
 
-{#if canUndo}
-  <p class="undo" role="status">
+<!-- Always there: a screen reader misses a status that arrives together with its text. -->
+<div class={['undo', { shown: undo }]} role="status">
+  {#if undo}
     {m.log.saved}
     <button type="button" class="ghost" onclick={takeBack}>{m.common.undo}</button>
-  </p>
-{/if}
+  {/if}
+</div>
 <!-- A later save that works clears the store's error, and this with it. -->
 {#if failed && app.saveError}<SaveError />{/if}
 <div class="notes">
@@ -265,8 +274,10 @@
     align-items: center;
     justify-content: center;
     gap: 0.75rem;
-    margin: 0.25rem 0;
     font-weight: 600;
+  }
+  .undo.shown {
+    margin: 0.25rem 0;
   }
   .notes {
     text-align: center;

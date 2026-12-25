@@ -480,4 +480,11 @@ describe('what the calendar page says beside the circle', () => {
     expect(analyse(paused, '2026-12-09').waiting).toBe(false)
     expect(analyse(demo(), '2026-12-09').waiting).toBe(false)
   })
+
+  it('says whether a period covers today, and whether it has an end', () => {
+    expect(analyse(demoOpen(), '2026-11-28').periodToday).toBe('open')
+    expect(analyse(demo(), '2026-12-01').periodToday).toBe('ended')
+    expect(analyse(demo(), '2026-12-02').periodToday).toBeNull()
+    expect(analyse(docOf([]), '2026-12-02').periodToday).toBeNull()
+  })
 })

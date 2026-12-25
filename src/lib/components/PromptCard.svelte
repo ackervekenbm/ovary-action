@@ -8,6 +8,7 @@
   import { movePeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
+  import { focusCircle, once } from '#lib/press.ts'
   import SaveError from './SaveError.svelte'
 
   let { onperiods }: { onperiods: (target: string) => void } = $props()
@@ -19,18 +20,30 @@
     prompt && fmtDate(prompt.start, prompt.start.slice(0, 4) === app.today.slice(0, 4) ? 'dayMonth' : 'full'),
   )
 
-  // The typed day belongs to one question, so a new question starts empty.
-  let lastDay = $derived((prompt?.start, ''))
+  // The typed day belongs to one question, so a new question starts empty. A reload makes a new
+  // object for the same question, so this goes by what it says.
+  const asked = $derived(prompt && `${prompt.kind} ${prompt.start}`)
+  let lastDay = $derived.by(() => {
+    void asked
+    return ''
+  })
   let failed = $state(false)
 
-  async function answer(change: Partial<Period>) {
+  function answer(change: Partial<Period>) {
     const { start } = prompt!
     const today = app.today
-    failed = !(await app.save((d) => {
-      const period = d.periods.find((p) => p.start === start)
-      movePeriod(d, start, { ...period!, ...change }, today)
-    }))
+    return once(async () => {
+      const ok = await app.save((d) => {
+        const period = d.periods.find((p) => p.start === start)
+        movePeriod(d, start, { ...period!, ...change }, today)
+      })
+      failed = !ok
+      if (ok) await focusCircle()
+      return ok
+    })
   }
+  // Also ignored right after a change: the next question's button may be under the same finger.
+  const edit = (target: string) => once(async () => (onperiods(target), false))
 
   function end(event: SubmitEvent) {
     event.preventDefault()
@@ -56,11 +69,11 @@
       {/if}
     {:else if prompt.kind === 'tooClose'}
       <button type="button" class="pill" onclick={() => answer({ closeOk: true })}>{m.prompts.bothRight}</button>
-      <button type="button" class="ghost" onclick={() => onperiods(prompt.start)}>{m.prompts.fix}</button>
+      <button type="button" class="ghost" onclick={() => edit(prompt.start)}>{m.prompts.fix}</button>
     {:else if prompt.kind === 'overlap'}
-      <button type="button" class="pill" onclick={() => onperiods(prompt.start)}>{m.prompts.fix}</button>
+      <button type="button" class="pill" onclick={() => edit(prompt.start)}>{m.prompts.fix}</button>
     {:else}
-      <button type="button" class="pill" onclick={() => onperiods('new')}>{m.prompts.addMissing}</button>
+      <button type="button" class="pill" onclick={() => edit('new')}>{m.prompts.addMissing}</button>
       <button type="button" class="ghost" onclick={() => answer({ missedBefore: false })}>{m.prompts.gapRight}</button>
     {/if}
     <!-- A later save that works clears the store's error, and this with it. -->

@@ -22,7 +22,9 @@ export function monthGrid(month: string, weekStart: 0 | 1): string[][] {
 export function shownDay(a: Analysis, doc: Doc, date: string): DayInfo {
   const info = dayInfo(a, date)
   if (doc.settings.showFertile) return info
-  return { ...info, fertile: null, chance: 'unknown', phase: info.phase === 'fertile' ? null : info.phase }
+  // The other phases are placed by the fertile estimate, so they would show where it is.
+  const phase = info.phase === 'period' || info.phase === 'overdue' ? info.phase : null
+  return { ...info, fertile: null, chance: 'unknown', phase }
 }
 
 export type Marks = {

@@ -4,13 +4,18 @@
 <!-- Every period, also far in the past: add, move, end or remove. Open it with show('all'), show('new')
      or show(start). -->
 <script lang="ts">
+  import { tick } from 'svelte'
   import { addPeriod, movePeriod, removePeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
+  import { focusCircle } from '#lib/press.ts'
   import Dialog from './Dialog.svelte'
   import SaveError from './SaveError.svelte'
 
   let open = $state(false)
+  let dialog: Dialog
+  let lastInput = $state<HTMLInputElement>()
+  let question = $state<HTMLElement>()
   let view = $state<'list' | 'form'>('list')
   let fromList = false
   let editing = $state<string | null>(null)
@@ -36,12 +41,51 @@
     fromList = target === 'all'
     if (fromList) view = 'list'
     else form(target === 'new' ? null : target)
+    opener = document.activeElement
     open = true
+    void focusTitle()
   }
 
-  const done = () => {
-    if (fromList) view = 'list'
-    else open = false
+  async function focusTitle() {
+    await tick()
+    dialog.focusTitle()
+  }
+
+  function change(start: string | null) {
+    form(start)
+    void focusTitle()
+  }
+
+  async function done() {
+    if (fromList) {
+      view = 'list'
+      return focusTitle()
+    }
+    open = false
+  }
+
+  // Closing gives the focus back to the button that opened the sheet. It may have gone with the answer.
+  let opener: Element | null = null
+  let wasOpen = false
+  $effect(() => {
+    if (open) wasOpen = true
+    else if (wasOpen) {
+      wasOpen = false
+      if (!opener?.isConnected || opener === document.body) void focusCircle()
+    }
+  })
+
+  async function askRemove(ask: boolean) {
+    removing = ask
+    await tick()
+    if (ask) question?.focus()
+    else dialog.focusTitle()
+  }
+
+  async function clearLast() {
+    last = ''
+    await tick()
+    lastInput?.focus()
   }
 
   function check(): string {
@@ -78,14 +122,14 @@
     end ? fmtRange(start, end, 'full') : `${fmtDate(start, 'full')} · ${m.periodEditor.noEnd}`
 </script>
 
-<Dialog bind:open title={view === 'list' ? m.periodEditor.all : editing ? m.periodEditor.edit : m.periodEditor.add}>
+<Dialog bind:this={dialog} bind:open title={view === 'list' ? m.periodEditor.all : editing ? m.periodEditor.edit : m.periodEditor.add}>
   {#if view === 'list'}
-    <button type="button" class="pill add" onclick={() => form(null)}>{m.periodEditor.add}</button>
+    <button type="button" class="pill add" onclick={() => change(null)}>{m.periodEditor.add}</button>
     <ul>
       {#each periods as p (p)}
         <li>
           <span>{span(p.start, p.end)}</span>
-          <button type="button" class="ghost" onclick={() => form(p.start)}>
+          <button type="button" class="ghost" onclick={() => change(p.start)}>
             {m.common.edit}<span class="sr">: {span(p.start, p.end)}</span>
           </button>
         </li>
@@ -94,9 +138,9 @@
   {:else}
     <form onsubmit={save} novalidate>
       <label>{m.periodEditor.firstDay}<input type="date" max={app.today} bind:value={first} /></label>
-      <label>{m.periodEditor.lastDay}<input type="date" max={app.today} bind:value={last} /></label>
+      <label>{m.periodEditor.lastDay}<input type="date" max={app.today} bind:value={last} bind:this={lastInput} /></label>
       {#if last}
-        <button type="button" class="ghost" onclick={() => (last = '')}>{m.periodEditor.noEnd}</button>
+        <button type="button" class="ghost" onclick={clearLast}>{m.periodEditor.noEnd}</button>
       {:else}
         <p>{m.periodEditor.noEnd}</p>
       {/if}
@@ -108,13 +152,13 @@
       </div>
       {#if editing}
         {#if removing}
-          <p>{m.periodEditor.removeAsk}</p>
+          <p bind:this={question} tabindex="-1">{m.periodEditor.removeAsk}</p>
           <div>
             <button type="button" class="ghost danger" onclick={remove}>{m.common.remove}</button>
-            <button type="button" class="ghost" onclick={() => (removing = false)}>{m.common.cancel}</button>
+            <button type="button" class="ghost" onclick={() => askRemove(false)}>{m.common.cancel}</button>
           </div>
         {:else}
-          <button type="button" class="ghost danger" onclick={() => (removing = true)}>{m.common.remove}</button>
+          <button type="button" class="ghost danger" onclick={() => askRemove(true)}>{m.common.remove}</button>
         {/if}
       {/if}
     </form>

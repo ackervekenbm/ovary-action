@@ -12,6 +12,10 @@
 
   const id = $props.id()
   let dialog: HTMLDialogElement
+  let heading: HTMLElement
+
+  // For a caller that changes what the sheet shows: the control she used is gone.
+  export const focusTitle = () => heading.focus()
 
   $effect(() => {
     if (open && !dialog.open) dialog.showModal()
@@ -22,7 +26,7 @@
 <!-- The close event comes late: by then the dialog may be open again. -->
 <dialog bind:this={dialog} aria-labelledby={id} onclose={() => (open = dialog.open)}>
   <header>
-    <h2 {id}>{title}</h2>
+    <h2 {id} bind:this={heading} tabindex="-1">{title}</h2>
     <button type="button" aria-label={m.common.close} onclick={() => dialog.close()}><Icon name="close" /></button>
   </header>
   {@render children()}

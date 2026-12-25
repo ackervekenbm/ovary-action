@@ -44,6 +44,7 @@ export type Analysis = {
   waiting: boolean // no prediction until a period is logged after a pause
   expectedBy?: string // while late: the last day of the range that has passed
   sexThisCycle: boolean // unprotected sex logged since the last start
+  periodToday: 'open' | 'ended' | null // the last period covers today: without or with a logged end
   pauses: Pause[] // those that have started
 }
 export type DayInfo = {
@@ -183,9 +184,10 @@ export function analyse(doc: Doc, today: string): Analysis {
 
   let state: State
   const day = last ? daysBetween(last.start, today) + 1 : 0
+  const periodToday = last && day <= last.periodDays ? (last.open ? 'open' : 'ended') : null
   if (openPause) state = { kind: 'paused', reason: openPause.reason }
   else if (!last) state = { kind: 'empty' }
-  else if (day <= last.periodDays)
+  else if (periodToday)
     state = { kind: 'period', day, daysToNext: next[0] && daysBetween(today, next[0].likely) }
   else if (lateBy) state = { kind: 'late', days: lateBy }
   else if (!next[0]) state = { kind: 'noPrediction' }
@@ -211,6 +213,7 @@ export function analyse(doc: Doc, today: string): Analysis {
     waiting: waiting && !openPause,
     expectedBy,
     sexThisCycle: !!last && Object.keys(doc.days).some((d) => d >= last.start && d <= today && doc.days[d]!.unprotectedSex),
+    periodToday,
     pauses,
   }
 }

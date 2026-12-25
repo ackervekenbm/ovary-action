@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { marks, monthGrid, shownDay } from './calendar.ts'
 import { analyse } from './cycle/analyse.ts'
+import { addDays } from './cycle/dates.ts'
 import { demo } from './cycle/fixtures.ts'
 import type { Doc } from './cycle/types.ts'
 import { demoDoc } from './data/demo.ts'
@@ -65,6 +66,21 @@ describe('marks', () => {
         const info = shownDay(a, doc, date)
         expect([info.fertile, info.phase === 'fertile'], date).toEqual([null, false])
       }
+  })
+
+  it('makes all other days look alike when fertile days are off', () => {
+    const doc = set({ showFertile: false })
+    const a = analyse(doc, '2026-12-09')
+    // The running cycle after its period, up to the next one expected.
+    const found = new Set(
+      Array.from({ length: 23 }, (_, i) => {
+        const { phase, chance, fertile } = shownDay(a, doc, addDays('2026-12-02', i))
+        return JSON.stringify({ phase, chance, fertile })
+      }),
+    )
+    expect([...found]).toEqual([JSON.stringify({ phase: null, chance: 'unknown', fertile: null })])
+    expect(shownDay(a, doc, '2026-11-28').phase).toBe('period')
+    expect(shownDay(analyse(doc, '2026-12-30'), doc, '2026-12-29').phase).toBe('overdue')
   })
 
   it('has no trace of unprotected sex unless she turns it on', () => {
