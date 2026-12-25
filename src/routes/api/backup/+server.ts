@@ -25,7 +25,10 @@ function guard(handler: (token: string, event: Parameters<RequestHandler>[0]) =>
       return await handler(token, event)
     } catch (e) {
       if (e instanceof MismatchError) return empty(412)
-      if (e instanceof SetsFullError) return empty(507)
+      if (e instanceof SetsFullError) {
+        console.warn('backup: all 10 backup places are taken')
+        return new Response('all 10 backup places are taken', { status: 507 })
+      }
       // The code only: a message can hold a path, which names the set.
       const { code, status } = e as { code?: string; status?: number }
       if (status === 413) return empty(413) // adapter-node's own limit

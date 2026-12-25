@@ -553,7 +553,7 @@ export const pl = {
     notConfirmed: 'Jeszcze niezapisany',
     offline: 'Domowy serwer jest teraz niedostępny. Możesz iść dalej; aplikacja przypomni o kopii.',
     newCode: 'Utwórz nowy kod',
-    newCodeHint: 'Powstanie nowy zestaw kopii, a stary zostanie usunięty. Stary kod przestanie działać.',
+    newCodeHint: 'Powstanie nowy zestaw kopii. Stary zostanie usunięty, gdy przepiszesz nowy kod.',
   },
 
   restore: {

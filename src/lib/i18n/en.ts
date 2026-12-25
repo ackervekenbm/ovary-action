@@ -561,7 +561,7 @@ export const en = {
     notConfirmed: 'Not saved yet',
     offline: "Your home server can't be reached right now. Carry on; the app will remind you.",
     newCode: 'Make a new code',
-    newCodeHint: 'This makes a new set of backups, then removes the old one. The old code stops working.',
+    newCodeHint: 'This makes a new set of backups. The old one is removed once you have typed the new code back.',
   },
 
   restore: {

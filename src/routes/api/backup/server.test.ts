@@ -9,13 +9,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELETE, GET, PUT } from './+server.ts'
 
 // Lets one test make the disk fill up halfway through a write.
-const disk = vi.hoisted(() => ({ full: false }))
+const disk = vi.hoisted(() => ({ full: false, synced: [] as string[] }))
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof import('node:fs/promises')>()
   return {
     ...real,
     open: async (...args: Parameters<typeof real.open>) => {
       const file = await real.open(...args)
+      const sync = file.sync.bind(file)
+      file.sync = async () => {
+        await sync()
+        disk.synced.push(String(args[0]))
+      }
       if (disk.full && args[1] === 'wx')
         file.writeFile = async () => {
           await file.write('half')
@@ -135,7 +140,7 @@ it('keeps ids in order and unique in one millisecond and after the clock goes ba
   expect((await call('GET')).headers.get('etag')).toBe(`"${ids[2]}"`)
 })
 
-it('keeps the newest of each of 30 days and of 24 months', async () => {
+it('keeps the newest 10, and the newest of each of 30 days and of 24 months', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   let id: string | undefined
   const write = async (time: number) => {
@@ -147,12 +152,54 @@ it('keeps the newest of each of 30 days and of 24 months', async () => {
   for (let d = 0; d < 40; d++) for (const hour of [8, 20]) await write(Date.UTC(2026, 0, 1 + d, hour))
   const times = (await list()).map((v) => new Date(v.time).toISOString())
   const days = times.filter((t) => t >= '2026-01-11')
-  expect(days.length).toBe(30)
-  expect(days.every((t) => t.includes('T20:'))).toBe(true)
+  // 30 days, and the morning ones of the last 5, which are among the newest 10.
+  expect(days.length).toBe(35)
+  expect(days.filter((t) => t.includes('T08:')).map((t) => t.slice(0, 10))).toEqual(
+    ['02-09', '02-08', '02-07', '02-06', '02-05'].map((d) => `2026-${d}`),
+  )
   // 24 months: February and January 2026, which those days cover, and the 22 before them.
   const months = new Set(times.map((t) => t.slice(0, 7)))
   expect(months.size).toBe(24)
   expect(times.filter((t) => t < '2026-01-11').length).toBe(22)
+})
+
+it('keeps the newest 10 even when all are from one day', async () => {
+  let id = await idOf(create())
+  const ids = [id]
+  for (let i = 0; i < 12; i++) ids.push((id = await idOf(replace(id))))
+  expect((await list()).map((v) => v.id)).toEqual(ids.slice(-10).reverse())
+})
+
+it('says when all places are taken, and logs that without saying whose', async () => {
+  for (let i = 0; i < 10; i++) await create(other(i))
+  const response = await create()
+  expect(response.status).toBe(507)
+  expect(await response.text()).toBe('all 10 backup places are taken')
+  expect(logged.join(' ')).toContain('all 10 backup places are taken')
+  expect(logged.join(' ')).not.toMatch(/aaaa|bbbb|[0-9a-f]{64}|localhost/)
+})
+
+it('still writes when another set cannot be read, and counts it', async () => {
+  await create(other(0))
+  chmodSync(setDir(other(0)), 0o000)
+  try {
+    const id = await idOf(create())
+    expect((await replace(id)).status).toBe(201)
+    for (let i = 1; i < 9; i++) expect((await create(other(i))).status).toBe(201)
+    expect((await create(other(9))).status).toBe(507)
+  } finally {
+    chmodSync(setDir(other(0)), 0o700)
+  }
+})
+
+it('syncs the folder after a delete, so a power cut cannot bring the set back', async () => {
+  await create()
+  disk.synced = []
+  await call('DELETE')
+  expect(disk.synced).toEqual([join(dir, 'vaults')])
+  // Nothing to sync before anything was ever stored.
+  rmSync(join(dir, 'vaults'), { recursive: true })
+  expect((await call('DELETE')).status).toBe(204)
 })
 
 it('never prunes the last one, however old', async () => {

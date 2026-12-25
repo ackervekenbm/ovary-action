@@ -76,18 +76,24 @@ async function sweep(): Promise<number> {
   for (const entry of await entries(root())) {
     if (!entry.isDirectory() || !/^[0-9a-f]{64}$/.test(entry.name)) continue
     const dir = join(root(), entry.name)
-    for (const file of await entries(dir)) if (file.name.endsWith('.tmp')) await rm(join(dir, file.name))
-    if ((await ids(dir)).length) sets++
-    else await rmdir(dir).catch(() => {})
+    try {
+      for (const file of await entries(dir)) if (file.name.endsWith('.tmp')) await rm(join(dir, file.name))
+      if ((await ids(dir)).length) sets++
+      else await rmdir(dir).catch(() => {})
+    } catch (e) {
+      // One bad folder must not stop the others. It keeps its place.
+      sets++
+      console.warn('backup: a set folder cannot be read', (e as NodeJS.ErrnoException).code)
+    }
   }
   return sets
 }
 
-// The newest of each of the last 30 days and 24 months that have one. Counted in versions, not from today,
+// The newest 10, and the newest of each of the last 30 days and 24 months that have one. Counted in versions, not from today,
 // so a long pause or a wrong clock never empties a set.
 async function prune(dir: string) {
   const all = await ids(dir)
-  const keep = new Set(all.slice(0, 1))
+  const keep = new Set(all.slice(0, 10))
   for (const [length, count] of [
     [10, 30],
     [7, 24],
@@ -136,4 +142,11 @@ export const write = (token: string, body: string, expected: string | null): Pro
     return id
   })
 
-export const remove = (token: string) => queue(() => rm(folder(token), { recursive: true, force: true }))
+export const remove = (token: string) =>
+  queue(async () => {
+    await rm(folder(token), { recursive: true, force: true })
+    // Before the phone forgets the token: a power cut must not bring the set back.
+    await sync(root()).catch((e: NodeJS.ErrnoException) => {
+      if (e.code !== 'ENOENT') throw e
+    })
+  })

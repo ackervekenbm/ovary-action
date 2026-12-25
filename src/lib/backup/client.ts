@@ -3,8 +3,8 @@
 
 // Backup, restore and the code, for the screens. The code stays on the phone; requests carry only the token.
 //
-// In `meta`: backupCode, nextBackupCode (a code change not finished yet), backupState (State below) and
-// deleteTokens (sets still to remove from the server).
+// In `meta`: backupCode, nextBackupCode (a code change not finished yet), backupState (State below),
+// oldTokens (sets of earlier codes, still kept) and deleteTokens (sets to remove from the server).
 import { daysBetween, today } from '../cycle/dates.ts'
 import type { Doc } from '../cycle/types.ts'
 import { datesAfter, load, meta, replaceDoc, wipe } from '../data/db.ts'
@@ -21,7 +21,11 @@ interface State {
   etag?: string // the newest version this phone knows
   sent?: string // hash of the last upload, to know it again if the answer was lost
   conflict?: boolean
+  confirmed?: boolean // she has typed this code
 }
+
+// `replaced`: by a new code, so it goes once she has typed that one back. Others stay until she deletes everything.
+type OldSet = { token: string; replaced?: true }
 
 export class UnreachableError extends Error {
   override name = 'UnreachableError'
@@ -104,6 +108,9 @@ const getCode = () => meta.get<string>('backupCode')
 const getState = async () => (await meta.get<State>('backupState')) ?? { since: today() }
 const patch = async (change: Partial<State>) => meta.setAll({ backupState: { ...(await getState()), ...change } })
 const pending = async () => (await meta.get<string[]>('deleteTokens')) ?? []
+const oldSets = async () => (await meta.get<OldSet[]>('oldTokens')) ?? []
+const orNone = <T>(list: T[]) => (list.length ? list : undefined)
+const tokenOf = async (code: string) => (await keysFrom(code)).token
 const checked = (etag: string) => patch({ etag, checked: today(), conflict: false })
 
 // Uploads over the version `over`, or as the first one, and reads it back.
@@ -112,7 +119,10 @@ async function upload(base: CryptoKey, token: string, doc: Doc, over?: string) {
   await patch({ sent: await sha(text) })
   const condition: Record<string, string> = over ? { 'if-match': `"${over}"` } : { 'if-none-match': '*' }
   const put = await api(token, '', { method: 'PUT', headers: condition, body: text })
-  if (put.status === 412) return 'conflict'
+  if (put.status === 412) {
+    await patch({ conflict: true })
+    return 'conflict'
+  }
   if (put.status !== 201) return 'failed'
   const { id } = JSON.parse(put.text) as { id: string }
   const back = await api(token, `?version=${id}`)
@@ -131,14 +141,14 @@ async function save(code: string, { now = false, overwrite = false } = {}): Prom
   const newest = await api(token)
   if (newest.status === 404) return upload(base, token, doc)
   if (newest.status !== 200 || !newest.id) throw new ServerError(newest.status)
-  if (await holds(base, newest.text, doc)) {
-    await checked(newest.id)
-    return 'notNeeded'
-  }
-  if (!overwrite && newest.id !== state.etag && (await sha(newest.text)) !== state.sent) {
+  const ours = newest.id === state.etag || (await sha(newest.text)) === state.sent
+  if (!overwrite && !ours && !(await holds(base, newest.text, doc))) {
     await patch({ conflict: true })
     return 'conflict'
   }
+  // Known from now on, whatever happens to the upload, which replaces `sent`.
+  await patch({ etag: newest.id })
+  // Also when nothing changed: the dates of the versions must not show which days she logged something.
   return upload(base, token, doc, newest.id)
 }
 
@@ -147,7 +157,7 @@ const withCode = async (job: (code: string) => Promise<BackupResult>) => {
   return code ? job(code) : 'notNeeded'
 }
 
-// On opening and after a change; `now` for the button.
+// On opening, never from a save; `now` for the button.
 export const backupNow = (now = false): Promise<BackupResult> => quietly(() => withCode((c) => save(c, { now })))
 
 export const keepPhone = (): Promise<BackupResult> =>
@@ -167,7 +177,16 @@ export async function backupStatus() {
   const code = await getCode()
   const state = code ? await getState() : undefined
   const age = state ? daysBetween(state.checked ?? state.since, today()) : 0
-  return { code, checked: state?.checked, conflict: !!state?.conflict, overdue: age >= 14 ? age : null }
+  const doc = await load().catch(() => null) // the app reports that itself
+  return {
+    code,
+    confirmed: !!state?.confirmed,
+    checked: state?.checked,
+    conflict: !!state?.conflict,
+    overdue: age >= 14 ? age : null,
+    // A restore would refuse these, so she should correct them.
+    futureDates: !!doc && datesAfter(doc, today()).length > 0,
+  }
 }
 
 // The same sealed file, to keep somewhere else.
@@ -198,12 +217,25 @@ function found(doc: Doc, adopt: () => Promise<void>): Found {
 }
 
 async function adoptCode(code: string, etag?: string) {
-  const { token } = await keysFrom(code)
-  const keep = (await pending()).filter((t) => t !== token)
+  const token = await tokenOf(code)
+  const before = await getCode()
+  const previous = before && (await tokenOf(before))
+  const same = previous === token
+  let old = (await oldSets()).filter((o) => o.token !== token)
+  // Another code than before: its set may hold the only copy of something, so no confirmation removes it.
+  if (!same)
+    old = [
+      ...old.filter((o) => o.token !== previous).map((o) => ({ token: o.token })),
+      ...(previous ? [{ token: previous }] : []),
+    ]
+  const next = await meta.get<string>('nextBackupCode')
   await meta.setAll({
     backupCode: formatCode(parseCode(code)!),
-    backupState: { since: today(), etag },
-    deleteTokens: keep.length ? keep : undefined,
+    nextBackupCode: next && (await tokenOf(next)) !== token ? next : undefined,
+    // A new code here was typed by her. The one already in use may never have been.
+    backupState: { since: today(), etag, confirmed: same ? (await getState()).confirmed : true },
+    oldTokens: orNone(old),
+    deleteTokens: orNone((await pending()).filter((t) => t !== token)),
   })
 }
 
@@ -243,11 +275,11 @@ async function removeSet(token: string): Promise<BackupResult> {
 // Removes the sets waiting for it, never the one in use.
 async function flush(): Promise<BackupResult> {
   const code = await getCode()
-  const current = code && (await keysFrom(code)).token
+  const current = code && (await tokenOf(code))
   for (const token of await pending()) {
     if (token !== current && (await removeSet(token)) !== 'done') return 'failed'
     const left = (await pending()).filter((t) => t !== token)
-    await meta.setAll({ deleteTokens: left.length ? left : undefined })
+    await meta.setAll({ deleteTokens: orNone(left) })
   }
   return 'done'
 }
@@ -264,8 +296,8 @@ export const finishDelete = async (): Promise<boolean> => {
   return removed
 }
 
-// A new code: first the new set, checked, then the old one goes. Until the switch the old code is the code,
-// and a second try reuses the same new one.
+// A new code: first the new set, checked, then the switch. Until then the old code is the code, and a second
+// try reuses the same new one. The old set stays until `confirmCode`.
 export const changeCode = (): Promise<BackupResult> =>
   quietly(async () => {
     const old = await getCode()
@@ -293,23 +325,38 @@ export const changeCode = (): Promise<BackupResult> =>
       backupCode: code,
       nextBackupCode: undefined,
       backupState: { since: today(), etag, checked: etag && today() },
-      deleteTokens: [...(await pending()), (await keysFrom(old)).token],
+      oldTokens: [...(await oldSets()), { token: await tokenOf(old), replaced: true }],
     })
-    // The new code is in force whatever happens here; finishDelete tries again.
-    await flush().catch(() => {})
     return 'done'
+  })
+
+// She typed the code back, so she has it: what it replaced can go. False if that is not the code.
+export const confirmCode = (typed: string): Promise<boolean> =>
+  locked(async () => {
+    const code = await getCode()
+    if (!code || String(parseCode(typed)) !== String(parseCode(code))) return false
+    const old = await oldSets()
+    await meta.setAll({
+      backupState: { ...(await getState()), confirmed: true },
+      oldTokens: orNone(old.filter((o) => !o.replaced)),
+      deleteTokens: orNone([...(await pending()), ...old.filter((o) => o.replaced).map((o) => o.token)]),
+    })
+    // The code is confirmed whatever happens here; finishDelete tries again.
+    await flush().catch(() => {})
+    return true
   })
 
 // Forgets the code and keeps only the tokens needed to remove its backups.
 async function forgetCode() {
   const codes = [await getCode(), await meta.get<string>('nextBackupCode')].filter((c) => c !== undefined)
-  const tokens = await Promise.all(codes.map(async (c) => (await keysFrom(c)).token))
-  const all = [...new Set([...(await pending()), ...tokens])]
+  const tokens = await Promise.all(codes.map(tokenOf))
+  const all = [...new Set([...(await pending()), ...(await oldSets()).map((o) => o.token), ...tokens])]
   await meta.setAll({
     backupCode: undefined,
     nextBackupCode: undefined,
     backupState: undefined,
-    deleteTokens: all.length ? all : undefined,
+    oldTokens: undefined,
+    deleteTokens: orNone(all),
   })
 }
 
