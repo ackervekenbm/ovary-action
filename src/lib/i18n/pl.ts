@@ -23,7 +23,7 @@ const span = (min: number, max: number) => (min === max ? days(min) : `od ${min}
 const flow = {
   none: 'Brak',
   spotting: 'Plamienie',
-  light: 'Lekkie',
+  light: 'Skąpe',
   medium: 'Średnie',
   heavy: 'Obfite',
 } satisfies Record<Flow, string>
@@ -35,7 +35,7 @@ const moods = {
   irritable: 'Rozdrażnienie',
   low: 'Obniżony nastrój',
   anxious: 'Niepokój',
-  upAndDown: 'Huśtawka nastrojów',
+  upAndDown: 'Wahania nastroju',
 } satisfies Record<Mood, string>
 
 const symptoms = {
@@ -43,22 +43,31 @@ const symptoms = {
   bloating: 'Wzdęcia',
   cramps: 'Skurcze',
   headache: 'Ból głowy',
-  soreBreasts: 'Tkliwe piersi',
+  soreBreasts: 'Obolałe piersi',
   backPain: 'Ból pleców',
-  spots: 'Wypryski',
-  poorSleep: 'Słaby sen',
+  spots: 'Pryszcze',
+  poorSleep: 'Problemy ze snem',
   bleedingAfterSex: 'Krwawienie po seksie',
 } satisfies Record<Symptom, string>
 
 const patternNames: Record<Pattern['what'], string> = { ...moods, ...symptoms, lowEnergy: 'Mało energii' }
 
+const patternSeen = ({ what, when, seen, of }: Pattern) => {
+  const where = {
+    before: `przed ${seen} z ${of} okresów z wpisami`,
+    period: `w czasie ${seen} z ${of} okresów z wpisami`,
+    fertile: `w najbardziej płodne dni w ${seen} z ${of} cykli z wpisami`,
+  }[when]
+  return `${patternNames[what]}: ${where}.`
+}
+
 type Phase = NonNullable<DayInfo['phase']>
 
-const libido = 'Niektóre osoby czują większą ochotę na seks w okolicy owulacji; wiele nie widzi żadnej prawidłowości.'
-const exercise = 'Badania nie wykazały istotnego, przewidywalnego wpływu. Kieruj się tym, jak się czujesz.'
-const lowEnergy = 'Niektóre osoby mają mniej energii tuż przed okresem lub w jego trakcie.'
-const moodBefore = 'Niektóre osoby zauważają zmiany nastroju w dniach przed okresem; wiele ich nie ma.'
-const noTypical = 'Brak typowej zmiany. Więcej powiedzą Twoje wpisy.'
+const libido = 'Niektóre osoby zauważają większą ochotę na seks w okolicach owulacji; wiele osób nie zauważa żadnego wzorca.'
+const exercise = 'Badania nie wykazały istotnego, przewidywalnego wpływu cyklu na wyniki ćwiczeń. Kieruj się tym, jak się czujesz.'
+const lowEnergy = 'Niektóre osoby czują, że mają mniej energii tuż przed okresem lub w jego trakcie.'
+const moodBefore = 'Niektóre osoby zauważają zmiany nastroju w dniach przed okresem; wiele osób ich nie zauważa.'
+const noTypical = 'Nie ma tu typowego wzorca. Więcej powiedzą Twoje wpisy.'
 
 export const pl = {
   common: {
@@ -79,7 +88,7 @@ export const pl = {
     on: 'Wł.',
     off: 'Wył.',
     today: 'Dzisiaj',
-    notContraception: 'To szacunek, nie antykoncepcja.',
+    notContraception: 'To szacunek, a nie metoda antykoncepcji.',
   },
 
   nav: {
@@ -107,24 +116,24 @@ export const pl = {
     showFertile: 'Pokaż dni płodne',
     showPeriod: 'Pokaż dni do okresu',
     logStart: 'Zapisz okres',
-    logEnd: 'Koniec okresu',
-    emptyTitle: 'Nie ma jeszcze okresów',
+    logEnd: 'Okres się skończył',
+    emptyTitle: 'Nie ma jeszcze zapisanych okresów',
     emptyHint: 'Dodaj wcześniejszy okres albo zapisz go, gdy się zacznie.',
     noPredictionTitle: 'Nie ma jeszcze prognozy',
-    noPredictionHint: 'Pojawi się po jednym pełnym cyklu. Możesz też podać zwykłą długość cyklu w ustawieniach.',
-    afterPauseHint: 'Prognozy wrócą po zapisaniu następnego okresu.',
+    noPredictionHint: 'Potrzebny jest co najmniej jeden pełny cykl, który można uwzględnić. Możesz też podać typową długość cyklu w ustawieniach.',
+    afterPauseHint: 'Prognozy wrócą, gdy zapiszesz następny okres.',
     pausedTitle: 'Prognozy wstrzymane',
-    lateUnknown: 'Aplikacja nie wie, z jakiego powodu.',
-    lateTest: 'Test ciążowy jest już wiarygodny.',
+    lateUnknown: 'Aplikacja nie potrafi określić przyczyny.',
+    lateTest: 'Większość testów ciążowych działa od pierwszego dnia spóźnienia albo 21 dni po ostatnim seksie bez zabezpieczenia.',
     previousMonth: 'Poprzedni miesiąc',
     nextMonth: 'Następny miesiąc',
-    legendButton: 'Co oznaczają znaki',
+    legendButton: 'Co oznaczają symbole',
     legend: {
-      logged: 'Okres, zapisany',
-      expected: 'Okres, spodziewany',
-      possible: 'Może zacząć się wcześniej lub trwać dłużej',
-      fertilePast: 'Dni płodne, szacunek',
-      fertileAhead: 'Dni płodne, przed Tobą',
+      logged: 'Zapisany okres',
+      expected: 'Spodziewany okres',
+      possible: 'Okres może wypaść też w te dni',
+      fertilePast: 'Szacowane dni płodne',
+      fertileAhead: 'Nadchodzące dni płodne',
       likeliest: 'Najbardziej prawdopodobne dni',
       today: 'Dzisiaj',
       entry: 'Masz tu wpis',
@@ -133,10 +142,10 @@ export const pl = {
     cards: {
       cycleDay: 'Dzień cyklu',
       chance: 'Szansa na ciążę',
-      hormones: 'Hormony',
+      hormones: 'Hormony, typowo',
       libido: 'Libido',
       mood: 'Nastrój, energia',
-      late: 'Spóźnia się',
+      late: 'Spóźnienie',
       editDay: 'Edytuj dzień',
       details: 'Szczegóły',
       hormonesShort: {
@@ -147,9 +156,9 @@ export const pl = {
         late: 'Oba spadają',
         overdue: 'Nie wiadomo',
       } satisfies Record<Phase, string>,
-      libidoFertile: 'U części wyższe',
+      libidoFertile: 'U niektórych wyższe',
       libidoOther: 'Bywa różnie',
-      moodDip: 'U części spadek',
+      moodDip: 'U niektórych spadek',
       moodOther: 'Zobacz swoje wpisy',
     },
   },
@@ -159,7 +168,7 @@ export const pl = {
     pickEnd: 'Wybierz ostatni dzień',
     stillGoing: 'Jeszcze trwa',
     overlap: (start: string) => `Okres od ${start} nakłada się na poprzedni. Sprawdź daty.`,
-    tooClose: (start: string) => `Okres od ${start} zaczął się mniej niż 15 dni po poprzednim. Czy oba są poprawne?`,
+    tooClose: (start: string) => `Okres od ${start} zaczął się mniej niż 15 dni po początku poprzedniego. Czy oba są poprawne?`,
     bothRight: 'Oba są poprawne',
     fix: 'Zmień daty',
     missedEntry: (start: string) => `Przed okresem od ${start} jest długa przerwa. Czy brakuje jakiegoś okresu?`,
@@ -180,7 +189,6 @@ export const pl = {
   },
 
   chance: {
-    title: 'Szansa na ciążę',
     level: {
       higher: 'Wyższa',
       possible: 'Możliwa',
@@ -188,19 +196,19 @@ export const pl = {
       unknown: 'Nie da się ocenić',
     } satisfies Record<DayInfo['chance'], string>,
     explain: {
-      higher: 'W okolicy szacowanego dnia owulacji.',
-      possible: 'W szerzej liczonych dniach płodnych.',
-      lower: 'Poza szacowanymi dniami płodnymi, ale nie zerowa.',
+      higher: 'W okolicach szacowanego dnia owulacji.',
+      possible: 'W szerszym przedziale szacowanych dni płodnych.',
+      lower: 'Poza szacowanymi dniami płodnymi, ale szansa nie jest zerowa.',
     },
     why: {
       fewCycles: 'Potrzebne są co najmniej 3 pełne cykle.',
       late: 'Okres się spóźnia.',
       irregular: 'Długość Twoich cykli za bardzo się waha, żeby powiedzieć więcej o tym dniu.',
-      emergencyPill: 'Tabletka „dzień po” może przesunąć ten cykl.',
+      emergencyPill: 'Tabletka „dzień po” może przesunąć termin następnego okresu.',
       paused: 'Prognozy są wstrzymane.',
-      other: 'O tym dniu wiadomo za mało.',
+      other: 'Za mało danych, żeby ocenić ten dzień.',
     },
-    fromDates: 'Szacunek tylko na podstawie dat. To nie antykoncepcja.',
+    fromDates: 'Szacunek tylko na podstawie dat. To nie jest metoda antykoncepcji.',
   },
 
   day: {
@@ -212,22 +220,22 @@ export const pl = {
     phase: {
       period: 'Okres',
       after: 'Między okresem a dniami płodnymi',
-      fertile: 'Dni płodne, szacunek',
+      fertile: 'Szacowane dni płodne',
       luteal: 'Po dniach płodnych',
       late: 'Dni przed okresem',
-      overdue: 'Później niż zwykle',
+      overdue: 'Po spodziewanym terminie okresu',
     } satisfies Record<Phase, string>,
-    hormonesTitle: 'Hormony, typowo w te dni',
+    hormonesTitle: 'Hormony: co jest typowe w te dni',
     hormones: {
       period: 'Estrogeny i progesteron są zwykle na niskim poziomie.',
       after: 'Poziom estrogenów zwykle rośnie. Progesteron pozostaje niski.',
       fertile: 'Estrogeny zwykle osiągają szczyt, potem następuje wyrzut LH i uwalnia się komórka jajowa.',
-      luteal: 'Progesteron jest zwykle wysoki, a estrogeny rosną po raz drugi, choć słabiej.',
+      luteal: 'Progesteron jest zwykle wysoki, a poziom estrogenów znów jest podwyższony.',
       late: 'Jeśli nie ma ciąży, poziom estrogenów i progesteronu zwykle spada.',
       overdue: 'Okres się spóźnia, więc tego dnia nie da się dopasować do typowego wzorca.',
     } satisfies Record<Phase, string>,
-    notMeasured: 'Tak bywa typowo; to nie pomiar u Ciebie.',
-    noPhase: 'Tego dnia nie da się na tyle dobrze umieścić w cyklu, żeby pokazać typowy wzorzec.',
+    notMeasured: 'To typowy przebieg, a nie wynik Twoich badań.',
+    noPhase: 'Nie wiadomo dokładnie, na który etap cyklu przypada ten dzień, więc nie widać tu typowego wzorca.',
     noPhasePaused: 'Gdy prognozy są wstrzymane, typowe wzorce nie są pokazywane.',
     chart: {
       label: 'Typowy poziom estrogenów i progesteronu w cyklu, z zaznaczonym tym dniem',
@@ -249,14 +257,14 @@ export const pl = {
       after: noTypical,
       fertile: noTypical,
       luteal: noTypical,
-      late: moodBefore,
+      late: `${moodBefore} ${lowEnergy}`,
       overdue: 'Tu Twoje wpisy powiedzą więcej niż typowy wzorzec.',
     } satisfies Record<Phase, string>,
     ownTitle: 'Z Twoich wpisów',
     noPattern: 'Na razie nic się w te dni nie powtarza.',
     entriesTitle: 'Zapisane tego dnia',
     nothingLogged: 'Brak wpisów.',
-    sexNotOnCalendar: 'Widać to tutaj, nie w kalendarzu.',
+    sexNotOnCalendar: 'Widoczne tutaj, ale nie w kalendarzu.',
   },
 
   log: {
@@ -265,7 +273,7 @@ export const pl = {
     cycleDay: (day: number) => `${day}. dzień cyklu`,
     startedToday: 'Zaczął się dzisiaj',
     startOffer: 'Czy tego dnia zaczął się okres?',
-    periodStarted: 'Tak, zaczął się okres',
+    periodStarted: 'Okres się zaczął',
     notPeriod: 'Nie, to nie okres',
     flowTitle: 'Krwawienie',
     flow,
@@ -275,12 +283,12 @@ export const pl = {
     energy: { 1: 'Brak sił', 2: 'Niska', 3: 'Średnia', 4: 'Dobra', 5: 'Wysoka' },
     symptomsTitle: 'Ból i objawy',
     symptoms,
-    painStoppedMe: 'Ból przeszkodził mi w codziennych zajęciach',
+    painStoppedMe: 'Ból uniemożliwił mi codzienne zajęcia',
     sex: 'Seks bez zabezpieczenia',
-    emergencyInfo: 'Antykoncepcję awaryjną trzeba zastosować w ciągu 3–5 dni. Im szybciej, tym lepiej.',
+    emergencyInfo: 'Antykoncepcję awaryjną trzeba zastosować w ciągu 3–5 dni po seksie. Im szybciej, tym lepiej.',
     emergencyPill: 'Tabletka „dzień po”',
     emergencyAfter:
-      'Następny okres może przyjść wcześniej lub później. Zrób test ciążowy, jeśli spóźnia się około tygodnia. Idź do lekarza, jeśli spóźnia się ponad 7 dni, jest wyjątkowo skąpy lub krótki albo gdy pojawi się nagły ból w podbrzuszu.',
+      'Następny okres może przyjść wcześniej lub później. Zrób test ciążowy, jeśli spóźnia się o około tydzień. Zgłoś się do lekarza, jeśli spóźnia się o ponad 7 dni, jest wyjątkowo skąpy lub krótki albo gdy pojawi się nagły ból w podbrzuszu.',
     notes: 'Notatki',
     saved: 'Zapisano',
     savedHint: 'Wpisy zapisują się w telefonie na bieżąco. Działa bez internetu.',
@@ -294,18 +302,18 @@ export const pl = {
       regularSoFar: 'Na razie Twój cykl jest regularny',
       irregular: 'Twój cykl jest nieregularny',
       irregularSoFar: 'Na razie Twój cykl jest nieregularny',
-      longer: 'Regularny, ale dłuższy niż zwykle',
-      shorter: 'Regularny, ale krótszy niż zwykle',
+      longer: 'Regularny, ale dłuższy niż typowy',
+      shorter: 'Regularny, ale krótszy niż typowy',
       unlabelled: 'Twoje cykle',
     },
     needThree: (have: number) => `Do oceny potrzeba 3 pełnych cykli. Na razie: ${have}.`,
-    lengths: (n: number, min: number, max: number) => `Liczone cykle: ${n}. Długość: ${span(min, max)}.`,
+    lengths: (n: number, min: number, max: number) => `Uwzględnione cykle: ${n}. Długość: ${span(min, max)}.`,
     spread: (diff: number, limit: number) =>
-      `Różnica między najkrótszym a najdłuższym: ${days(diff)}. Za regularny uznaje się cykl z różnicą do ${limit} dni.`,
+      `Różnica między najkrótszym a najdłuższym: ${days(diff)}. Cykle uznaje się za regularne, gdy różnica nie przekracza ${limit} dni.`,
     atYourAge: 'To granica dla Twojego wieku.',
     noAgreedLimit: 'Poniżej 18 i powyżej 45 lat nie ma uzgodnionej granicy, więc widzisz liczby bez oceny.',
     causedBy: (shortStart: string, short: number, longStart: string, long: number) =>
-      `Różnica bierze się z cyklu od ${shortStart} (${days(short)}) i cyklu od ${longStart} (${days(long)}).`,
+      `Różnica wynika z długości cykli, które zaczęły się ${shortStart} (${days(short)}) i ${longStart} (${days(long)}).`,
     unusual: 'O cyklach krótszych niż 21 lub dłuższych niż 35 dni warto powiedzieć lekarzowi.',
     provisional: (n: number) =>
       `Na podstawie ${n} ${word(n, 'cyklu', 'cykli', 'cykli')}. To krótka historia, więc wynik może się jeszcze zmienić.`,
@@ -313,7 +321,7 @@ export const pl = {
     chartLabel: 'Twoje cykle, każdy w osobnym wierszu',
     chartHint: 'Jedna kropka to jeden dzień; duże kropki to okres. Po prawej: długość cyklu w dniach.',
     running: 'trwa',
-    notCounted: 'nieliczony',
+    notCounted: 'nieuwzględniony',
     typicalValue: days,
     typicalCycle: 'typowy cykl (mediana)',
     periodLength: 'długość okresu',
@@ -322,26 +330,19 @@ export const pl = {
     prolonged: 'Zdarzały się okresy dłuższe niż 7 dni. Powiedz o tym lekarzowi.',
     patternsTitle: 'Z Twoich wpisów',
     noPatterns: 'Na razie nic się nie powtarza. Potrzebne są wpisy z co najmniej 3 cykli.',
-    pattern: ({ what, when, seen, of }: Pattern) => {
-      const where = {
-        before: `przed okresem – ${seen} z ${of}`,
-        period: `w czasie okresu – ${seen} z ${of}`,
-        fertile: `w najbardziej płodne dni – ${seen} z ${of}`,
-      }[when]
-      const noun = when === 'fertile' ? 'cykli' : 'okresów'
-      return `${patternNames[what]} ${where} ${noun} z wpisami.`
-    },
+    pattern: patternSeen,
     causesTitle: 'Skąd się biorą nieregularne cykle?',
     causes:
-      'Częste powody to dojrzewanie, lata przed menopauzą, ciąża, karmienie piersią, antykoncepcja hormonalna, duża zmiana wagi, stres, intensywne ćwiczenia, choroby tarczycy, zespół policystycznych jajników (PCOS, dziś nazywany też PMOS), cukrzyca, choroby serca, niektóre leki i naturalna zmienność. Aplikacja nie wie, który z nich dotyczy Ciebie.',
+      'Częste powody to dojrzewanie, zbliżająca się menopauza, ciąża, karmienie piersią, antykoncepcja hormonalna, duża zmiana wagi, stres, zbyt duża ilość ćwiczeń, choroby tarczycy, zespół policystycznych jajników (PCOS, dziś nazywany też PMOS) i naturalna zmienność. Aplikacja nie wie, który z nich dotyczy Ciebie.',
     doctorTitle: 'Kiedy iść do lekarza',
     doctor: [
-      'Idź do lekarza, jeśli cykle często są krótsze niż 21 lub dłuższe niż 35 dni, okres trwa ponad 7 dni albo nie pojawia się trzy razy z rzędu.',
+      'Zgłoś się do lekarza, jeśli okresy są nieregularne albo pojawiają się częściej niż co 21 lub rzadziej niż co 35 dni, okres trwa ponad 7 dni albo nie pojawia się trzy razy z rzędu.',
       'Także gdy krwawienie jest bardzo obfite (nowa podpaska lub tampon co 1–2 godziny albo skrzepy większe niż około 2,5 cm) lub krwawisz między okresami albo po seksie.',
-      'Także gdy ból lub zmiany nastroju utrudniają codzienne życie, okresy stają się bardziej bolesne, obfitsze lub nieregularne albo przy nieregularnych cyklach starasz się o ciążę.',
+      'Podobnie gdy ból lub zmiany nastroju utrudniają codzienne życie albo okresy stają się bardziej bolesne, obfitsze lub nieregularne.',
+      'Również gdy nieregularnym lub brakującym okresom towarzyszy przybieranie na wadze, zmęczenie, owłosienie na twarzy, przetłuszczająca się lub sucha skóra albo trudności z zajściem w ciążę.',
     ].join(' '),
     urgent:
-      'Jeszcze tego samego dnia skontaktuj się z lekarzem, jeśli ból jest silny lub dużo gorszy niż zwykle i leki przeciwbólowe nie pomagają albo gdy okres nie przyszedł, a pojawiło się nietypowe krwawienie i ból brzucha. Zadzwoń pod 112, jeśli krwawisz bardzo obficie i robi Ci się słabo, kręci Ci się w głowie lub źle się czujesz.',
+      'Jeszcze tego samego dnia skontaktuj się z lekarzem, jeśli ból jest silny lub gorszy niż zwykle i leki przeciwbólowe nie pomagają albo jeśli okres nie przyszedł, a pojawiły się nietypowe krwawienie i ból brzucha. Zadzwoń pod 112, jeśli krwawisz bardzo obficie i robi Ci się słabo, kręci Ci się w głowie lub źle się czujesz, a także jeśli jesteś w ciąży i krwawisz, a do tego masz silny ból, ból barku, zawroty głowy lub obfite krwawienie.',
     toDoctor: 'Podsumowanie dla lekarza',
   },
 
@@ -359,10 +360,10 @@ export const pl = {
     paperTitle: 'Podsumowanie cyklu miesiączkowego',
     age: 'Wiek',
     lastPeriod: 'Pierwszy dzień ostatniej miesiączki',
-    colStart: 'Początek okresu',
+    colStart: 'Początek miesiączki',
     colBleeding: 'Krwawienie',
     colCycle: 'Długość cyklu',
-    colFlow: 'Największe nasilenie',
+    colFlow: 'Najsilniejsze krwawienie',
     ongoing: 'trwa',
     dayRunning: (day: number) => `${day}. dzień`,
     cycleLength: 'Długość cyklu',
@@ -372,11 +373,17 @@ export const pl = {
     regularity: 'Regularność',
     regular: 'regularne',
     irregular: 'nieregularne',
-    between: 'Krwawienia między okresami',
+    regularSoFar: 'na razie regularne',
+    irregularSoFar: 'na razie nieregularne',
+    regularityTooFew: 'za mało cykli do oceny',
+    regularityUnlabelled: 'w tym wieku bez oceny',
+    patternsTitle: 'Powtarzające się wpisy',
+    pattern: patternSeen,
+    between: 'Krwawienia między miesiączkami',
     afterSex: 'Krwawienie po seksie',
     symptoms: 'Ból i objawy',
     symptomCount: (name: string, n: number) => `${name}: ${days(n)}`,
-    painStopped: 'Ból przeszkodził w codziennych zajęciach',
+    painStopped: 'Ból uniemożliwił codzienne zajęcia',
     birthControl: 'Antykoncepcja',
     pauses: 'Przerwy w prognozach',
     pauseSpan: (reason: string, from: string, to: string) => `${reason}: od ${from} do ${to}`,
@@ -396,14 +403,14 @@ export const pl = {
     birthYear: 'Rok urodzenia',
     birthYearHint: 'Tylko do oceny regularności',
     birthYearBad: 'Wpisz rok, na przykład 1996.',
-    typicalCycle: 'Zwykła długość cyklu',
+    typicalCycle: 'Typowa długość cyklu',
     typicalCycleHint: 'W dniach. Używana tylko do pierwszego pełnego cyklu.',
     typicalCycleBad: 'Wpisz liczbę od 15 do 90.',
     notSet: 'Nie podano',
     showFertile: 'Pokazuj dni płodne',
     calendar: 'Kalendarz',
-    weekStart: 'Tydzień zaczyna się w',
-    sunday: 'niedzielę',
+    weekStart: 'Pierwszy dzień tygodnia',
+    sunday: 'niedziela',
     monday: 'poniedziałek',
     showSex: 'Pokazuj seks bez zabezpieczenia',
     appearance: 'Wygląd',
@@ -418,7 +425,7 @@ export const pl = {
     import: 'Importuj wcześniejsze daty',
     importHint: 'Z pliku',
     export: 'Eksportuj wszystko',
-    exportHint: 'Czytelny plik',
+    exportHint: 'Niezaszyfrowany plik',
     delete: 'Usuń wszystko',
     deleteHint: 'Z telefonu i z kopii',
     about: 'O aplikacji',
@@ -449,7 +456,7 @@ export const pl = {
     restarts: 'Cykle sprzed przerwy nadal widać, ale już się nie liczą. Dni płodne wrócą po 3 nowych cyklach.',
     start: 'Wstrzymaj',
     end: 'Zakończ przerwę',
-    offer: 'Antykoncepcja hormonalna zmienia krwawienia i owulację. Wstrzymać prognozy?',
+    offer: 'Antykoncepcja hormonalna może zmieniać krwawienia i owulację. Wstrzymać prognozy?',
     notNow: 'Nie teraz',
   },
 
@@ -463,10 +470,10 @@ export const pl = {
     homeOpen: 'Otwórz Ovary Action z nowej ikony.',
     continueHere: 'Kontynuuj w tej przeglądarce',
     howTitle: 'Jak chcesz zacząć?',
-    fresh: 'Zacznij od nowa',
+    fresh: 'Zacznij z pustym kalendarzem',
     restore: 'Przywróć dane kodem odzyskiwania',
     pastTitle: 'Wcześniejsze okresy',
-    pastHint: 'Im więcej aplikacja wie, tym lepiej szacuje.',
+    pastHint: 'Wystarczy ostatnie pół roku. Do dni płodnych potrzeba 3 pełnych cykli.',
     importFile: 'Importuj z pliku',
     tapIn: 'Dodaj ręcznie',
     finish: 'Otwórz kalendarz',
@@ -500,7 +507,7 @@ export const pl = {
     show: 'Pokaż kod',
     copy: 'Kopiuj',
     copied: 'Skopiowano',
-    typeBack: 'Przepisz kod, żeby sprawdzić, czy go masz',
+    typeBack: 'Wpisz zapisany kod, żeby go sprawdzić',
     mismatch: 'Kod się nie zgadza. Sprawdź i spróbuj ponownie.',
     confirmed: 'Zapisany',
     notConfirmed: 'Jeszcze niezapisany',
@@ -526,7 +533,6 @@ export const pl = {
     wrongCode: 'Ten kod nie otwiera tej kopii.',
     damaged: 'Ta kopia jest uszkodzona i nie da się jej odczytać.',
     notFound: 'Nie ma kopii dla tego kodu.',
-    unreachable: 'Brak połączenia z domowym serwerem. Spróbuj ponownie w domu.',
     newer: 'Ta kopia pochodzi z nowszej wersji aplikacji. Najpierw zaktualizuj aplikację.',
   },
 
@@ -581,9 +587,9 @@ export const pl = {
     built: (when: string) => `Zbudowano: ${when}`,
     licence: 'Wolne oprogramowanie na licencji AGPL-3.0-or-later.',
     source: 'Kod źródłowy',
-    notMedical: 'To nie jest wyrób medyczny ani antykoncepcja. Prognozy to szacunki na podstawie dat.',
+    notMedical: 'To nie jest wyrób medyczny ani metoda antykoncepcji. Prognozy to szacunki na podstawie dat.',
     limit:
-      'Aplikację dostarcza Twój domowy serwer. Kto nim zarządza, mógłby podesłać wersję, która odczyta Twoje dane.',
+      'Aplikację dostarcza Twój domowy serwer. Osoba, która nim zarządza, mogłaby podesłać wersję, która odczyta Twoje dane.',
     healthSources: 'Teksty o zdrowiu opierają się na materiałach NHS i FIGO oraz opublikowanych badaniach.',
   },
 

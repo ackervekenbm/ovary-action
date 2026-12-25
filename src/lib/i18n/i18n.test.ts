@@ -14,7 +14,7 @@ function texts(node: object, path = ''): [string, string][] {
     if (typeof value === 'object') return texts(value as object, `${at}.`)
     if (typeof value === 'string') return [[at, value]]
     const f = value as (...args: unknown[]) => string
-    const args = at === 'insights.pattern' ? [{ what: 'cramps', when: 'period', seen: 3, of: 4 }] : Array(f.length).fill(2)
+    const args = at.endsWith('.pattern') ? [{ what: 'cramps', when: 'period', seen: 3, of: 4 }] : Array(f.length).fill(2)
     return [[at, f(...args)]]
   })
 }
@@ -36,6 +36,14 @@ describe('messages', () => {
   it.each(['en.ts', 'pl.ts'])('%s never calls a day safe and never shows a percentage', (file) => {
     const code = readFileSync(new URL(file, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')
     expect(code.match(/\b(un)?safe|\b(nie)?bezpiecz|%|percent|procent/gi)).toBeNull()
+  })
+
+  it.each([
+    ['en', en],
+    ['pl', pl],
+  ])('%s sends urgent cases to 112 and never says a test works now', (_, messages) => {
+    expect(messages.insights.urgent).toContain('112')
+    for (const [at, text] of texts(messages)) expect(text, at).not.toMatch(/reliable.*\bnow\b|już wiarygodn/i)
   })
 
   it('counts Polish days', () => {
@@ -79,6 +87,15 @@ describe('dates', () => {
     const plain = (s: string) => s.replace(/\s/g, ' ')
     expect(plain(fmtRange('2026-12-23', '2026-12-27'))).toMatch(/^23 ?– ?27 December$/)
     expect(plain(fmtRange('2026-12-28', '2027-01-02'))).toMatch(/28 December 2026 – 2 January 2027/)
+  })
+
+  it('writes short dates and ranges', () => {
+    const plain = (s: string) => s.replace(/\s/g, ' ').replace(/ ?– ?/, '–')
+    expect(fmtDate('2026-12-27', 'short')).toBe('27 Dec')
+    expect(plain(fmtRange('2026-12-23', '2026-12-27', 'short'))).toBe('23–27 Dec')
+    setLanguage('pl')
+    expect(fmtDate('2026-12-27', 'short')).toBe('27 gru')
+    expect(plain(fmtRange('2026-12-23', '2026-12-27', 'short'))).toBe('23–27 gru')
   })
 
   it('starts the week on the chosen day', () => {

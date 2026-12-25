@@ -31,6 +31,7 @@ export function detectLanguage(list: readonly string[]): Language {
 const styles = {
   day: { day: 'numeric' },
   dayMonth: { day: 'numeric', month: 'long' },
+  short: { day: 'numeric', month: 'short' },
   weekdayDayMonth: { weekday: 'long', day: 'numeric', month: 'long' },
   month: { month: 'long', year: 'numeric' },
   full: { day: 'numeric', month: 'long', year: 'numeric' },
@@ -42,8 +43,8 @@ const formatter = (options: Intl.DateTimeFormatOptions) =>
 
 export const fmtDate = (date: string, style: keyof typeof styles): string => formatter(styles[style]).format(Date.parse(date))
 
-export const fmtRange = (from: string, to: string): string =>
-  formatter(styles.dayMonth).formatRange(Date.parse(from), Date.parse(to))
+export const fmtRange = (from: string, to: string, style: 'dayMonth' | 'short' = 'dayMonth'): string =>
+  formatter(styles[style]).formatRange(Date.parse(from), Date.parse(to))
 
 export function weekdays(start: 0 | 1): string[] {
   const format = formatter({ weekday: 'short' })

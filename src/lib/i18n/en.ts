@@ -45,12 +45,21 @@ const symptoms = {
 
 const patternNames: Record<Pattern['what'], string> = { ...moods, ...symptoms, lowEnergy: 'Low energy' }
 
+const patternSeen = ({ what, when, seen, of }: Pattern) => {
+  const where = {
+    before: `before ${seen} of ${periods(of)}`,
+    period: `during ${seen} of ${periods(of)}`,
+    fertile: `on the likeliest fertile days in ${seen} of ${cycles(of)}`,
+  }[when]
+  return `${patternNames[what]} ${where}`
+}
+
 type Phase = NonNullable<DayInfo['phase']>
 
 // Libido: https://pubmed.ncbi.nlm.nih.gov/30148371/ and https://pubmed.ncbi.nlm.nih.gov/37037659/
 const libido = 'Some people notice more sexual desire around ovulation; many notice no pattern.'
 // Exercise: https://pubmed.ncbi.nlm.nih.gov/32661839/ and https://pubmed.ncbi.nlm.nih.gov/37033884/
-const exercise = "Research hasn't shown a meaningful, predictable effect. Go by how you feel."
+const exercise = "Research hasn't shown a meaningful, predictable effect on performance. Go by how you feel."
 // Energy: https://pmc.ncbi.nlm.nih.gov/articles/PMC12017372
 const lowEnergy = 'Some people feel lower in energy just before or during their period.'
 // Mood: https://pubmed.ncbi.nlm.nih.gov/23036262/ and https://www.nhs.uk/conditions/pre-menstrual-syndrome/
@@ -109,12 +118,12 @@ export const en = {
     emptyTitle: 'No periods yet',
     emptyHint: 'Add a past period, or log one when it starts.',
     noPredictionTitle: 'No prediction yet',
-    noPredictionHint: 'It starts after one full cycle. You can also enter your usual cycle length in Settings.',
+    noPredictionHint: 'It needs at least one full cycle that can be counted. You can also enter your usual cycle length in Settings.',
     afterPauseHint: 'Predictions come back once your next period is logged.',
     pausedTitle: 'Predictions paused',
     // https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/
     lateUnknown: "The app can't tell why.",
-    lateTest: 'A pregnancy test is reliable from now.',
+    lateTest: 'Most pregnancy tests work from the first day of a missed period, or 21 days after the last unprotected sex.',
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
     legendButton: 'What the marks mean',
@@ -132,7 +141,7 @@ export const en = {
     cards: {
       cycleDay: 'Cycle day',
       chance: 'Chance of pregnancy',
-      hormones: 'Hormones',
+      hormones: 'Hormones, typical',
       libido: 'Libido',
       mood: 'Mood, energy',
       late: 'Running late',
@@ -159,7 +168,7 @@ export const en = {
     pickEnd: 'Choose the last day',
     stillGoing: 'Still going',
     overlap: (start: string) => `The period from ${start} overlaps the one before it. Please check the dates.`,
-    tooClose: (start: string) => `The period from ${start} began less than 15 days after the one before. Are both right?`,
+    tooClose: (start: string) => `The period from ${start} began less than 15 days after the start of the one before. Are both right?`,
     bothRight: 'Both are right',
     fix: 'Change the dates',
     missedEntry: (start: string) => `There is a long gap before ${start}. Is a period missing?`,
@@ -181,7 +190,6 @@ export const en = {
 
   // Chance: https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/
   chance: {
-    title: 'Chance of pregnancy',
     level: {
       higher: 'Higher',
       possible: 'Possible',
@@ -224,7 +232,7 @@ export const en = {
       period: 'Oestrogen and progesterone are typically low.',
       after: 'Oestrogen is typically rising. Progesterone stays low.',
       fertile: 'Oestrogen typically peaks, then LH surges and an egg is released.',
-      luteal: 'Progesterone is typically high, with a second, lower rise of oestrogen.',
+      luteal: 'Progesterone is typically high and oestrogen is raised again.',
       late: 'If there is no pregnancy, oestrogen and progesterone are both typically falling.',
       overdue: "Your period is later than estimated, so this day can't be matched to a typical pattern.",
     } satisfies Record<Phase, string>,
@@ -251,7 +259,7 @@ export const en = {
       after: noTypical,
       fertile: noTypical,
       luteal: noTypical,
-      late: moodBefore,
+      late: `${moodBefore} ${lowEnergy}`,
       overdue: 'Your own entries say more than a typical pattern here.',
     } satisfies Record<Phase, string>,
     ownTitle: 'From your own entries',
@@ -280,7 +288,7 @@ export const en = {
     painStoppedMe: 'Pain stopped my usual activities',
     sex: 'Unprotected sex',
     // https://www.nhs.uk/conditions/contraception/emergency-contraception/
-    emergencyInfo: 'Emergency contraception has to be used within 3 to 5 days. The sooner, the better.',
+    emergencyInfo: 'Emergency contraception has to be used within 3 to 5 days after sex. The sooner, the better.',
     emergencyPill: 'Took the emergency pill',
     // https://www.sexualhealthsheffield.nhs.uk/wp-content/uploads/2019/06/FPA-Guide-to-emergency-contraception-1009.pdf
     emergencyAfter:
@@ -298,8 +306,8 @@ export const en = {
       regularSoFar: 'Your cycle is regular so far',
       irregular: 'Your cycle is irregular',
       irregularSoFar: 'Your cycle is irregular so far',
-      longer: 'Regular, but longer than usual',
-      shorter: 'Regular, but shorter than usual',
+      longer: 'Regular, but longer than typical',
+      shorter: 'Regular, but shorter than typical',
       unlabelled: 'Your cycles',
     },
     needThree: (have: number) => `A label needs 3 full cycles. So far: ${have}.`,
@@ -327,30 +335,24 @@ export const en = {
     prolonged: 'Some periods lasted more than 7 days. Mention this to your doctor.',
     patternsTitle: 'From your own entries',
     noPatterns: 'No pattern so far. It takes entries from at least 3 cycles.',
-    pattern: ({ what, when, seen, of }: Pattern) => {
-      const where = {
-        before: `before ${seen} of ${periods(of)}`,
-        period: `during ${seen} of ${periods(of)}`,
-        fertile: `on the likeliest fertile days in ${seen} of ${cycles(of)}`,
-      }[when]
-      return `${patternNames[what]} ${where} you logged.`
-    },
+    pattern: (p: Pattern) => `${patternSeen(p)} you logged.`,
     causesTitle: 'What can make cycles irregular?',
     // https://www.nhs.uk/conditions/irregular-periods/ and https://www.nhs.uk/conditions/missed-or-late-periods/
     causes:
-      'Common reasons include puberty, the years before menopause, pregnancy, breastfeeding, hormonal birth control, a big change in weight, stress, a lot of exercise, thyroid problems, PCOS (now also called PMOS), diabetes, heart disease, some medicines and natural variation. The app can’t tell which one applies.',
+      'Common reasons include puberty, the years before menopause, pregnancy, breastfeeding, hormonal birth control, a big change in weight, stress, too much exercise, thyroid problems, PCOS (now also called PMOS) and natural variation. The app can’t tell which one applies.',
     doctorTitle: 'When to see a doctor',
     // https://www.nhs.uk/conditions/irregular-periods/ https://www.nhs.uk/conditions/heavy-periods/
     // https://www.nhs.uk/conditions/period-pain/ https://www.nhs.uk/conditions/pre-menstrual-syndrome/
     doctor: [
-      'See your doctor if your cycles are often shorter than 21 or longer than 35 days, a period lasts more than 7 days, or you miss three periods in a row.',
+      'See your doctor if your periods are irregular, or come less than 21 or more than 35 days apart, if a period lasts more than 7 days, or if you miss three in a row.',
       'Also if bleeding is very heavy (a new pad or tampon every 1 to 2 hours, or clots bigger than about 2.5 cm), or you bleed between periods or after sex.',
-      'Also if pain or mood changes get in the way of daily life, periods become more painful, heavier or irregular, or you have irregular periods and are trying to get pregnant.',
+      'The same goes if pain or mood changes get in the way of daily life, or periods become more painful, heavier or irregular.',
+      'Also if irregular or missed periods come with weight gain, tiredness, more facial hair, or oily or dry skin, or you are finding it hard to get pregnant.',
     ].join(' '),
     // https://www.nhs.uk/symptoms/vaginal-bleeding-between-periods-or-after-sex/
     // https://www.chelwest.nhs.uk/your-visit/patient-leaflets/womens-services/medical-management-of-miscarriage
     urgent:
-      'Get medical help the same day for severe pain, or pain much worse than usual, that painkillers don’t help, or for a missed period with unusual bleeding and tummy pain. Call 112 if bleeding is very heavy and you feel faint, dizzy or unwell.',
+      'Get medical help the same day if pain is severe or worse than usual and painkillers don’t help, or if you have missed a period and have unusual bleeding and tummy pain. Call 112 if bleeding is very heavy and you feel faint, dizzy or unwell, or if you are pregnant and bleeding with severe pain, shoulder pain, faintness or heavy flow.',
     toDoctor: 'Summary for a doctor',
   },
 
@@ -382,6 +384,12 @@ export const en = {
     regularity: 'Regularity',
     regular: 'regular',
     irregular: 'irregular',
+    regularSoFar: 'regular so far',
+    irregularSoFar: 'irregular so far',
+    regularityTooFew: 'not enough cycles to judge',
+    regularityUnlabelled: 'no label at this age',
+    patternsTitle: 'Repeated in logged entries',
+    pattern: (p: Pattern) => `${patternSeen(p)} with entries.`,
     between: 'Bleeding between periods',
     afterSex: 'Bleeding after sex',
     symptoms: 'Pain and symptoms',
@@ -459,7 +467,7 @@ export const en = {
     restarts: 'Cycles from before the pause stay visible but no longer count. Fertile days come back after 3 new cycles.',
     start: 'Pause',
     end: 'End the pause',
-    offer: 'Hormonal birth control changes bleeding and ovulation. Pause predictions?',
+    offer: 'Hormonal birth control can change bleeding and ovulation. Pause predictions?',
     notNow: 'Not now',
   },
 
@@ -476,7 +484,7 @@ export const en = {
     fresh: 'Start new',
     restore: 'Restore with a recovery code',
     pastTitle: 'Your past periods',
-    pastHint: 'The more the app knows, the better it estimates.',
+    pastHint: 'The last 6 months are enough. Fertile days need 3 full cycles.',
     importFile: 'Import from a file',
     tapIn: 'Add them by hand',
     finish: 'Open the calendar',
@@ -536,7 +544,6 @@ export const en = {
     wrongCode: "This code doesn't open that backup.",
     damaged: 'This backup is damaged and can’t be read.',
     notFound: 'No backup was found for this code.',
-    unreachable: "Your home server can't be reached. Try again at home.",
     newer: 'This backup comes from a newer version of the app. Update the app first.',
   },
 
