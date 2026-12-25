@@ -18,7 +18,8 @@ export type Cycle = {
   start: string
   end?: string // the day before the next start; unset while running
   length?: number
-  periodDays: number // the logged length, or the usual one while `open`
+  periodDays: number // the logged length, or while `open` as far as it may run
+  loggedDays: number // of those, the ones to show as logged
   open: boolean // the period has no logged end
   unknown: boolean // touches a pause, holds an emergency pill, or misses an entry: no fertile estimate
   askGap: boolean // so long that an entry may be missing, and she has not said
@@ -100,11 +101,27 @@ export function analyse(doc: Doc, today: string): Analysis {
     const unknown = paused || pill || askGap || !!next?.missedBefore
     // A pause with a reason restarts history: nothing that began before it ended counts again.
     const restarted = pauses.some((x) => x.reason !== 'none' && p.start <= (x.to ?? today))
+
+    // An open period runs to the latest of the usual length, "still going" and bleeding within 14 days of its start, before the next one.
+    const bleeding = Object.keys(doc.days).filter(
+      (d) =>
+        ['light', 'medium', 'heavy'].includes(doc.days[d]!.flow ?? '') &&
+        d >= p.start &&
+        d <= addDays(p.start, 13) &&
+        d <= today &&
+        (!next || d < next.start),
+    )
+    const confirmed = [p.start, p.runningOn ?? p.start, ...bleeding].sort().at(-1)!
+    const latest = [addDays(p.start, usual - 1), confirmed].sort().at(-1)!
+    const runsTo = p.end ?? (end && end < latest ? end : latest)
+    // While it can still be running it is logged up to today, afterwards only as far as she confirmed.
+    const loggedTo = p.end ?? (!next && today <= runsTo ? today : end && end < confirmed ? end : confirmed)
     return {
       start: p.start,
       end,
       length,
-      periodDays: p.end ? daysBetween(p.start, p.end) + 1 : usual,
+      periodDays: daysBetween(p.start, runsTo) + 1,
+      loggedDays: daysBetween(p.start, loggedTo) + 1,
       open: !p.end,
       unknown,
       askGap,
@@ -187,21 +204,14 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
 
   const { usual } = a.periodLength
   const lastUsualDay = (start: string) => addDays(start, usual - 1)
-  // An open period counts as logged up to today while it can still be running, afterwards only its start.
-  const logged = a.cycles.some((c) => {
-    const to = !c.open
-      ? addDays(c.start, c.periodDays - 1)
-      : !c.end && a.today <= lastUsualDay(c.start)
-        ? a.today
-        : c.start
-    return date >= c.start && date <= to
-  })
+  const within = (c: Cycle, days: number) => date >= c.start && date <= addDays(c.start, days - 1)
+  const logged = a.cycles.some((c) => within(c, c.loggedDays))
   // A likely start already past moves to today.
   const starts = a.next.map((r) => (r.likely > a.today ? r.likely : a.today))
   const expected =
     a.state.kind !== 'paused' &&
     (starts.some((s) => date >= s && date <= lastUsualDay(s)) ||
-      a.cycles.some((c) => c.open && date >= c.start && date <= lastUsualDay(c.start)))
+      a.cycles.some((c) => c.open && within(c, c.periodDays)))
   const paused = inPause(a.pauses, date)
   const period = logged
     ? 'logged'
@@ -228,7 +238,7 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   if (finished) {
     const length = current.length!
     if (!current.unknown) spec = { shortest: length, median: length, longest: length, regular: true }
-  } else if (a.lengths.length >= 3 && !(ahead < 0 && (current.unknown || late)) && a.state.kind !== 'paused') {
+  } else if (a.lengths.length >= 3 && !(ahead < 0 && current.unknown) && a.state.kind !== 'paused') {
     spec = { shortest: a.shortest!, median: a.median!, longest: a.longest!, regular: a.regularity === 'regular' }
   }
   if (paused) spec = null
@@ -236,6 +246,8 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   const possible = !!spec && day >= spec.shortest - 23 && day <= spec.longest - 10
   const higher = possible && spec!.regular && day >= spec!.median - 16 && day <= spec!.median - 12
   const level = higher ? 'higher' : possible ? 'possible' : null
+  // While late, the running cycle keeps the fertile marks it showed and says nothing about its other days.
+  if (late && !finished && !level) spec = null
 
   let phase: DayInfo['phase'] = null
   if (paused) phase = null

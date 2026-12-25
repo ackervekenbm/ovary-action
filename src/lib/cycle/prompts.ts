@@ -18,7 +18,7 @@ export function prompts(doc: Doc, a: Analysis): Prompt[] {
   return [
     ...ask(
       'periodEnd',
-      a.cycles.filter((c) => c.open && a.today > addDays(c.start, a.periodLength.usual - 1)).map((c) => c.start),
+      a.cycles.filter((c) => c.open && a.today > addDays(c.start, c.periodDays - 1)).map((c) => c.start),
     ),
     ...ask('overlap', pairs.filter(overlaps).map((x) => x.p.start)),
     ...ask(

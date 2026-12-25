@@ -90,9 +90,17 @@ describe('around the expected day', () => {
     expect(dayInfo(a, '2026-12-30')).toMatchObject({ period: null, fertile: null, chance: 'unknown', phase: 'overdue' })
     expect(dayInfo(a, '2026-12-28').phase).toBe('overdue')
     expect(dayInfo(a, '2026-12-27').phase).not.toBe('overdue')
-    expect(dayInfo(a, '2026-12-08').chance).toBe('unknown')
     expect(dayInfo(a, '2026-12-31')).toMatchObject({ period: null, chance: 'unknown', phase: null })
     expect(fertileWindow(a)).toBeNull()
+  })
+
+  it.each([
+    ['2026-12-03', 'possible', 'possible', 'fertile'],
+    ['2026-12-08', 'higher', 'higher', 'fertile'],
+    ['2026-12-20', null, 'unknown', null],
+    ['2026-12-30', null, 'unknown', 'overdue'],
+  ])('late keeps the fertile marks already shown: %s', (date, fertile, chance, phase) => {
+    expect(dayInfo(analyse(demo(), '2026-12-30'), date)).toMatchObject({ fertile, chance, phase })
   })
 })
 
@@ -111,6 +119,45 @@ describe('a period without an end', () => {
     expect(dayInfo(a, '2026-11-27').period).toBe('logged')
     for (const d of span('2026-11-28', '2026-12-01')) expect(dayInfo(a, d).period).toBe('expected')
     expect(prompts(doc, a)).toEqual([{ kind: 'periodEnd', start: '2026-11-27' }])
+  })
+
+  it.each<[string, Partial<Doc>, string | undefined]>([
+    ['she said it was still going', {}, '2026-12-02'],
+    ['she logged bleeding', { days: { '2026-12-02': { flow: 'medium' } } }, undefined],
+  ])('keeps running while %s', (_, extra, runningOn) => {
+    const doc = { ...demoOpen(), ...extra }
+    doc.periods[5]!.runningOn = runningOn
+    const a = analyse(doc, '2026-12-02')
+    expect(a.state).toMatchObject({ kind: 'period', day: 6 })
+    expect(a.cycles.at(-1)!.periodDays).toBe(6)
+    for (const d of span('2026-11-27', '2026-12-02')) expect(dayInfo(a, d).period).toBe('logged')
+    expect(prompts(doc, a)).toEqual([])
+
+    // Later, the days she confirmed stay logged and the app asks for the end.
+    const later = analyse(doc, '2026-12-05')
+    expect(later.state.kind).toBe('countdown')
+    expect(dayInfo(later, '2026-12-02').period).toBe('logged')
+    expect(prompts(doc, later)).toEqual([{ kind: 'periodEnd', start: '2026-11-27' }])
+  })
+
+  it.each<[string, Doc['days']]>([
+    ['nothing logged', {}],
+    ['only spotting', { '2026-12-02': { flow: 'spotting' } }],
+    ['bleeding more than 13 days after the start', { '2026-12-11': { flow: 'heavy' } }],
+  ])('asks for the end with %s', (_, days) => {
+    const doc = { ...demoOpen(), days }
+    const a = analyse(doc, '2026-12-12')
+    expect(a.cycles.at(-1)!.periodDays).toBe(5)
+    expect(prompts(doc, analyse(doc, '2026-12-02'))).toEqual([{ kind: 'periodEnd', start: '2026-11-27' }])
+  })
+
+  it('counts bleeding on the 14th day but not from the next period on', () => {
+    const days = { '2026-12-10': { flow: 'light' as const } }
+    expect(analyse({ ...demoOpen(), days }, '2026-12-10').state).toMatchObject({ kind: 'period', day: 14 })
+    const doc = docOf([{ start: '2026-11-01' }, period('2026-11-09')], {
+      days: { '2026-11-09': { flow: 'heavy' } },
+    })
+    expect(analyse(doc, '2026-12-09').cycles[0]!.periodDays).toBe(5)
   })
 })
 

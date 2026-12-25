@@ -23,10 +23,17 @@ const symptom = z.enum([
 ])
 const energy = z.literal([1, 2, 3, 4, 5])
 
+// runningOn: the last day she said it was still going.
 // missedBefore: true, an entry is missing before this period; false, she confirmed the long gap.
 const period = z
-  .strictObject({ start: date, end: date.optional(), missedBefore: z.boolean().optional() })
+  .strictObject({
+    start: date,
+    end: date.optional(),
+    runningOn: date.optional(),
+    missedBefore: z.boolean().optional(),
+  })
   .refine((p) => !p.end || p.end >= p.start, 'ends before it starts')
+  .refine((p) => !p.runningOn || p.runningOn >= p.start, 'still going before it starts')
 
 const dayEntry = z.strictObject({
   flow: flow.optional(),
