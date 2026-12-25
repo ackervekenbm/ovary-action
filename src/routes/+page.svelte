@@ -2,6 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <script lang="ts">
+  import BackupNotice from '#lib/components/BackupNotice.svelte'
   import Calendar from '#lib/components/Calendar.svelte'
   import DayCards from '#lib/components/DayCards.svelte'
   import Hero from '#lib/components/Hero.svelte'
@@ -18,6 +19,7 @@
 
 <h1 class="sr">{m.nav.calendar}</h1>
 <Hero onperiods={periods} />
+<BackupNotice />
 <PromptCard onperiods={periods} />
 <Calendar />
 <DayCards />

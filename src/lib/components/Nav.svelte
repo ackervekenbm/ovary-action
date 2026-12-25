@@ -9,7 +9,8 @@
 </script>
 
 {#snippet item(route: '/' | '/insights' | '/doctor' | '/settings', name: 'calendar' | 'insights' | 'doctor' | 'settings')}
-  <a href={resolve(route)} aria-current={page.route.id === route ? 'page' : undefined}>
+  {const here = $derived(route === '/settings' ? /^\/(settings|about)/.test(page.route.id ?? '') : page.route.id === route)}
+  <a href={resolve(route)} aria-current={here ? 'page' : undefined}>
     <Icon {name} />
     {m.nav[name]}
   </a>

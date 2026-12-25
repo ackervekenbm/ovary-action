@@ -18,7 +18,8 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,svelte}', 'scripts/**/*.mjs'],
     languageOptions: {
-      globals: { ...globals.browser, ...globals.node },
+      // The last three are build facts, from `define` in vite.config.ts.
+      globals: { ...globals.browser, ...globals.node, __BUILD_SHA__: 'readonly', __BUILD_TIME__: 'readonly', __REPO__: 'readonly' },
     },
   },
 )
