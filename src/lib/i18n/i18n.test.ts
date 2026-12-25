@@ -41,8 +41,9 @@ describe('messages', () => {
   it.each([
     ['en', en],
     ['pl', pl],
-  ])('%s sends urgent cases to 112 and never says a test works now', (_, messages) => {
+  ])('%s sends urgent cases to 112 and dates the pregnancy test from 21 days after sex', (_, messages) => {
     expect(messages.insights.urgent).toContain('112')
+    expect(messages.calendar.lateTest).toContain('21')
     for (const [at, text] of texts(messages)) expect(text, at).not.toMatch(/reliable.*\bnow\b|już wiarygodn/i)
   })
 

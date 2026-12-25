@@ -347,12 +347,12 @@ export const en = {
       'See your doctor if your periods are irregular, or come less than 21 or more than 35 days apart, if a period lasts more than 7 days, or if you miss three in a row.',
       'Also if bleeding is very heavy (a new pad or tampon every 1 to 2 hours, or clots bigger than about 2.5 cm), or you bleed between periods or after sex.',
       'The same goes if pain or mood changes get in the way of daily life, or periods become more painful, heavier or irregular.',
-      'Also if irregular or missed periods come with weight gain, tiredness, more facial hair, or oily or dry skin, or you are finding it hard to get pregnant.',
+      'Also if irregular or missed periods come with weight gain, tiredness, more facial hair, oily or dry skin, or trouble getting pregnant.',
     ].join(' '),
     // https://www.nhs.uk/symptoms/vaginal-bleeding-between-periods-or-after-sex/
     // https://www.chelwest.nhs.uk/your-visit/patient-leaflets/womens-services/medical-management-of-miscarriage
     urgent:
-      'Get medical help the same day if pain is severe or worse than usual and painkillers don’t help, or if you have missed a period and have unusual bleeding and tummy pain. Call 112 if bleeding is very heavy and you feel faint, dizzy or unwell, or if you are pregnant and bleeding with severe pain, shoulder pain, faintness or heavy flow.',
+      'Get medical help the same day if pain is severe or worse than usual and painkillers don’t help, or if you have missed a period and have unusual bleeding and tummy pain. Call 112 if bleeding is very heavy and you feel faint, dizzy or unwell, or if you are pregnant and bleeding with severe pain, shoulder pain, faintness, dizziness or heavy flow.',
     toDoctor: 'Summary for a doctor',
   },
 

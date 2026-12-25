@@ -342,7 +342,7 @@ export const pl = {
       'Również gdy nieregularnym lub brakującym okresom towarzyszy przybieranie na wadze, zmęczenie, owłosienie na twarzy, przetłuszczająca się lub sucha skóra albo trudności z zajściem w ciążę.',
     ].join(' '),
     urgent:
-      'Jeszcze tego samego dnia skontaktuj się z lekarzem, jeśli ból jest silny lub gorszy niż zwykle i leki przeciwbólowe nie pomagają albo jeśli okres nie przyszedł, a pojawiły się nietypowe krwawienie i ból brzucha. Zadzwoń pod 112, jeśli krwawisz bardzo obficie i robi Ci się słabo, kręci Ci się w głowie lub źle się czujesz, a także jeśli jesteś w ciąży i krwawisz, a do tego masz silny ból, ból barku, zawroty głowy lub obfite krwawienie.',
+      'Jeszcze tego samego dnia skontaktuj się z lekarzem, jeśli ból jest silny lub gorszy niż zwykle i leki przeciwbólowe nie pomagają albo jeśli okres nie przyszedł, a pojawiły się nietypowe krwawienie i ból brzucha. Zadzwoń pod 112, jeśli krwawisz bardzo obficie i robi Ci się słabo, kręci Ci się w głowie lub źle się czujesz, a także jeśli jesteś w ciąży i krwawisz, a do tego masz silny ból, ból barku, uczucie omdlewania, zawroty głowy lub obfite krwawienie.',
     toDoctor: 'Podsumowanie dla lekarza',
   },
 
