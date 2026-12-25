@@ -55,6 +55,14 @@ export function startPeriod(doc: Doc, date: string, today = localToday()): void 
   regap(doc, () => doc.periods.push({ start: date }))
 }
 
+// A past period she enters herself. Unlike startPeriod it never merges; an overlap is asked about.
+export function addPeriod(doc: Doc, period: Period, today = localToday()): void {
+  notAfter(today, period.start, period.end)
+  if (doc.periods.some((p) => p.start === period.start)) throw new Error('there is already a period with that start')
+  const added = Object.fromEntries(Object.entries(period).filter(([, v]) => v !== undefined)) as Period
+  regap(doc, () => doc.periods.push(added))
+}
+
 export function endPeriod(doc: Doc, date: string, today = localToday()): void {
   notAfter(today, date)
   const p = doc.periods.toSorted(byStart).findLast((x) => x.start <= date)

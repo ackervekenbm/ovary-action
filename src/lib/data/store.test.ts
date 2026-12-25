@@ -105,4 +105,25 @@ describe('store', () => {
     await app.save((d) => void (d.days['2026-12-02'] = { energy: 3 }))
     expect(persist).toHaveBeenCalledTimes(1)
   })
+
+  it('moves today on at midnight, and the selected day with it', async () => {
+    const app = await ready()
+    vi.useFakeTimers({ now: new Date(2026, 11, 9, 23, 59) })
+    const late = createStore()
+    await vi.advanceTimersByTimeAsync(2 * 60_000)
+    expect([late.today, late.selected]).toEqual(['2026-12-10', '2026-12-10'])
+    await vi.advanceTimersByTimeAsync(24 * 3600_000)
+    expect(late.today).toBe('2026-12-11')
+    expect(app.today).toBe('2026-12-09')
+  })
+
+  it('looks again when the page is shown, and leaves a day she picked', async () => {
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+    vi.stubGlobal('document', page)
+    const app = await ready()
+    app.selected = '2026-12-01'
+    vi.setSystemTime(new Date(2026, 11, 12, 8))
+    page.dispatchEvent(new Event('visibilitychange'))
+    expect([app.today, app.selected]).toEqual(['2026-12-12', '2026-12-01'])
+  })
 })

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { docOf, period } from '../cycle/fixtures.ts'
 import type { Period } from '../cycle/types.ts'
-import { endPeriod, movePeriod, removePeriod, startPeriod } from './periods.ts'
+import { addPeriod, endPeriod, movePeriod, removePeriod, startPeriod } from './periods.ts'
 
 const today = '2026-12-09'
 const after = (periods: Period[], change: (doc: ReturnType<typeof docOf>) => void) => {
@@ -116,5 +116,19 @@ describe('gap answers', () => {
     expect(move(sep.start, { start: '2026-12-10' })).toThrow('after today')
     expect(move(sep.start, { start: sep.start, end: '2026-12-10' })).toThrow('after today')
     expect(move(sep.start, { start: sep.start, runningOn: '2026-12-10' })).toThrow('after today')
+  })
+})
+
+describe('addPeriod', () => {
+  it('adds a past period as its own entry and drops the answer for the gap it changes', () => {
+    const periods = [period('2026-09-01'), { ...period('2026-11-01'), missedBefore: false }]
+    const result = after(periods, (d) => addPeriod(d, { start: '2026-10-01', end: undefined }, today))
+    expect(result.map((p) => p.start)).toEqual(['2026-09-01', '2026-10-01', '2026-11-01'])
+    expect(result[2]).not.toHaveProperty('missedBefore')
+  })
+
+  it('refuses the future and a start that is already there', () => {
+    expect(() => after([], (d) => addPeriod(d, { start: '2026-12-10' }, today))).toThrow('after today')
+    expect(() => after([period('2026-11-01')], (d) => addPeriod(d, { start: '2026-11-01' }, today))).toThrow('already')
   })
 })

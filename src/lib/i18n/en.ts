@@ -124,13 +124,14 @@ export const en = {
     // https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/
     lateUnknown: "The app can't tell why.",
     lateTest: 'Most pregnancy tests work from the first day of a missed period, or 21 days after the last unprotected sex.',
+    doubtfulStart: 'Please check when your last period started.',
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
     legendButton: 'What the marks mean',
     legend: {
       logged: 'Period, logged',
       expected: 'Period, expected',
-      possible: 'May start early or run late',
+      possible: 'Your period may fall on these days too',
       fertilePast: 'Fertile days, estimated',
       fertileAhead: 'Fertile days, coming up',
       likeliest: 'Likeliest days',
@@ -184,6 +185,7 @@ export const en = {
     lastDay: 'Last day',
     noEnd: 'No end date yet',
     removeAsk: 'Remove this period?',
+    startTaken: 'There is already a period starting that day.',
     endBeforeStart: "The last day can't be before the first.",
     inFuture: "A date can't be in the future.",
   },

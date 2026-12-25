@@ -75,6 +75,32 @@ button:disabled {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+/* For screen readers only. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The two kinds of action button. */
+.pill,
+.ghost {
+  min-height: 2.75rem;
+  padding: 0.4rem min(1.25rem, 5vw);
+  border-radius: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.pill {
+  background: var(--accent);
+  color: var(--onAccent);
+}
+.ghost {
+  border: 2px solid var(--accent);
+  color: var(--accent);
+}
 /* An open dialog keeps the page behind it still. */
 :root:has(dialog[open]) {
   overflow: hidden;

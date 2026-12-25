@@ -2,48 +2,40 @@
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <script lang="ts">
+  import Calendar from '#lib/components/Calendar.svelte'
+  import DayCards from '#lib/components/DayCards.svelte'
+  import Hero from '#lib/components/Hero.svelte'
+  import PeriodEditor from '#lib/components/PeriodEditor.svelte'
+  import PromptCard from '#lib/components/PromptCard.svelte'
   import { app } from '#lib/data/store.svelte.ts'
-  import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
-  import { themeFor } from '#lib/themes/index.ts'
+  import { m } from '#lib/i18n/index.svelte.ts'
 
-  const { Art } = $derived(themeFor(app.doc.settings.theme, app.today))
+  let editor: PeriodEditor
+  const periods = (target: string) => editor.show(target)
 </script>
 
 <svelte:head><title>{m.nav.calendar} · {m.common.appName}</title></svelte:head>
 
-<!-- The circle is empty until the calendar page is built. -->
-<div class="hero">
-  <div class="art"><Art /></div>
-  <div class="circle"></div>
-</div>
-<h1>{fmtDate(app.today, 'month')}</h1>
+<h1 class="sr">{m.nav.calendar}</h1>
+<Hero onperiods={periods} />
+<PromptCard onperiods={periods} />
+<Calendar />
+<DayCards />
+<!-- With no period yet, the circle already offers to add one. -->
+{#if app.doc.periods.length}
+  <div>
+    <button type="button" class="ghost" onclick={() => periods('all')}>{m.periodEditor.all}</button>
+    <button type="button" class="ghost" onclick={() => periods('new')}>{m.periodEditor.add}</button>
+  </div>
+{/if}
+<PeriodEditor bind:this={editor} />
 
 <style>
-  .hero {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-height: 240px;
-    margin: 0 -1.25rem;
-  }
-  .art {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
-  .circle {
-    position: relative;
-    width: 216px;
-    height: 216px;
-    border: 12px solid var(--ring);
-    border-radius: 50%;
-    background: var(--bg);
-  }
-  h1 {
-    margin-top: 0.75rem;
-    color: var(--accent);
-    font-size: 1.44rem;
-    font-weight: 500;
-    text-align: center;
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
   }
 </style>

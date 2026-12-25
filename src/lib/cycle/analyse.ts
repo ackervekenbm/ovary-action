@@ -40,6 +40,10 @@ export type Analysis = {
   periodLength: { usual: number; min?: number; max?: number; prolonged: boolean }
   cycles: Cycle[]
   unreliable: boolean
+  doubtful: boolean // the last start is under 15 days after the one before, unanswered
+  waiting: boolean // no prediction until a period is logged after a pause
+  expectedBy?: string // while late: the last day of the range that has passed
+  sexThisCycle: boolean // unprotected sex logged since the last start
   pauses: Pause[] // those that have started
 }
 export type DayInfo = {
@@ -159,6 +163,7 @@ export function analyse(doc: Doc, today: string): Analysis {
 
   let next: Range[] = []
   let lateBy = 0
+  let expectedBy: string | undefined
   if (basis !== 'none' && !openPause && !waiting) {
     const [low, likely, high] = mid
       ? [Math.min(mid - 2, shortest!), mid, Math.max(mid + 2, longest!)]
@@ -170,7 +175,10 @@ export function analyse(doc: Doc, today: string): Analysis {
       to: addDays(last!.start, k * high),
     }))
     lateBy = Math.max(0, daysBetween(next[0]!.to, today))
-    if (lateBy) next = []
+    if (lateBy) {
+      expectedBy = next[0]!.to
+      next = []
+    }
   }
 
   let state: State
@@ -199,6 +207,10 @@ export function analyse(doc: Doc, today: string): Analysis {
     periodLength,
     cycles,
     unreliable: !!last?.unknown && pills.some((d) => d >= last.start),
+    doubtful: !!doubtful.at(-1),
+    waiting: waiting && !openPause,
+    expectedBy,
+    sexThisCycle: !!last && Object.keys(doc.days).some((d) => d >= last.start && d <= today && doc.days[d]!.unprotectedSex),
     pauses,
   }
 }

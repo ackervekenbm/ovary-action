@@ -1,0 +1,277 @@
+<!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+     SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+<!-- The circle: the countdown, or on its other side the fertile days; the button for today; and what
+     has to be said beside them. -->
+<script lang="ts">
+  import { fertileWindow } from '#lib/cycle/analyse.ts'
+  import { addDays, daysBetween } from '#lib/cycle/dates.ts'
+  import { endPeriod, startPeriod } from '#lib/data/periods.ts'
+  import { app } from '#lib/data/store.svelte.ts'
+  import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
+  import { themeFor } from '#lib/themes/index.ts'
+  import SaveError from './SaveError.svelte'
+
+  let { onperiods }: { onperiods: (target: string) => void } = $props()
+
+  const { Art } = $derived(themeFor(app.doc.settings.theme, app.today))
+  const a = $derived(app.analysis)
+  const now = $derived(a.state)
+
+  let side = $state<'period' | 'fertile'>('period')
+  const flips = $derived(app.doc.settings.showFertile && !['empty', 'paused', 'noPrediction'].includes(now.kind))
+  const fertile = $derived(flips && side === 'fertile')
+
+  type Face = { number?: number; words: string; small?: string[] }
+  function periodFace(): Face {
+    const expected = () => [
+      m.calendar.expected(fmtRange(a.next[0]!.from, a.next[0]!.to, 'short')),
+      ...(a.basis === 'typed' ? [m.calendar.fromEstimate] : []),
+    ]
+    switch (now.kind) {
+      case 'countdown':
+        return { number: now.days, words: m.calendar.daysToPeriod(now.days), small: expected() }
+      case 'anyDay':
+        return { words: m.calendar.anyDay, small: expected() }
+      case 'late':
+        return {
+          number: now.days,
+          words: m.calendar.daysLate(now.days),
+          small: [m.calendar.expectedBy(fmtDate(a.expectedBy!, 'short'))],
+        }
+      case 'period':
+        return {
+          words: m.calendar.periodDay(now.day),
+          small: now.daysToNext === undefined ? [] : [m.calendar.nextIn(now.daysToNext)],
+        }
+      case 'noPrediction':
+        return { words: m.calendar.noPredictionTitle }
+      case 'paused':
+        return { words: m.calendar.pausedTitle }
+      case 'empty':
+        return { words: m.calendar.emptyTitle }
+    }
+  }
+  function fertileFace(): Face {
+    const window = fertileWindow(a)
+    const note = m.common.notContraception
+    if (!window) return { words: m.calendar.fertileUnknown, small: [note] }
+    if (window.from <= app.today)
+      return { words: m.calendar.fertileNow, small: [m.calendar.fertileUntil(fmtDate(window.to, 'short')), note] }
+    const days = daysBetween(app.today, window.from)
+    return { number: days, words: m.calendar.daysToFertile(days), small: [note] }
+  }
+  const face = $derived(fertile ? fertileFace() : periodFace())
+  // The number and its words as one phrase, then what tapping does.
+  const spoken = $derived(
+    [
+      [face.number, face.words].filter((x) => x !== undefined).join(' '),
+      ...(face.small ?? []),
+      ...(flips ? [fertile ? m.calendar.showPeriod : m.calendar.showFertile] : []),
+    ]
+      .map((part) => part.replace(/\.$/, ''))
+      .join('. '),
+  )
+
+  const last = $derived(a.cycles.at(-1))
+  // Within a finished period there is nothing left to log today.
+  const action = $derived(
+    !last || app.today > addDays(last.start, last.periodDays - 1) ? 'start' : last.open ? 'end' : null,
+  )
+
+  let busy = false
+  let failed = $state(false)
+  // Undo lasts until anything else in the document changes.
+  let undo = $state.raw<{ periods: typeof app.doc.periods; after: string } | null>(null)
+  const canUndo = $derived(!!undo && JSON.stringify(app.doc) === undo.after)
+
+  async function press(kind: 'start' | 'end') {
+    if (busy) return
+    busy = true
+    failed = false
+    const periods = app.doc.periods
+    const running = last?.start
+    const today = app.today
+    let ended = false
+    const ok = await app.save((d) => {
+      if (kind === 'start') return startPeriod(d, today)
+      try {
+        endPeriod(d, today)
+      } catch (e) {
+        ended = true
+        throw e
+      }
+    })
+    // Another screen ended it first: show it, so that she can change it.
+    if (ended) {
+      await app.reload()
+      onperiods(running!)
+    } else if (!ok) failed = true
+    else if (JSON.stringify(app.doc.periods) !== JSON.stringify(periods))
+      undo = { periods, after: JSON.stringify(app.doc) }
+    busy = false
+  }
+
+  async function takeBack() {
+    if (busy || !undo) return
+    busy = true
+    const { periods, after } = undo
+    failed = !(await app.save((d) => {
+      if (JSON.stringify(d) !== after) throw new Error('changed since')
+      d.periods = structuredClone(periods)
+    }))
+    if (!failed) undo = null
+    busy = false
+  }
+</script>
+
+<div class="hero">
+  <div class="art"><Art /></div>
+  <div class="disc">
+    <svelte:element
+      this={flips ? 'button' : 'div'}
+      class="face"
+      type={flips ? 'button' : undefined}
+      role={flips ? 'button' : undefined}
+      onclick={flips ? () => (side = fertile ? 'period' : 'fertile') : undefined}
+    >
+      <span class="sr">{spoken}</span>
+      {#if face.number !== undefined}
+        <strong aria-hidden="true">{face.number}</strong>
+        <span aria-hidden="true">{face.words}</span>
+      {:else}
+        <strong class="words" aria-hidden="true">{face.words}</strong>
+      {/if}
+      {#each face.small ?? [] as line (line)}<small aria-hidden="true">{line}</small>{/each}
+    </svelte:element>
+    {#if action}
+      <button type="button" class="pill" onclick={() => press(action)}>
+        {action === 'start' ? m.calendar.logStart : m.calendar.logEnd}
+      </button>
+    {/if}
+    {#if flips}
+      <span class="dots" aria-hidden="true"><i class={{ on: !fertile }}></i><i class={{ on: fertile }}></i></span>
+    {/if}
+  </div>
+</div>
+
+{#if canUndo}
+  <p class="undo" role="status">
+    {m.log.saved}
+    <button type="button" class="ghost" onclick={takeBack}>{m.common.undo}</button>
+  </p>
+{/if}
+<!-- A later save that works clears the store's error, and this with it. -->
+{#if failed && app.saveError}<SaveError />{/if}
+<div class="notes">
+  {#if a.unreliable}<p>{m.chance.why.emergencyPill}</p>{/if}
+  {#if a.doubtful}<p>{m.calendar.doubtfulStart}</p>{/if}
+  {#if now.kind === 'late'}
+    <p>{m.calendar.lateUnknown}</p>
+    {#if a.sexThisCycle}<p>{m.calendar.lateTest}</p>{/if}
+  {:else if now.kind === 'noPrediction'}
+    <p>{a.waiting ? m.calendar.afterPauseHint : m.calendar.noPredictionHint}</p>
+  {:else if now.kind === 'paused'}
+    <p>{m.pause.reasons[now.reason]}</p>
+  {:else if now.kind === 'empty'}
+    <p>{m.calendar.emptyHint}</p>
+    <button type="button" class="ghost" onclick={() => onperiods('new')}>{m.periodEditor.add}</button>
+  {/if}
+</div>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    /* So that the circle's 100% is the page, however long its words are. */
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    margin: -0.75rem -1.25rem 0;
+    padding: 0.75rem 1rem;
+  }
+  .art {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  /* A circle, which grows taller when larger text needs the room. */
+  .disc {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: min(13.5rem, 100%);
+    min-width: 0;
+    aspect-ratio: 1;
+    padding: 0.5rem 0.25rem;
+    border: 12px solid var(--ring);
+    border-radius: 6.75rem;
+    background: var(--bg);
+    text-align: center;
+  }
+  .face {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 100%;
+    padding: 0 0.4rem;
+    border-radius: 1rem;
+  }
+  strong {
+    font: 300 3.875rem/0.95 var(--display);
+    letter-spacing: -0.03em;
+  }
+  strong.words {
+    /* Narrow enough to break after "Period,". */
+    max-width: min(10rem, 100%);
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  .face > span:not(.sr) {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+  small {
+    max-width: 10rem;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.2;
+  }
+  .pill {
+    max-width: 100%;
+    margin-top: 0.4rem;
+  }
+  .dots {
+    display: flex;
+    gap: 8px;
+    margin-top: 0.4rem;
+  }
+  i {
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+  }
+  i.on {
+    background: var(--accent);
+  }
+  .undo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin: 0.25rem 0;
+    font-weight: 600;
+  }
+  .notes {
+    text-align: center;
+  }
+  .notes p {
+    margin: 0.25rem 0 0.5rem;
+  }
+</style>

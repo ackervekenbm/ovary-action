@@ -43,7 +43,7 @@ const formatter = (options: Intl.DateTimeFormatOptions) =>
 
 export const fmtDate = (date: string, style: keyof typeof styles): string => formatter(styles[style]).format(Date.parse(date))
 
-export const fmtRange = (from: string, to: string, style: 'dayMonth' | 'short' = 'dayMonth'): string =>
+export const fmtRange = (from: string, to: string, style: 'dayMonth' | 'short' | 'full' = 'dayMonth'): string =>
   formatter(styles[style]).formatRange(Date.parse(from), Date.parse(to))
 
 export function weekdays(start: 0 | 1): string[] {

@@ -451,3 +451,33 @@ it('leaves cycles beside a doubtful start out of the gap median', () => {
   const a = analyse(doc, '2026-12-09')
   expect(prompts(doc, a).map((p) => p.kind)).not.toContain('missedEntry')
 })
+
+describe('what the calendar page says beside the circle', () => {
+  it('gives the date a late period was expected by', () => {
+    expect(analyse(demo(), '2026-12-30').expectedBy).toBe('2026-12-27')
+    expect(analyse(demo(), '2026-12-09').expectedBy).toBeUndefined()
+  })
+
+  it('knows of unprotected sex in the running cycle only', () => {
+    const sex = (date: string) => analyse({ ...demo(), days: { [date]: { unprotectedSex: true } } }, '2026-12-30')
+    expect(sex('2026-12-10').sexThisCycle).toBe(true)
+    expect(sex('2026-11-26').sexThisCycle).toBe(false)
+    expect(sex('2026-12-31').sexThisCycle).toBe(false)
+  })
+
+  it('says when the last start is doubtful', () => {
+    const doc = demo()
+    doc.periods.push(period('2026-12-05', 3))
+    expect(analyse(doc, '2026-12-20').doubtful).toBe(true)
+    doc.periods.at(-1)!.closeOk = true
+    expect(analyse(doc, '2026-12-20').doubtful).toBe(false)
+  })
+
+  it('says when predictions wait for the first period after a pause', () => {
+    const paused = { ...demo(), pauses: [{ from: '2026-12-01', to: '2026-12-05', reason: 'none' as const }] }
+    expect(analyse(paused, '2026-12-09').waiting).toBe(true)
+    paused.periods.push(period('2026-12-08', 2))
+    expect(analyse(paused, '2026-12-09').waiting).toBe(false)
+    expect(analyse(demo(), '2026-12-09').waiting).toBe(false)
+  })
+})

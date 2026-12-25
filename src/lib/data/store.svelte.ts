@@ -3,7 +3,7 @@
 
 // What the screens read and change: the document, today, and everything calculated from them.
 import { analyse, type Analysis } from '../cycle/analyse.ts'
-import { today as localToday } from '../cycle/dates.ts'
+import { addDays, today as localToday } from '../cycle/dates.ts'
 import { emptyDoc, type Doc } from '../cycle/types.ts'
 import { CHANNEL, edit, load, meta } from './db.ts'
 
@@ -48,6 +48,27 @@ export function createStore() {
   new BroadcastChannel(CHANNEL).onmessage = reload
   void reload()
 
+  // The date moves on while the app stays open. A selected "today" moves with it.
+  function refresh() {
+    const now = localToday()
+    if (now === today) return
+    if (selected === today) selected = now
+    today = now
+  }
+  // A suspended phone does not run timers, so also look when the app comes back.
+  globalThis.document?.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refresh()
+  })
+  function atMidnight() {
+    // Without a zone this parses as local time.
+    const midnight = Date.parse(`${addDays(localToday(), 1)}T00:00:00`)
+    setTimeout(() => {
+      refresh()
+      atMidnight()
+    }, midnight - Date.now())
+  }
+  atMidnight()
+
   return {
     get doc() {
       return doc
@@ -67,15 +88,14 @@ export function createStore() {
     get today() {
       return today
     },
-    set today(date: string) {
-      today = date
-    },
     get selected() {
       return selected
     },
     set selected(date: string) {
       selected = date
     },
+    // For a screen that finds it is behind, before the other tab's message has arrived.
+    reload,
     // True once it is stored. On false the document is unchanged, so the caller keeps what she typed.
     save: (change: (doc: Doc) => void): Promise<boolean> =>
       queue(async () => {
