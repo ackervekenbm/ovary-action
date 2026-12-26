@@ -207,7 +207,7 @@ export const pl = {
       fewCycles: 'Potrzebne są co najmniej 3 pełne cykle.',
       late: 'Okres się spóźnia.',
       irregular: 'Długość Twoich cykli za bardzo się waha, żeby powiedzieć więcej o tym dniu.',
-      emergencyPill: 'Tabletka „dzień po” może przesunąć termin następnego okresu.',
+      emergencyPill: 'Tabletka „dzień po” może zmienić przebieg tego cyklu.',
       // https://www.nhs.uk/contraception/methods-of-contraception/combined-pill/what-is-it/
       hormonal: 'Antykoncepcja hormonalna może zmieniać owulację, więc nie da się tego oszacować.',
       startShifts: 'Początek tamtego cyklu może się jeszcze przesunąć, więc ten dzień może być płodny.',
@@ -320,7 +320,7 @@ export const pl = {
     spread: (diff: number, limit: number) =>
       `Różnica między najkrótszym a najdłuższym: ${days(diff)}. Cykle uznaje się za regularne, gdy różnica nie przekracza ${limit} dni.`,
     atYourAge: 'To granica dla Twojego wieku.',
-    noAgreedLimit: 'Poniżej 18 i powyżej 45 lat nie ma uzgodnionej granicy, więc widzisz liczby bez oceny.',
+    noAgreedLimit: 'Przed 18. i po 45. roku życia nie ma uzgodnionej granicy, więc widzisz liczby bez oceny.',
     causedBy: (shortStart: string, short: number, longStart: string, long: number) =>
       `Różnica wynika z długości cykli, które zaczęły się ${shortStart} (${days(short)}) i ${longStart} (${days(long)}).`,
     unusual: 'O cyklach krótszych niż 21 lub dłuższych niż 35 dni warto powiedzieć lekarzowi.',
@@ -348,16 +348,16 @@ export const pl = {
     pattern: patternSeen,
     causesTitle: 'Skąd się biorą nieregularne cykle?',
     causes:
-      'Częste powody to dojrzewanie, zbliżająca się menopauza, ciąża, karmienie piersią, antykoncepcja hormonalna, duża zmiana wagi, stres, zbyt duża ilość ćwiczeń, choroby tarczycy, zespół policystycznych jajników (PCOS, dziś nazywany też PMOS) i naturalna zmienność. Aplikacja nie wie, który z nich dotyczy Ciebie.',
+      'Częste powody to dojrzewanie, zbliżająca się menopauza, ciąża, karmienie piersią, antykoncepcja hormonalna, duża zmiana wagi, stres, zbyt intensywne ćwiczenia, choroby tarczycy, zespół policystycznych jajników (PCOS, dziś nazywany też PMOS) i naturalna zmienność. Aplikacja nie wie, który z nich dotyczy Ciebie.',
     doctorTitle: 'Kiedy iść do lekarza',
     doctor: [
       'Zgłoś się do lekarza, jeśli okresy są nieregularne albo pojawiają się częściej niż co 21 lub rzadziej niż co 35 dni, okres trwa ponad 7 dni albo nie pojawia się trzy razy z rzędu.',
       'Także gdy krwawienie jest bardzo obfite (nowa podpaska lub tampon co 1–2 godziny albo skrzepy większe niż około 2,5 cm) lub krwawisz między okresami albo po seksie.',
       'Podobnie gdy ból lub zmiany nastroju utrudniają codzienne życie albo okresy stają się bardziej bolesne, obfitsze lub nieregularne.',
-      'Również gdy nieregularnym lub brakującym okresom towarzyszy przybieranie na wadze, zmęczenie, owłosienie na twarzy, przetłuszczająca się lub sucha skóra albo trudności z zajściem w ciążę.',
+      'Również gdy nieregularnym lub brakującym okresom towarzyszy przybieranie na wadze, zmęczenie, nasilone owłosienie na twarzy, przetłuszczająca się lub sucha skóra albo trudności z zajściem w ciążę.',
     ].join(' '),
     urgent:
-      'Jeszcze tego samego dnia skontaktuj się z lekarzem, jeśli ból jest silny lub gorszy niż zwykle i leki przeciwbólowe nie pomagają albo jeśli okres nie przyszedł, a pojawiły się nietypowe krwawienie i ból brzucha. Zadzwoń pod 112, jeśli krwawisz bardzo obficie i robi Ci się słabo, kręci Ci się w głowie lub źle się czujesz, a także jeśli jesteś w ciąży i krwawisz, a do tego masz silny ból, ból barku, uczucie omdlewania, zawroty głowy lub obfite krwawienie.',
+      'Jeszcze tego samego dnia skontaktuj się z lekarzem, jeśli ból jest silny lub gorszy niż zwykle i leki przeciwbólowe nie pomagają albo jeśli okres nie przyszedł, a pojawiły się nietypowe krwawienie i ból brzucha. Zadzwoń pod 112, jeśli krwawisz bardzo obficie i robi Ci się słabo, kręci Ci się w głowie lub źle się czujesz, a także jeśli jesteś w ciąży i krwawisz, a do tego masz silny ból, ból barku, uczucie, że zaraz zemdlejesz, zawroty głowy lub obfite krwawienie.',
     toDoctor: 'Podsumowanie dla lekarza',
   },
 
@@ -370,7 +370,7 @@ export const pl = {
     range: 'Daty',
     badDates: {
       missing: 'Wybierz obie daty.',
-      future: 'Data końcowa nie może być późniejsza niż dzisiaj.',
+      future: 'Data końcowa nie może być późniejsza niż dzisiejsza.',
       order: 'Data początkowa nie może być późniejsza niż końcowa.',
     },
     from: 'Od',
@@ -389,7 +389,7 @@ export const pl = {
     ongoing: 'trwa',
     noEnd: 'bez daty końca',
     lastBleeding: (date: string) => `krwawienie zapisane do ${date}`,
-    stillGoingOn: (date: string) => `potwierdzone, że trwa: ${date}`,
+    stillGoingOn: (date: string) => `krwawienie trwało jeszcze ${date}`,
     notComplete: (date: string) => `niezakończony do ${date}`,
     uncertain: (date: string, before: string) => `${date} (niepewna; poprzednia zaczęła się ${before})`,
     earlier: (date: string, bleeding: string, flow: string) =>
@@ -447,7 +447,7 @@ export const pl = {
     removeAsk: 'Usunąć ten wpis?',
     removed: 'Wpis usunięty.',
     code: 'Sprawdź, czy masz zapisany kod odzyskiwania.',
-    future: (date: string) => `Jeden z wpisów ma datę późniejszą niż dzisiaj. Popraw: ${date}.`,
+    future: (date: string) => `Jeden z wpisów ma datę późniejszą niż dzisiejsza. Popraw: ${date}.`,
     open: 'Otwórz kopię zapasową',
     removeFuture: 'Usuń ten wpis',
   },
@@ -625,7 +625,7 @@ export const pl = {
     damaged: 'Ta kopia jest uszkodzona i nie da się jej odczytać.',
     notFound: 'Nie ma kopii dla tego kodu. Sprawdź, czy w kodzie nie ma literówki.',
     newer: 'Ta kopia pochodzi z nowszej wersji aplikacji. Najpierw zaktualizuj aplikację.',
-    future: 'Ta kopia ma daty późniejsze niż dzisiaj. Sprawdź datę w telefonie.',
+    future: 'Ta kopia ma daty późniejsze niż dzisiejsza. Sprawdź datę w telefonie.',
   },
 
   import: {
@@ -655,7 +655,7 @@ export const pl = {
     reasons: {
       date: 'nie da się odczytać daty',
       order: 'koniec jest przed początkiem',
-      future: 'data jest późniejsza niż dzisiaj',
+      future: 'data jest późniejsza niż dzisiejsza',
       overlap: 'nakłada się na inny okres',
       duplicate: 'ten okres już jest zapisany',
       long: 'okres trwałby ponad 14 dni; sprawdź daty',
