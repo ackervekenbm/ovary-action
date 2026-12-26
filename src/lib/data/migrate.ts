@@ -4,10 +4,16 @@
 // Brings a stored or restored document up to this version's shape.
 import { docSchema, type Doc } from '../cycle/types.ts'
 
-export const VERSION = 1
+export const VERSION = 2
 
-// migrations[n] turns a version n document into version n + 1. There is none yet.
-export const migrations: Record<number, (doc: unknown) => unknown> = {}
+// migrations[n] turns a version n document into version n + 1.
+export const migrations: Record<number, (doc: unknown) => unknown> = {
+  // The switch for the days a period may also fall on.
+  1: (doc) => {
+    const old = doc as { settings: object }
+    return { ...old, version: 2, settings: { ...old.settings, showPossible: true } }
+  },
+}
 
 export class NewerDataError extends Error {
   override name = 'NewerDataError'

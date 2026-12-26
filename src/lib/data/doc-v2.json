@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "periods": [
+    { "start": "2025-01-01", "end": "2025-01-05", "missedBefore": false },
+    { "start": "2025-01-12", "end": "2025-01-16", "closeOk": true },
+    { "start": "2025-04-02", "runningOn": "2025-04-10", "missedBefore": true }
+  ],
+  "days": {
+    "2025-01-01": { "flow": "none", "moods": ["calm", "happy", "irritable"], "energy": 1, "note": "Made up." },
+    "2025-01-02": { "flow": "spotting", "moods": ["low", "anxious", "upAndDown"], "energy": 2 },
+    "2025-01-03": { "flow": "light", "energy": 3, "symptoms": ["tired", "bloating", "cramps", "headache", "soreBreasts"] },
+    "2025-01-04": { "flow": "medium", "energy": 4, "symptoms": ["backPain", "spots", "poorSleep", "bleedingAfterSex"] },
+    "2025-01-05": { "flow": "heavy", "energy": 5, "painStoppedMe": true, "unprotectedSex": true, "emergencyPill": true }
+  },
+  "pauses": [
+    { "from": "2023-01-01", "to": "2023-02-01", "reason": "hormonal" },
+    { "from": "2023-03-01", "to": "2023-04-01", "reason": "pregnancy" },
+    { "from": "2023-05-01", "to": "2023-06-01", "reason": "afterBirth" },
+    { "from": "2023-07-01", "to": "2023-08-01", "reason": "breastfeeding" },
+    { "from": "2023-09-01", "to": "2023-10-01", "reason": "miscarriage" },
+    { "from": "2025-05-01", "reason": "none" }
+  ],
+  "settings": {
+    "language": "pl",
+    "theme": "watercolour",
+    "weekStart": 1,
+    "showFertile": true,
+    "showPossible": true,
+    "showSex": false,
+    "birthYear": 1995,
+    "typicalCycle": 28,
+    "birthControl": "condoms"
+  }
+}

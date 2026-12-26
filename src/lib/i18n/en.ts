@@ -500,6 +500,7 @@ export const en = {
     weekStart: 'Week starts on',
     sunday: 'Sunday',
     monday: 'Monday',
+    showPossible: 'Show days your period may also fall on',
     showSex: 'Show unprotected sex',
     appearance: 'Appearance',
     language: 'Language',

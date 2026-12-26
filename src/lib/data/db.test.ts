@@ -6,7 +6,7 @@ import { openDB } from 'idb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyDoc } from '../cycle/types.ts'
 import { copyBeforeUpdate, DB_NAME, edit, load, meta, replaceDoc, undoReplace, wipe } from './db.ts'
-import { migrations, NewerDataError } from './migrate.ts'
+import { migrations, NewerDataError, VERSION } from './migrate.ts'
 
 const note = (date: string, text: string) => edit((d) => void (d.days[date] = { note: text }))
 // Past the app's own checks, as another version of the app would.
@@ -150,7 +150,7 @@ describe('a dead connection', () => {
 
 describe('other versions', () => {
   it('refuses newer data and does not touch it', async () => {
-    const newer = { version: 2, something: 'new' }
+    const newer = { version: VERSION + 1, something: 'new' }
     await put(newer)
     await expect(load()).rejects.toThrow(NewerDataError)
     await expect(note('2026-12-01', 'a')).rejects.toThrow(NewerDataError)
@@ -162,7 +162,7 @@ describe('other versions', () => {
     const old = { ...emptyDoc(), version: 0 }
     migrations[0] = (d) => Object.assign(d as object, { version: 1 })
     await put(old)
-    expect((await load())!.version).toBe(1)
+    expect((await load())!.version).toBe(VERSION)
     expect(await get('beforeMigration0')).toEqual(old)
     expect(await get('current')).toEqual(emptyDoc())
   })
@@ -178,7 +178,7 @@ describe('other versions', () => {
   it('does not undo over newer data', async () => {
     await note('2026-12-01', 'a')
     await replaceDoc(emptyDoc())
-    const newer = { version: 2, something: 'new' }
+    const newer = { version: VERSION + 1, something: 'new' }
     await put(newer)
     await expect(undoReplace()).rejects.toThrow(NewerDataError)
     expect(await get('current')).toEqual(newer)

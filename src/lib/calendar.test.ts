@@ -47,6 +47,8 @@ describe('marks', () => {
 
   it('underlines the days a period may also fall on', () => {
     expect(at(demo(), '2026-12-23')).toMatchObject({ band: null, possible: true })
+    expect(at(set({ showPossible: false }), '2026-12-23')).toMatchObject({ band: null, possible: false })
+    expect(at(set({ showPossible: false }), '2026-12-25')).toMatchObject({ band: 'expected' })
   })
 
   it('lets a period win over fertile days', () => {

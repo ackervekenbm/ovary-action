@@ -489,6 +489,7 @@ export const pl = {
     weekStart: 'Pierwszy dzień tygodnia',
     sunday: 'niedziela',
     monday: 'poniedziałek',
+    showPossible: 'Pokazuj dni, w które okres też może wypaść',
     showSex: 'Pokazuj seks bez zabezpieczenia',
     appearance: 'Wygląd',
     language: 'Język',

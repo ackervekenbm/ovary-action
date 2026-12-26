@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELETE, GET, PUT } from '../../routes/api/backup/+server.ts'
 import { edit, load, meta, undoReplace, wipe } from '../data/db.ts'
 import { addDays, today } from '../cycle/dates.ts'
-import { NewerDataError } from '../data/migrate.ts'
+import { NewerDataError, VERSION } from '../data/migrate.ts'
 import {
   backupFile,
   backupNow,
@@ -433,7 +433,7 @@ describe('restore', () => {
 
   it('refuses newer data and dates after today, changing nothing', async () => {
     const { base } = await keysFrom(code)
-    const newer = await seal(base, { ...(await load())!, version: 2 } as never)
+    const newer = await seal(base, { ...(await load())!, version: VERSION + 1 } as never)
     await expect(restoreFile(code, newer)).rejects.toThrow(NewerDataError)
     const saved = await backupFile()
     day('2026-11-01')

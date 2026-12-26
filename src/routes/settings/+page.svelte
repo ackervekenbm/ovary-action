@@ -200,6 +200,7 @@
       </select>
     </label>
   </li>
+  {@render toggle(m.settings.showPossible, settings.showPossible, (on) => set('showPossible', on))}
   {@render toggle(m.settings.showSex, settings.showSex, (on) => set('showSex', on))}
 </ul>
 
