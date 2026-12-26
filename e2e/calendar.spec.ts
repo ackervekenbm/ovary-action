@@ -136,3 +136,11 @@ test('the page title says nothing about the day being viewed', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('1 Dec')
   await expect(page).toHaveTitle('Day · Ovary Action')
 })
+
+test('the expected range starts today once its first day has passed', async ({ page }) => {
+  await seed(page, demoDoc())
+  await expect(page.locator('#circle')).toContainText(/Expected 23\s*–\s*27 Dec/)
+  await page.clock.setFixedTime(new Date('2026-12-24T09:41:00'))
+  await page.reload()
+  await expect(page.locator('#circle')).toContainText(/Expected 24\s*–\s*27 Dec/)
+})

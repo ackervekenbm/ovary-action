@@ -61,7 +61,10 @@ export const fmtTime = (ms: number): string =>
 export const locale = (): string => locales[current]
 
 export const fmtRange = (from: string, to: string, style: 'dayMonth' | 'short' | 'full' = 'dayMonth'): string =>
-  genitive(formatter(styles[style]).formatRange(Date.parse(from), Date.parse(to)), style)
+  // Around New Year `formatRange` adds both years, which a short range has no room for.
+  style === 'short' && from.slice(0, 4) !== to.slice(0, 4)
+    ? `${fmtDate(from, style)} – ${fmtDate(to, style)}`
+    : genitive(formatter(styles[style]).formatRange(Date.parse(from), Date.parse(to)), style)
 
 // A period with no end, in words: what it is, then what was logged or said about it, if anything.
 export function openPeriod(

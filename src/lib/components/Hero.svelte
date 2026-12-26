@@ -25,8 +25,10 @@
 
   type Face = { number?: number; words: string; small?: string[] }
   function periodFace(): Face {
+    // From today on, as on the calendar: earlier days have passed without a period.
+    const from = () => (a.next[0]!.from > app.today ? a.next[0]!.from : app.today)
     const expected = () => [
-      m.calendar.expected(fmtRange(a.next[0]!.from, a.next[0]!.to, 'short')),
+      m.calendar.expected(fmtRange(from(), a.next[0]!.to, 'short')),
       ...(a.basis === 'typed' ? [m.calendar.fromEstimate] : []),
     ]
     switch (now.kind) {
