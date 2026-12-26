@@ -8,6 +8,7 @@
   import type { Pause, PauseReason } from '#lib/cycle/types.ts'
   import { endPause, openPause, pauseProblem } from '#lib/data/forms.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
 
@@ -20,6 +21,8 @@
   let failed = $state(false)
   let removing = $state('')
   let first = $state<HTMLElement>()
+  let lastInput = $state<HTMLInputElement>()
+  const id = $props.id()
 
   const pauses = $derived(app.doc.pauses.toSorted((a, b) => b.from.localeCompare(a.from)))
   // Only a pause with a reason starts the history again.
@@ -39,6 +42,18 @@
     first?.focus()
   }
 
+  function cancel() {
+    editing = null
+    removing = ''
+    void finished()
+  }
+
+  async function clearLast() {
+    to = ''
+    await tick()
+    lastInput?.focus()
+  }
+
   function save(event: SubmitEvent) {
     event.preventDefault()
     void once(async () => {
@@ -53,7 +68,10 @@
         if (at < 0) d.pauses.push(next)
         else d.pauses[at] = next
       }))
-      if (!failed) editing = null
+      if (!failed) {
+        editing = null
+        await finished(m.log.saved)
+      }
       return !failed
     })
   }
@@ -61,7 +79,10 @@
   const remove = (start: string) =>
     once(async () => {
       failed = !(await app.save((d) => void (d.pauses = d.pauses.filter((p) => p.from !== start))))
-      if (!failed) removing = ''
+      if (!failed) {
+        removing = ''
+        await finished(m.log.saved)
+      }
       return !failed
     })
 
@@ -69,6 +90,7 @@
     once(async () => {
       const [start, today] = [current!.from, app.today]
       failed = !(await app.save((d) => endPause(d, start, today)))
+      if (!failed) await finished(m.log.saved)
       return !failed
     })
 </script>
@@ -78,7 +100,7 @@
   {#if failed}<SaveError />{/if}
 
   {#if current && editing === null}
-    <button type="button" class="pill" onclick={end}>{m.pause.end}</button>
+    <button type="button" class="pill end" onclick={end}>{m.pause.end}</button>
   {/if}
 
   {#if !pauses.length}<p>{m.pause.none}</p>{/if}
@@ -99,7 +121,7 @@
             <p>{m.pause.removeAsk}</p>
             <div class="buttons">
               <button type="button" class="ghost danger" onclick={() => remove(p.from)}>{m.common.remove}</button>
-              <button type="button" class="ghost" onclick={() => (removing = '')}>{m.common.cancel}</button>
+              <button type="button" class="ghost" onclick={cancel}>{m.common.cancel}</button>
             </div>
           </div>
         {/if}
@@ -118,14 +140,26 @@
         </select>
       </label>
       <p class="hint" role="status">{effect(reason)}</p>
-      <label>{m.pause.from}<input class="field" type="date" max={app.today} bind:value={from} /></label>
-      <label>{m.pause.to}<input class="field" type="date" min={from} bind:value={to} /></label>
-      {#if to}<button type="button" class="ghost" onclick={() => (to = '')}>{m.pause.noEnd}</button>{/if}
-      {#if wrong}<p class="wrong" role="alert">{wrong}</p>{/if}
+      <label>
+        {m.pause.from}
+        <input class="field" type="date" max={app.today} bind:value={from} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} />
+      </label>
+      <label>
+        {m.pause.to}
+        <input class="field" type="date" min={from} bind:value={to} bind:this={lastInput} aria-invalid={!!wrong} />
+      </label>
+      {#if to}<button type="button" class="ghost" onclick={clearLast}>{m.pause.noEnd}</button>{/if}
+      {#if wrong}<p {id} class="wrong" role="alert">{wrong}</p>{/if}
       <div class="buttons">
         <button class="pill">{editing ? m.common.save : m.pause.start}</button>
-        <button type="button" class="ghost" onclick={() => (editing = null)}>{m.common.cancel}</button>
+        <button type="button" class="ghost" onclick={cancel}>{m.common.cancel}</button>
       </div>
     </form>
   {/if}
 </SettingsPage>
+
+<style>
+  .end {
+    margin-bottom: 0.75rem;
+  }
+</style>

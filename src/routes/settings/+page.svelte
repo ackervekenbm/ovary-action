@@ -8,6 +8,7 @@
   import type { BirthControl, Doc, Settings } from '#lib/cycle/types.ts'
   import { endPause, openPause, parseNumber, pastPill, pauseProblem, yearRange } from '#lib/data/forms.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { detectLanguage, fmtDate, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
   import { themes } from '#lib/themes/index.ts'
@@ -77,6 +78,7 @@
         }))
       if (!ok) return false
       question = ''
+      await finished(m.log.saved)
       return true
     })
   const stopPause = () =>
@@ -84,9 +86,16 @@
       const [start, today] = [pause!.from, app.today]
       if (!(await save((d) => endPause(d, start, today)))) return false
       question = ''
+      await finished(m.log.saved)
       return true
     })
 
+  function notNow() {
+    question = ''
+    void finished()
+  }
+
+  const id = $props.id()
   const recovery = $derived(status?.code && status.confirmed ? m.recovery.confirmed : m.recovery.notConfirmed)
 </script>
 
@@ -126,25 +135,25 @@
         <div class="card stack">
           <p>{m.pause.offer}</p>
           <p class="hint">{m.pause.restarts}</p>
-          <label>{m.pause.fromToday}<input class="field" type="date" max={app.today} bind:value={from} /></label>
-          {#if wrong}<p class="wrong" role="alert">{wrong}</p>{/if}
+          <label>{m.pause.fromToday}<input class="field" type="date" max={app.today} bind:value={from} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} /></label>
+          {#if wrong}<p {id} class="wrong" role="alert">{wrong}</p>{/if}
           <div class="buttons">
             <button type="button" class="pill" onclick={() => startPause(from)}>{m.pause.start}</button>
-            <button type="button" class="ghost" onclick={() => (question = '')}>{m.pause.notNow}</button>
+            <button type="button" class="ghost" onclick={notNow}>{m.pause.notNow}</button>
           </div>
         </div>
       {:else if question === 'past' && past}
         <div class="card stack">
           <p>{m.pause.askPast}</p>
           <p class="hint">{m.pause.restarts}</p>
-          <label>{m.pause.fromToday}<input class="field" type="date" max={past.to} bind:value={from} /></label>
-          {#if wrong}<p class="wrong" role="alert">{wrong}</p>{/if}
+          <label>{m.pause.fromToday}<input class="field" type="date" max={past.to} bind:value={from} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} /></label>
+          {#if wrong}<p {id} class="wrong" role="alert">{wrong}</p>{/if}
           <button type="button" class="ghost" onclick={() => startPause(past.first, past.to)}>
             {(past.afterPause ? m.pause.fromLastPause : m.pause.fromFirstPeriod)(fmtDate(past.first, 'full'))}
           </button>
           <div class="buttons">
             <button type="button" class="pill" onclick={() => startPause(from, past.to)}>{m.common.save}</button>
-            <button type="button" class="ghost" onclick={() => (question = '')}>{m.pause.notNow}</button>
+            <button type="button" class="ghost" onclick={notNow}>{m.pause.notNow}</button>
           </div>
         </div>
       {:else if question === 'end' && pause}
@@ -152,7 +161,7 @@
           <p>{m.pause.reasons[pause.reason]}: {fmtDate(pause.from, 'full')}</p>
           <div class="buttons">
             <button type="button" class="pill" onclick={stopPause}>{m.pause.end}</button>
-            <button type="button" class="ghost" onclick={() => (question = '')}>{m.pause.notNow}</button>
+            <button type="button" class="ghost" onclick={notNow}>{m.pause.notNow}</button>
           </div>
         </div>
       {/if}
@@ -169,10 +178,11 @@
           placeholder={m.settings.notSet}
           value={settings[key] ?? ''}
           aria-invalid={bad[key]}
+          aria-describedby={bad[key] ? `${id}-${key}` : undefined}
           onchange={(e) => number(key, e.currentTarget)}
         />
       </label>
-      {#if bad[key]}<p class="wrong" role="alert">{reason}</p>{/if}
+      {#if bad[key]}<p id="{id}-{key}" class="wrong" role="alert">{reason}</p>{/if}
     </li>
   {/each}
   {@render toggle(m.settings.showFertile, settings.showFertile, (on) => set('showFertile', on))}
@@ -227,7 +237,8 @@
 
 <style>
   .number {
-    width: 7rem;
+    width: 8.5rem;
+    margin-left: auto;
   }
   p.wrong {
     margin: 0 0 0.5rem;

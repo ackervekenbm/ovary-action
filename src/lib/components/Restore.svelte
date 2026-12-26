@@ -11,6 +11,7 @@
   import { undoReplace } from '#lib/data/db.ts'
   import { overview } from '#lib/data/forms.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { fmtDate, fmtTime, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
 
@@ -46,6 +47,8 @@
       problem = restoreMessage(e)
     }
     busy = false
+    // A problem is an alert already.
+    await finished(preview && [m.restore.preview(preview.periods, preview.entries), has() ? m.restore.replaces : ''].join(' '))
   }
 
   function find(event: SubmitEvent) {
@@ -63,9 +66,7 @@
 
   async function file(input: HTMLInputElement) {
     const chosen = input.files?.[0]
-    // So that the same file can be chosen again.
     const text = chosen && chosen.size <= 20_000_000 ? chosen.text() : undefined
-    input.value = ''
     if (!chosen) return
     versions = []
     await look(async () => {
@@ -94,6 +95,7 @@
       done = 'restored'
       undoable = before
       if (!before) onrestored?.(problem)
+      await finished()
       return true
     })
 
@@ -107,6 +109,7 @@
       }
       await app.reload()
       done = 'undone'
+      await finished()
       return true
     }, true)
 </script>
@@ -121,7 +124,8 @@
   </form>
   <label>
     {m.restore.chooseFile}
-    <input type="file" onchange={(e) => file(e.currentTarget)} />
+    <!-- Emptied before choosing, not after: the name stays on screen, and the same file can be chosen again. -->
+    <input type="file" onclick={(e) => (e.currentTarget.value = '')} onchange={(e) => file(e.currentTarget)} />
   </label>
   {#if versions.length > 1}
     <label>
@@ -154,11 +158,6 @@
   .card {
     width: 100%;
     margin: 0;
-  }
-  input[type='file'] {
-    min-height: 2.75rem;
-    max-width: 100%;
-    font: inherit;
   }
   p:empty {
     display: none;

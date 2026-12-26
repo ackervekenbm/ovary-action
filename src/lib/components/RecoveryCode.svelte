@@ -5,6 +5,7 @@
 <script lang="ts">
   import { confirmCode } from '#lib/backup/client.ts'
   import { backups } from '#lib/backup/status.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { m } from '#lib/i18n/index.svelte.ts'
 
   let typed = $state('')
@@ -37,6 +38,7 @@
     }
     await backups.refresh()
     busy = false
+    await finished()
   }
 </script>
 

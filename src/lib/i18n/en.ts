@@ -387,6 +387,7 @@ export const en = {
 
   // What goes in the summary: https://pmc.ncbi.nlm.nih.gov/articles/PMC10952771/
   doctor: {
+    table: 'Periods and cycles',
     title: 'Summary for a doctor',
     threeMonths: '3 months',
     sixMonths: '6 months',
@@ -609,6 +610,7 @@ export const en = {
   },
 
   recovery: {
+    shown: 'The recovery code is now shown.',
     check: 'Check',
     checking: 'Checking…',
     checkFailed: "That couldn't be saved. Try again.",
@@ -745,6 +747,7 @@ export const en = {
   },
 
   errors: {
+    cantOpen: 'Can’t open your entries',
     notSaved: 'Not saved. What you typed is still here; try again.',
     storageFull: "The phone's storage may be full.",
     loadFailed: "Your entries can't be opened right now. Close the app and open it again.",
