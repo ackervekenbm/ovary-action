@@ -9,6 +9,14 @@
 		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
 		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15171e" />
 		<title>Ovary Action</title>
+		<!-- Not part of the app, so that it runs when the app does not: the service worker counts the openings that
+		     show nothing. The app clears it once its first screen is up. -->
+		<script nonce="%sveltekit.nonce%">
+			window.stuckTimer = setTimeout(() => {
+				if (document.visibilityState === 'visible')
+					navigator.serviceWorker?.ready.then((registration) => registration.active.postMessage('stuck'))
+			}, 5000)
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

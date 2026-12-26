@@ -713,6 +713,9 @@ export const en = {
     ready: 'A new version is ready.',
     now: 'Update',
     later: 'Later',
+    failed: 'The update didn’t work. Try again.',
+    noCopy: 'A copy of your entries couldn’t be saved first. Updating doesn’t change your entries.',
+    anyway: 'Update anyway',
   },
 
   errors: {

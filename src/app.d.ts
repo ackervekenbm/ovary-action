@@ -5,6 +5,11 @@
 declare global {
   namespace App {}
 
+  // Set in app.html, for the service worker's sake.
+  interface Window {
+    stuckTimer?: ReturnType<typeof setTimeout>
+  }
+
   // Build facts, from `define` in vite.config.ts
   const __BUILD_SHA__: string
   const __BUILD_TIME__: string

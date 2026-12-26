@@ -703,6 +703,9 @@ export const pl = {
     ready: 'Jest nowa wersja.',
     now: 'Zaktualizuj',
     later: 'Później',
+    failed: 'Aktualizacja się nie udała. Spróbuj ponownie.',
+    noCopy: 'Nie udało się najpierw zapisać kopii wpisów. Aktualizacja nie zmienia wpisów.',
+    anyway: 'Zaktualizuj mimo to',
   },
 
   errors: {
