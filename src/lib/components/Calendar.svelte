@@ -43,6 +43,7 @@
       mk.band === 'expected' && say.expected,
       mk.band === 'fertile' && (mk.coming ? say.fertileAhead : say.fertilePast),
       mk.likeliest && say.likeliest,
+      mk.ovulation && say.ovulation,
       mk.possible && say.possible,
       mk.entry && say.entry,
       mk.sex && say.sex,

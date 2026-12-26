@@ -3,7 +3,7 @@
 
 // The typical hormone curve over one cycle: one shape for the small card and the chart.
 // Source: the texts under `day` in i18n/en.ts. It is typical, never measured in the user.
-import type { Analysis, DayInfo } from './cycle/analyse.ts'
+import { ovulationDay, type Analysis, type DayInfo } from './cycle/analyse.ts'
 
 // Drawn in a box of 74 by 38, from x 2 (day 1) to x 74 (the next day 1).
 export const BOX = { width: 74, height: 38 }
@@ -13,10 +13,10 @@ export const curveX = (position: number) => 2 + position * 72
 // Just after the oestrogen peak.
 export const OVULATION = 32 / 72
 
-// Where a cycle day falls, from 0 to 1. Ovulation is estimated 14 days before the next period.
+// Where a cycle day falls, from 0 to 1.
 // `end` is the day drawn at 1: later than `length` when the fertile days reach that far.
 function dayPosition(day: number, length: number, end: number): number {
-  const ovulation = Math.max(length - 14, 2)
+  const ovulation = ovulationDay(length)
   const at =
     day <= ovulation
       ? ((day - 1) / (ovulation - 1)) * OVULATION

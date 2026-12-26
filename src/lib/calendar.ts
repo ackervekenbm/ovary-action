@@ -25,7 +25,7 @@ export function shownDay(a: Analysis, doc: Doc, date: string): DayInfo {
   // The other phases are placed by the fertile estimate, so they would show where it is.
   // An open period's usual length is placed like a phase, so only its logged days keep theirs.
   const phase = info.phase === 'overdue' || (info.phase === 'period' && info.period === 'logged') ? info.phase : null
-  return { ...info, fertile: null, fertileDays: undefined, chance: 'unknown', phase }
+  return { ...info, fertile: null, fertileDays: undefined, ovulation: false, chance: 'unknown', phase }
 }
 
 // Why the chance on a day can't be estimated. Today's reasons hold only from the running cycle on,
@@ -52,6 +52,7 @@ export type Marks = {
   ends: boolean
   coming: boolean // fertile days after today are outlined, not filled
   likeliest: boolean
+  ovulation: boolean // the one day it is estimated on
   possible: boolean // a period may also fall here
   entry: boolean
   sex: boolean
@@ -77,6 +78,7 @@ export function marks(a: Analysis, doc: Doc, date: string): Marks {
     ends: !!band && shape(bandOn(addDays(date, 1))) !== shape(band),
     coming: date > a.today,
     likeliest: band === 'fertile' && info.fertile === 'higher',
+    ovulation: !!info.ovulation,
     possible: showPossible && info.period === 'possible',
     entry: Object.keys(day ?? {}).some((key) => !hidden.includes(key)),
     sex: showSex && !!day?.unprotectedSex,

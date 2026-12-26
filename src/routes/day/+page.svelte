@@ -9,6 +9,7 @@
   import ChanceMeter from '#lib/components/ChanceMeter.svelte'
   import HormoneChart from '#lib/components/HormoneChart.svelte'
   import { inPause } from '#lib/cycle/analyse.ts'
+  import { addDays } from '#lib/cycle/dates.ts'
   import { patterns, patternsFor } from '#lib/cycle/patterns.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, language, m } from '#lib/i18n/index.svelte.ts'
@@ -34,6 +35,13 @@
 
   const position = $derived(curvePosition(info, a))
   const fertile = $derived(fertileBand(info))
+  // Sperm can live 7 days, so the fertile days begin that long before the first day ovulation can fall on.
+  const ovulation = $derived.by(() => {
+    const { fertileDays: days, cycleDay } = info
+    if (!info.ovulation || !days) return ''
+    const on = (day: number) => fmtDate(addDays(date, day - cycleDay!), 'dayMonth')
+    return m.chance.ovulation(on(Math.max(days.from + 7, 1)), on(days.to))
+  })
   const own = $derived(phase && phase !== 'overdue' ? patternsFor(patterns(app.doc, a), info) : null)
 
   const about = $derived(
@@ -84,6 +92,7 @@
       <h2>{m.calendar.cards.chance}: {m.chance.level[info.chance].toLocaleLowerCase(language())}</h2>
       <p>
         {info.chance === 'unknown' ? m.chance.why[whyUnknown(a, date, app.doc.settings.showSex)] : m.chance.explain[info.chance]}
+        {ovulation}
         {m.chance.fromDates}
       </p>
     </div>

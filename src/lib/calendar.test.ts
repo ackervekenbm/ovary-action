@@ -64,7 +64,7 @@ describe('marks', () => {
     for (const week of [...monthGrid('2026-11', 0), ...monthGrid('2026-12', 0)])
       for (const date of week) {
         const found = marks(a, doc, date)
-        expect([found.band === 'fertile', found.likeliest], date).toEqual([false, false])
+        expect([found.band === 'fertile', found.likeliest, found.ovulation], date).toEqual([false, false, false])
         const info = shownDay(a, doc, date)
         expect([info.fertile, info.phase === 'fertile'], date).toEqual([null, false])
       }

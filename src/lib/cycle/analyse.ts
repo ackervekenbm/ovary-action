@@ -64,6 +64,7 @@ export type DayInfo = {
   estimatedDay: boolean
   period: 'logged' | 'expected' | 'possible' | null
   fertile: 'possible' | 'higher' | null
+  ovulation?: boolean // the one day it is estimated on; it can fall on others
   chance: 'higher' | 'possible' | 'lower' | 'unknown'
   phase: 'period' | 'after' | 'fertile' | 'luteal' | 'late' | 'overdue' | null
 }
@@ -89,6 +90,10 @@ function recent<T extends { start: string }>(items: T[], today: string): T[] {
   const year = monthsBefore(today, 12)
   return items.filter((i) => i.start >= year).slice(-6)
 }
+
+// The cycle day ovulation is estimated on: 14 days before the end of the cycle, but never on its first.
+// https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/
+export const ovulationDay = (length: number) => Math.max(length - 14, 2)
 
 export const inPause = (pauses: Pause[], date: string) => pauses.some((p) => p.from <= date && (!p.to || date <= p.to))
 
@@ -367,13 +372,16 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
     else phase = day > spec.median - 5 ? 'late' : 'luteal'
   }
 
+  const fertile = period === 'logged' || period === 'expected' ? null : level
+
   return {
     cycleDay: day,
     length: spec?.median,
     fertileDays: spec ? fertileDays : undefined,
     estimatedDay: ahead >= 0,
     period,
-    fertile: period === 'logged' || period === 'expected' ? null : level,
+    fertile,
+    ovulation: !!fertile && day === ovulationDay(spec!.median),
     // In a coming cycle the start can still move, and with it the fertile days.
     chance: !spec ? 'unknown' : (level ?? (spec.regular && ahead < 0 && !shifts ? 'lower' : 'unknown')),
     phase,

@@ -771,3 +771,31 @@ describe('hormonal birth control without a pause', () => {
     expect(analyse(ended, '2026-12-09').hormonal).toBe(true)
   })
 })
+
+describe('the estimated day of ovulation', () => {
+  const marked = (doc: Doc, today: string, from: string, to: string) => {
+    const a = analyse(doc, today)
+    return span(from, to).filter((d) => dayInfo(a, d).ovulation)
+  }
+
+  it('is one day in every cycle: by its own length once finished, else by the usual one', () => {
+    // Cycles from 28 October (30 days) and 27 November; the next is likely on 25 December.
+    expect(marked(demo(), '2026-12-09', '2026-10-28', '2027-01-20')).toEqual(['2026-11-12', '2026-12-10', '2027-01-07'])
+  })
+
+  it('is given for irregular cycles too, within their fertile days', () => {
+    const lengths = [24, 27, 20, 31, 25]
+    const doc = docOf(fromLengths(lengths))
+    const start = doc.periods.at(-1)!.start
+    const a = analyse(doc, addDays(start, 22))
+    expect(a.regularity).toBe('irregular')
+    expect(marked(doc, addDays(start, 22), start, addDays(start, 24))).toEqual([addDays(start, 10)])
+    expect(dayInfo(a, addDays(start, 10))).toMatchObject({ fertile: 'possible', fertileDays: { from: -3, to: 21 } })
+  })
+
+  it('is left out where fertile days are not estimated', () => {
+    const all = (doc: Doc) => marked(doc, '2026-12-09', '2026-05-01', '2027-02-28')
+    expect(all({ ...demo(), settings: { ...demo().settings, birthControl: 'hormonal' } })).toEqual([])
+    expect(all({ ...demo(), periods: demo().periods.slice(-1) })).toEqual([])
+  })
+})
