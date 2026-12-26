@@ -10,6 +10,7 @@ Fixes #
   - [ ] `npm run build`
   - [ ] `npm test`
   - [ ] Tests added or updated
+- [ ] 💾 Stored data unchanged, or a tested migration alone in this PR
 - [ ] 📖 Docs updated, or not affected
   - [ ] README
   - [ ] AGENTS.md files and `docs/agents/`

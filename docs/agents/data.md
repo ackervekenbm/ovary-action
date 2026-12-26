@@ -19,6 +19,12 @@ does not know is refused, never silently dropped.
 - `meta` holds things about the app (the recovery code, backup state, first
   start). It is not part of the document or of a backup.
 
+## `main` is live
+
+People run `:latest` and may update every night, so a merge can be on a phone
+the next day, with data that exists nowhere else. Merge only what you would
+trust with that.
+
 ## A migration
 
 Any change that an older release would refuse needs one: a new field, a new code
@@ -28,7 +34,14 @@ in a list, a new language, a changed shape.
    `docSchema` and `emptyDoc`.
 2. Add `migrations[n]`, turning a version `n` document into `n + 1`. It must
    work on every document version `n` ever wrote.
-3. Test it with a made-up version `n` document (`db.test.ts` shows how).
+3. Test it with made-up version `n` documents (`db.test.ts` shows how), and with
+   `doc-v1.json`, which holds every field of version 1. Add a
+   `doc-v<n + 1>.json` for the new version; never edit an older one.
+4. Commit the new `schema-v<n + 1>.json` that the tests write.
+
+`migrate.test.ts` fails when the stored shape changes while `VERSION` stays the
+same. Don't update that snapshot to make it pass, unless only the way zod prints
+it changed.
 
 The app keeps a copy of the old document (`beforeMigration<n>`) in the same
 transaction, and restores of older backups run the same steps.
