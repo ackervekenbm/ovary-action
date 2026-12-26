@@ -48,7 +48,9 @@
     }
     busy = false
     // A problem is an alert already.
-    await finished(preview && [m.restore.preview(preview.periods, preview.entries), has() ? m.restore.replaces : ''].join(' '))
+    // Not `preview`: she may have left, and a closed page's $derived no longer counts.
+    const seen = found && overview(found.doc)
+    await finished(seen && [m.restore.preview(seen.periods, seen.entries), has() ? m.restore.replaces : ''].join(' '))
   }
 
   function find(event: SubmitEvent) {

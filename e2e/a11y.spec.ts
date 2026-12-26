@@ -245,3 +245,27 @@ test('a heading that gets the focus draws no box', async ({ page }) => {
   await expect(title).toBeFocused()
   await expect(title).toHaveCSS('outline-style', 'none')
 })
+
+test('an answer that comes after she left the page moves nothing', async ({ page, server }) => {
+  await seed(page, demoDoc())
+  await page.goto('/settings/backup')
+  await press(button(page, 'Show the code'))
+  await expect(page.locator('.code')).toBeVisible()
+  const code = (await page.locator('.code span').allTextContents()).join('-')
+  await page.getByLabel('Recovery code').fill(code)
+  await press(button(page, 'Back up now'))
+  await expect(page.getByText('Backup saved and checked.')).toBeVisible()
+  let answer = () => {}
+  let asked = false
+  const held = new Promise<void>((done) => (answer = done))
+  server.set((path) => (path.startsWith('/api/') ? ((asked = true), held) : 'pass'))
+  await press(button(page, 'Find backups'))
+  await expect.poll(() => asked).toBe(true)
+  await page.locator('nav a[href="/insights"]').click()
+  await expect(heading(page)).toContainText('Your cycle')
+  const response = page.waitForResponse(/\/api\/backup/)
+  answer()
+  await response
+  await page.waitForTimeout(300)
+  await expect(heading(page)).not.toBeFocused()
+})

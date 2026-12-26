@@ -293,6 +293,10 @@ input[type='file'] {
     size: A4;
     margin: 14mm;
   }
+  /* The phone's text size is for the screen. */
+  html {
+    font-size: 16px !important;
+  }
   /* Black on white whatever the theme, and no app around the page. */
   html,
   body {
@@ -300,6 +304,7 @@ input[type='file'] {
     color: #111111;
   }
   nav,
+  #announced,
   .noprint {
     display: none !important;
   }
