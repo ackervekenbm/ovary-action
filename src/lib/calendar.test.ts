@@ -29,10 +29,10 @@ describe('monthGrid', () => {
 
 describe('marks', () => {
   it('keeps a band open across a week break and closes it where it ends', () => {
-    // Fertile days of the running cycle: 1 to 16 December. The 5th is a Saturday.
+    // Fertile days of the running cycle: 1 to 17 December. The 5th is a Saturday.
     expect(at(demo(), '2026-12-05')).toMatchObject({ band: 'fertile', starts: false, ends: false })
     expect(at(demo(), '2026-12-06')).toMatchObject({ band: 'fertile', starts: false, ends: false })
-    expect(at(demo(), '2026-12-16')).toMatchObject({ band: 'fertile', coming: true, ends: true })
+    expect(at(demo(), '2026-12-17')).toMatchObject({ band: 'fertile', coming: true, ends: true })
     // Expected period, 25 to 29 December, across Saturday the 26th.
     expect(at(demo(), '2026-12-25')).toMatchObject({ band: 'expected', starts: true, ends: false })
     expect(at(demo(), '2026-12-26')).toMatchObject({ band: 'expected', ends: false })

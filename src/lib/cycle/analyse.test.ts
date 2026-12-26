@@ -30,7 +30,7 @@ describe('demo on 2026-12-09', () => {
     expect(a).toMatchObject({ basis: 'history', lengths: [28, 30, 28, 28, 30], regularity: 'regular', provisional: true, unusual: null })
     expect(a).toMatchObject({ median: 28, shortest: 28, longest: 30, unreliable: false })
     expect(a.periodLength).toEqual({ usual: 5, shown: 5, min: 5, max: 6, prolonged: false })
-    expect(fertileWindow(a)).toEqual({ from: '2026-11-29', to: '2026-12-16' })
+    expect(fertileWindow(a)).toEqual({ from: '2026-11-29', to: '2026-12-17' })
   })
 
   it('lets a period day win over fertile but keeps the chance', () => {
@@ -42,8 +42,8 @@ describe('demo on 2026-12-09', () => {
     ['2026-12-08', 'higher', 'fertile'],
     ['2026-12-12', 'higher', 'fertile'],
     ['2026-12-13', 'possible', 'fertile'],
-    ['2026-12-16', 'possible', 'fertile'],
-    ['2026-12-17', 'lower', 'luteal'],
+    ['2026-12-17', 'possible', 'fertile'],
+    ['2026-12-18', 'lower', 'luteal'],
     ['2026-12-20', 'lower', 'late'],
   ])('%s: chance %s, phase %s', (date, chance, phase) => {
     expect(info(date)).toMatchObject({ chance, phase, estimatedDay: false })
@@ -199,7 +199,7 @@ describe('regularity', () => {
     const start = a.cycles.at(-1)!.start
     const day = (n: number) => dayInfo(a, addDays(start, n - 1))
     expect(day(13)).toMatchObject({ fertile: 'possible', chance: 'possible' })
-    expect(day(26)).toMatchObject({ fertile: null, chance: 'unknown' })
+    expect(day(27)).toMatchObject({ fertile: null, chance: 'unknown' })
     const ahead = span(a.today, addDays(a.today, 100)).map((d) => dayInfo(a, d))
     expect(ahead.some((i) => i.chance === 'higher' || i.chance === 'lower')).toBe(false)
     expect(ahead.some((i) => i.fertile === 'possible')).toBe(true)
@@ -568,9 +568,9 @@ describe('an open period with bleeding every day', () => {
 describe('fertile days of the running and coming cycles', () => {
   it('use the limits of the period range', () => {
     const a = of([28, 28, 28, 28, 28])
-    expect(dayInfo(a, a.today).fertileDays).toEqual({ from: 3, to: 20 })
+    expect(dayInfo(a, a.today).fertileDays).toEqual({ from: 3, to: 21 })
     // A finished cycle keeps its own length.
-    expect(dayInfo(a, '2026-01-03').fertileDays).toEqual({ from: 5, to: 18 })
+    expect(dayInfo(a, '2026-01-03').fertileDays).toEqual({ from: 5, to: 19 })
   })
 
   it('agree with the range, the cards and the circle in random histories', () => {
@@ -586,10 +586,10 @@ describe('fertile days of the running and coming cycles', () => {
       const a = analyse(doc, today)
       const note = `${round}: ${lengths} on ${today}`
       const from = Math.min(a.median! - 2, a.shortest!) - 23
-      const to = Math.max(a.median! + 2, a.longest!) - 10
+      const to = Math.max(a.median! + 2, a.longest!) - 9
       if (a.next[0]) {
         expect(daysBetween(start, a.next[0].from) - 23, note).toBe(from)
-        expect(daysBetween(start, a.next[0].to) - 10, note).toBe(to)
+        expect(daysBetween(start, a.next[0].to) - 9, note).toBe(to)
       }
       for (const d of span(start, addDays(start, 120))) {
         const i = dayInfo(a, d)
@@ -637,7 +637,7 @@ describe('the last days of a short running cycle', () => {
         lower++
         const fertile = starts.filter((s) => {
           const n = daysBetween(s, d) + 1
-          return n >= low - 23 && n <= high - 10
+          return n >= low - 23 && n <= high - 9
         })
         expect(fertile, `${round}: ${lengths} on ${today}, ${d}`).toEqual([])
       }
@@ -772,6 +772,16 @@ describe('hormonal birth control without a pause', () => {
   })
 })
 
+it('marks every day ovulation can fall on, 10 to 16 days before any start in the range, and the 7 days before it', () => {
+  for (const lengths of [[28, 28, 28], [28, 30, 28, 28, 30], [24, 27, 20, 31, 25], [35, 33, 36]]) {
+    const doc = docOf(fromLengths(lengths))
+    const a = analyse(doc, after(doc))
+    for (const next of span(a.next[0]!.from, a.next[0]!.to))
+      for (const d of span(addDays(next, -16 - 7), addDays(next, -10)))
+        if (d >= a.cycles.at(-1)!.start) expect(dayInfo(a, d).chance, `${lengths}, ${d}`).toMatch(/higher|possible/)
+  }
+})
+
 describe('the estimated day of ovulation', () => {
   const marked = (doc: Doc, today: string, from: string, to: string) => {
     const a = analyse(doc, today)
@@ -790,7 +800,7 @@ describe('the estimated day of ovulation', () => {
     const a = analyse(doc, addDays(start, 22))
     expect(a.regularity).toBe('irregular')
     expect(marked(doc, addDays(start, 22), start, addDays(start, 24))).toEqual([addDays(start, 10)])
-    expect(dayInfo(a, addDays(start, 10))).toMatchObject({ fertile: 'possible', fertileDays: { from: -3, to: 21 } })
+    expect(dayInfo(a, addDays(start, 10))).toMatchObject({ fertile: 'possible', fertileDays: { from: -3, to: 22 } })
   })
 
   it('is left out where fertile days are not estimated', () => {

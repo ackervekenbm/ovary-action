@@ -347,7 +347,10 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   }
   if (paused) spec = null
 
-  const fertileDays = spec ? { from: spec.shortest - 23, to: spec.longest - 10 } : undefined
+  // Ovulation falls 10 to 16 days before the next period, which starts on day length + 1, and sperm can live 7 days.
+  // One day more at the start, to be careful.
+  // https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/
+  const fertileDays = spec ? { from: spec.shortest - 23, to: spec.longest - 9 } : undefined
   const possible = !!fertileDays && day >= fertileDays.from && day <= fertileDays.to
   const higher = possible && spec!.regular && day >= spec!.median - 16 && day <= spec!.median - 12
   const level = higher ? 'higher' : possible ? 'possible' : null

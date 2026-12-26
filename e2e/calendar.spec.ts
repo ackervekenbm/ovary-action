@@ -152,5 +152,5 @@ test('the estimated day of ovulation is marked, named and explained', async ({ p
   await expect(day).toHaveAccessibleName(/Ovulation, estimated/)
   await day.click()
   await page.locator('.cards > a').first().click()
-  await expect(page.locator('.chance')).toContainText('It can fall anywhere from 6 December to 16 December. Estimated from dates only. Not contraception.')
+  await expect(page.locator('.chance')).toContainText('It can fall anywhere from 7 December to 17 December. Estimated from dates only. Not contraception.')
 })
