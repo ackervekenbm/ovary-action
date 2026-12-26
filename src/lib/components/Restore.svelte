@@ -27,7 +27,15 @@
   const has = () => app.doc.periods.length > 0 || Object.keys(app.doc.days).length > 0
   const preview = $derived(found && overview(found.doc))
 
+  // Offered over a load error that may have passed. Then her entries are fine and stay: the layout shows them.
+  async function mended() {
+    if (!app.loadError) return false
+    await app.reload()
+    return !app.loadError
+  }
+
   async function look(work: () => Promise<Found>) {
+    if (await mended()) return
     found = undefined
     done = problem = ''
     if (!parseCode(code)) return void (problem = m.restore.badCode)
@@ -68,6 +76,7 @@
 
   const apply = () =>
     once(async () => {
+      if (await mended()) return false
       problem = ''
       const before = has()
       try {
