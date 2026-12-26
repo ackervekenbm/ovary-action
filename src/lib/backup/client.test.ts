@@ -490,6 +490,12 @@ describe('changeCode', () => {
     await opens(code)
   })
 
+  it('knows the version it put in the new set as its own', async () => {
+    await changeCode()
+    await note('b')
+    expect(await backupNow(true)).toBe('done')
+  })
+
   it('removes every replaced set when a second new code is confirmed', async () => {
     await changeCode()
     await changeCode()
