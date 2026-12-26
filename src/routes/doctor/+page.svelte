@@ -83,6 +83,7 @@
   </div>
   <label class="switch">{m.doctor.includeNotes}<input type="checkbox" role="switch" bind:checked={notes} /></label>
   <label class="switch">{m.doctor.includeSex}<input type="checkbox" role="switch" bind:checked={sex} /></label>
+  <button type="button" class="pill" disabled={!s} onclick={() => window.print()}>{m.doctor.print}</button>
 </div>
 
 {#if problem}
@@ -197,10 +198,6 @@
   </article>
 {/if}
 
-<div class="noprint print">
-  <button type="button" class="pill" disabled={!s} onclick={() => window.print()}>{m.doctor.print}</button>
-</div>
-
 <style>
   h1 {
     font-size: min(1.625rem, 9vw);
@@ -208,14 +205,16 @@
   fieldset {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.375rem;
+    gap: 0.25rem;
     min-width: 0;
     margin: 0.75rem 0 0;
     padding: 0;
     border: 0;
   }
-  fieldset :global(label) {
-    flex-grow: 0;
+  /* Four side by side on a phone; with larger text they wrap. */
+  fieldset :global(span) {
+    padding-inline: 0.4rem;
+    font-size: 0.8125rem;
   }
   .dates {
     display: flex;
@@ -296,11 +295,9 @@
     margin-top: 0.625rem;
     font-size: 0.75rem;
   }
-  .print {
-    margin-top: 0.75rem;
-  }
-  .print button {
+  .pill {
     width: 100%;
+    margin-top: 0.5rem;
   }
   @media print {
     .paper {

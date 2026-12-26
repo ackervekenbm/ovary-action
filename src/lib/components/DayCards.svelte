@@ -111,7 +111,8 @@
   }
   .cards a {
     display: flex;
-    flex: 0 0 7rem;
+    /* Two share the row; more than fit scroll sideways. */
+    flex: 1 0 7rem;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;

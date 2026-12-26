@@ -66,7 +66,7 @@
 
 <nav>
   <a href={resolve('/')}>← {m.day.calendar}</a>
-  {#if date <= app.today}<a href={resolve('/log')} onclick={editLog}>{m.day.editLog}</a>{/if}
+  {#if date <= app.today}<a class="edit" href={resolve('/log')} onclick={editLog}>{m.calendar.cards.editDay}</a>{/if}
 </nav>
 
 <h1>{title}</h1>
@@ -154,6 +154,10 @@
     color: inherit;
     font-weight: 600;
     text-decoration: none;
+  }
+  .edit {
+    color: var(--accent);
+    font-weight: 650;
   }
   h1 {
     margin-top: 0.25rem;

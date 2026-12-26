@@ -20,7 +20,7 @@
   <div>
     {@render item('/', 'calendar')}
     {@render item('/insights', 'insights')}
-    <a class="log" href={resolve('/log')} aria-label={m.nav.log}><Icon name="plus" size={30} /></a>
+    <a class="log" href={resolve('/log')} aria-label={m.nav.log}><Icon name="plus" size={28} /></a>
     {@render item('/doctor', 'doctor')}
     {@render item('/settings', 'settings')}
   </div>
@@ -66,13 +66,12 @@
     font-weight: 750;
   }
   .log {
-    justify-self: center;
-    width: 62px;
-    height: 62px;
-    margin-top: -18px;
+    /* Inside the bar, so it covers nothing of the page. */
+    place-self: center;
+    width: 52px;
+    min-height: 52px;
     border-radius: 50%;
     background: var(--accent);
-    box-shadow: 0 0 0 6px var(--bg);
     color: var(--onAccent);
   }
   .log:focus-visible {

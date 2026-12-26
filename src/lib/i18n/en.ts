@@ -227,7 +227,6 @@ export const en = {
     // The page title: browsers keep titles in their history, so it names no date.
     title: 'Day',
     calendar: 'Calendar',
-    editLog: 'Edit log',
     cycleDay: (day: number) => `Day ${day}`,
     aboutDay: (day: number) => `About day ${day}`,
     periodPossible: 'Your period is possible',

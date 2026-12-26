@@ -95,7 +95,7 @@
   let cameFrom = false
   afterNavigate(({ from }) => (cameFrom = !!from?.route.id))
   function back(event: MouseEvent) {
-    // The second tap of a double tap would land on "Edit log", which takes this link's place.
+    // The second tap of a double tap would land on "Edit day", which takes this link's place.
     void once(async () => true)
     if (!cameFrom && !waiting) return
     event.preventDefault()
@@ -356,8 +356,8 @@
     min-width: 2.75rem;
     min-height: 2.75rem;
     place-items: center end;
-    color: inherit;
-    font-weight: 600;
+    color: var(--accent);
+    font-weight: 650;
     text-decoration: none;
   }
   .period {

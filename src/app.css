@@ -10,7 +10,7 @@
 }
 :root {
   color-scheme: light dark;
-  /* Scrolls a focused control clear of the bottom bar and its round button. */
+  /* Scrolls a focused control clear of the bottom bar. */
   scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   /* Until the theme is known: the ground of the default one. */
   --bg: #ffffff;
@@ -163,6 +163,16 @@ button:disabled {
   font: inherit;
   /* Larger text stops where a date or a choice would no longer fit a narrow screen. */
   font-size: min(max(1rem, 16px), 5.5vw);
+}
+/* The arrow is drawn here, so that a list looks the same on every phone. */
+select.field {
+  appearance: none;
+  padding-right: 2.25rem;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 1.2rem center / 0.375rem 0.375rem no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 0.85rem center / 0.375rem 0.375rem no-repeat,
+    var(--bg);
+  text-overflow: ellipsis;
 }
 .stack {
   display: flex;

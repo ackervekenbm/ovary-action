@@ -269,3 +269,15 @@ test('an answer that comes after the page was left moves nothing', async ({ page
   await page.waitForTimeout(300)
   await expect(heading(page)).not.toBeFocused()
 })
+
+test('the round button covers nothing, and the dots of today and the selected day stay on top', async ({ page }) => {
+  await seed(page, demoDoc())
+  const bar = (await page.locator('nav').boundingBox())!
+  const round = (await page.locator('nav .log').boundingBox())!
+  expect(round.y).toBeGreaterThanOrEqual(bar.y)
+  await page.locator('[data-date="2026-12-23"]').click()
+  const [dots, circle] = await page
+    .locator('[data-date="2026-12-23"]')
+    .evaluate((day) => ['.may', '.n'].map((part) => day.querySelector(part)!.getBoundingClientRect().bottom))
+  expect(dots).toBeLessThan(circle!)
+})

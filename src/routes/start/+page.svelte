@@ -187,6 +187,9 @@
   h1 {
     margin-bottom: 0.75rem;
   }
+  .stack > button {
+    width: 100%;
+  }
   .address {
     font-weight: 600;
     overflow-wrap: anywhere;

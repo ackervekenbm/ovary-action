@@ -226,7 +226,6 @@ export const pl = {
   day: {
     title: 'Dzień',
     calendar: 'Kalendarz',
-    editLog: 'Edytuj wpis',
     cycleDay: (day: number) => `Dzień ${day}`,
     aboutDay: (day: number) => `Około ${day}. dnia`,
     periodPossible: 'Możliwy okres',
