@@ -121,21 +121,25 @@ const orNone = <T>(list: T[]) => (list.length ? list : undefined)
 const tokenOf = async (code: string) => (await keysFrom(code)).token
 const checked = (etag: string) => patch({ etag, checked: today(), conflict: false, failed: false })
 
-// Uploads over the version `over`, or as the first one, and reads it back.
-async function upload(base: CryptoKey, token: string, doc: Doc, over?: string) {
+// Uploads over the version `over`, or as the first one, and reads it back. `sending` sees the file first.
+async function send(base: CryptoKey, token: string, doc: Doc, over?: string, sending?: (text: string) => Promise<void>) {
   const text = await seal(base, doc)
-  await patch({ sent: await sha(text) })
+  await sending?.(text)
   const condition: Record<string, string> = over ? { 'if-match': `"${over}"` } : { 'if-none-match': '*' }
   const put = await api(token, '', { method: 'PUT', headers: condition, body: text })
-  if (put.status === 412) {
-    await patch({ conflict: true })
-    return 'conflict'
-  }
+  if (put.status === 412) return 'conflict'
   if (put.status !== 201) return 'failed'
   const { id } = JSON.parse(put.text) as { id: string }
   const back = await api(token, `?version=${id}`)
   if (back.status !== 200 || !(await holds(base, back.text, doc))) return 'failed'
-  await checked(id)
+  return { id }
+}
+
+async function upload(base: CryptoKey, token: string, doc: Doc, over?: string) {
+  const result = await send(base, token, doc, over, async (text) => patch({ sent: await sha(text) }))
+  if (result === 'conflict') await patch({ conflict: true })
+  if (typeof result === 'string') return result
+  await checked(result.id)
   return 'done'
 }
 
@@ -335,13 +339,9 @@ export const changeCode = (): Promise<BackupResult> =>
       const { base, token } = await keysFrom(code)
       const before = await api(token)
       if (before.status !== 404 && before.status !== 200) return 'failed'
-      const text = await seal(base, doc)
-      const condition: Record<string, string> = before.id ? { 'if-match': `"${before.id}"` } : { 'if-none-match': '*' }
-      const put = await api(token, '', { method: 'PUT', headers: condition, body: text })
-      if (put.status !== 201) return 'failed'
-      etag = (JSON.parse(put.text) as { id: string }).id
-      const back = await api(token, `?version=${etag}`)
-      if (back.status !== 200 || !(await holds(base, back.text, doc))) return 'failed'
+      const sent = await send(base, token, doc, before.id)
+      if (typeof sent === 'string') return 'failed'
+      etag = sent.id
     }
     await meta.setAll({
       backupCode: code,
