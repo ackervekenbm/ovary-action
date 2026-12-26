@@ -62,6 +62,7 @@ const settings = z.strictObject({
   theme: z.string(),
   weekStart: z.literal([0, 1]),
   showFertile: z.boolean(),
+  showPossible: z.boolean(),
   showSex: z.boolean(),
   birthYear: z.number().int().min(1900).max(2100).optional(),
   typicalCycle: z.number().int().min(15).max(90).optional(),
@@ -69,7 +70,7 @@ const settings = z.strictObject({
 })
 
 export const docSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(2),
   periods: z.array(period),
   days: z.record(date, dayEntry),
   pauses: z.array(pause),
@@ -89,9 +90,9 @@ export type Settings = z.infer<typeof settings>
 export type Doc = z.infer<typeof docSchema>
 
 export const emptyDoc = (): Doc => ({
-  version: 1,
+  version: 2,
   periods: [],
   days: {},
   pauses: [],
-  settings: { theme: 'watercolour', weekStart: 0, showFertile: true, showSex: false },
+  settings: { theme: 'watercolour', weekStart: 0, showFertile: true, showPossible: true, showSex: false },
 })

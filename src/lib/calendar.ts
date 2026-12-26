@@ -67,7 +67,7 @@ export function marks(a: Analysis, doc: Doc, date: string): Marks {
   const shape = (band: Marks['band']) => (band === 'expected' ? 'logged' : band)
   const info = shownDay(a, doc, date)
   const band = bandOn(date)
-  const { showSex } = doc.settings
+  const { showPossible, showSex } = doc.settings
   // Without that setting, neither sex nor the pill after it may leave a trace.
   const hidden = showSex ? ['unprotectedSex'] : ['unprotectedSex', 'emergencyPill']
   const day = doc.days[date]
@@ -77,7 +77,7 @@ export function marks(a: Analysis, doc: Doc, date: string): Marks {
     ends: !!band && shape(bandOn(addDays(date, 1))) !== shape(band),
     coming: date > a.today,
     likeliest: band === 'fertile' && info.fertile === 'higher',
-    possible: info.period === 'possible',
+    possible: showPossible && info.period === 'possible',
     entry: Object.keys(day ?? {}).some((key) => !hidden.includes(key)),
     sex: showSex && !!day?.unprotectedSex,
   }

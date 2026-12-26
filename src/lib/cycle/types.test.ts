@@ -4,16 +4,17 @@
 import { describe, expect, it } from 'vitest'
 import { demo } from './fixtures.ts'
 import { docSchema, emptyDoc } from './types.ts'
+import { VERSION } from '../data/migrate.ts'
 
 describe('docSchema', () => {
   it('accepts the empty and the demo document unchanged', () => {
     expect(docSchema.parse(emptyDoc())).toEqual(emptyDoc())
     expect(docSchema.parse(demo())).toEqual(demo())
-    expect(emptyDoc().settings).toEqual({ theme: 'watercolour', weekStart: 0, showFertile: true, showSex: false })
+    expect(emptyDoc().settings).toEqual({ theme: 'watercolour', weekStart: 0, showFertile: true, showPossible: true, showSex: false })
   })
 
   it.each<[string, object]>([
-    ['a newer version', { version: 2 }],
+    ['a newer version', { version: VERSION + 1 }],
     ['an unknown key, rather than dropping it', { extra: 1 }],
     ['a date that does not exist', { periods: [{ start: '2026-02-30' }] }],
     ['an end before the start', { periods: [{ start: '2026-02-03', end: '2026-02-02' }] }],

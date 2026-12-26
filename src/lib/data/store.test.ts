@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyDoc } from '../cycle/types.ts'
 import { channel, load, meta, wipe } from './db.ts'
 import { createStore } from './store.svelte.ts'
+import { VERSION } from './migrate.ts'
 
 const persist = vi.fn(async () => true)
 // Every store made here listens on the one channel; an app has one.
@@ -105,7 +106,7 @@ describe('store', () => {
   it('reports data it cannot read instead of becoming ready', async () => {
     const { openDB } = await import('idb')
     const db = await openDB('ovary-action', 1)
-    await db.put('doc', { version: 2 }, 'current')
+    await db.put('doc', { version: VERSION + 1 }, 'current')
     db.close()
     const app = createStore()
     await vi.waitFor(() => expect(app.loadError?.name).toBe('NewerDataError'))
@@ -124,7 +125,7 @@ describe('store', () => {
 
     const { openDB } = await import('idb')
     const db = await openDB('ovary-action', 1)
-    await db.put('doc', { version: 2 }, 'current')
+    await db.put('doc', { version: VERSION + 1 }, 'current')
     db.close()
     await app.reload()
     expect(await app.save((d) => void (d.days['2026-12-02'] = { energy: 3 }))).toBe(false)

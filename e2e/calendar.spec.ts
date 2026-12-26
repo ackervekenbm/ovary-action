@@ -4,6 +4,7 @@
 // What could break silently on the calendar: a second tap, Undo, where the focus goes, hidden fertile days.
 import type { Locator, Page } from '@playwright/test'
 import { demoOpen } from '../src/lib/cycle/fixtures.ts'
+import type { Doc } from '../src/lib/cycle/types.ts'
 import { demoDoc } from '../src/lib/data/demo.ts'
 import { button, expect, pastSecondTap, seed, stored, TODAY, test } from './fixtures.ts'
 
@@ -66,6 +67,28 @@ test('with fertile days off, no day looks or reads differently', async ({ page }
     titles.add((await page.locator('.cards > a > span:first-child').allTextContents()).join())
   }
   expect([...titles]).toEqual(['Cycle day'])
+})
+
+test('the dots of a possible period can be turned off, on data of the version before the switch', async ({ page }) => {
+  const doc = demoDoc()
+  const settings: Partial<Doc['settings']> = { ...doc.settings }
+  delete settings.showPossible
+  await seed(page, { ...doc, version: 1, settings } as unknown as Doc)
+  const day = page.locator('[data-date="2026-12-23"]')
+  await expect(day).toHaveAccessibleName(/Your period may fall on these days too/)
+  await page.goto('/settings')
+  const dots = page.getByRole('switch', { name: 'Show days your period may also fall on' })
+  await expect(dots).toBeChecked()
+  await dots.click()
+  await expect.poll(async () => (await stored(page)).settings.showPossible).toBe(false)
+
+  await page.goto('/')
+  await button(page, 'What the marks mean').click()
+  await expect(page.locator('.legend')).toContainText('Period, expected')
+  await expect(page.locator('.legend')).not.toContainText('may fall on')
+  await expect(page.locator('.grid .band.expected').first()).toBeVisible()
+  await expect(page.locator('.may')).toHaveCount(0)
+  await expect(day).not.toHaveAccessibleName(/may fall on/)
 })
 
 test('answering the question about a last day stores it', async ({ page }) => {

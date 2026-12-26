@@ -11,11 +11,11 @@
   type Key = keyof typeof m.calendar.legend
   const alone = { starts: true, ends: true }
   const items = $derived.by(() => {
-    const { showFertile, showSex } = app.doc.settings
+    const { showFertile, showPossible, showSex } = app.doc.settings
     const all: [Key, Partial<Marks>, boolean][] = [
       ['logged', { band: 'logged', ...alone }, true],
       ['expected', { band: 'expected', ...alone }, true],
-      ['possible', { possible: true }, true],
+      ['possible', { possible: true }, showPossible],
       ['fertilePast', { band: 'fertile', ...alone }, showFertile],
       ['fertileAhead', { band: 'fertile', coming: true, ...alone }, showFertile],
       ['likeliest', { band: 'fertile', likeliest: true, ...alone }, showFertile],

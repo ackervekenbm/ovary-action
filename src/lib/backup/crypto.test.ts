@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { emptyDoc, type Doc } from '../cycle/types.ts'
-import { NewerDataError } from '../data/migrate.ts'
+import { NewerDataError, VERSION } from '../data/migrate.ts'
 import { newCode } from './code.ts'
 import { DamagedError, keysFrom, open, seal, WrongCodeError } from './crypto.ts'
 
@@ -65,7 +65,7 @@ it.each(['', 'not json', '{}', '{"format":"ovary-action-backup","v":1}', '{"form
 it('says so when the file or the document inside is from a newer app', async () => {
   const file = JSON.parse(await seal(base, doc))
   await expect(open(base, JSON.stringify({ ...file, v: 2, extra: 1 }))).rejects.toThrow(NewerDataError)
-  await expect(open(base, await seal(base, { ...doc, version: 2 } as unknown as Doc))).rejects.toThrow(NewerDataError)
+  await expect(open(base, await seal(base, { ...doc, version: VERSION + 1 } as unknown as Doc))).rejects.toThrow(NewerDataError)
 })
 
 it('calls a sealed thing that is not a document damaged', async () => {
