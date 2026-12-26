@@ -14,6 +14,7 @@
   import { app } from '#lib/data/store.svelte.ts'
   import { gate } from '#lib/gate.svelte.ts'
   import { detectLanguage, m, setLanguage } from '#lib/i18n/index.svelte.ts'
+  import { followTextSize } from '#lib/text-size.ts'
   import { themeFor } from '#lib/themes/index.ts'
   import { onWiped } from '#lib/wiped.ts'
   import type { LayoutProps } from './$types'
@@ -40,9 +41,13 @@
   $effect(() => {
     if (gate.step && !free) void goto(resolve('/start'), { replaceState: true })
   })
+  // Before anything is on screen, so nothing jumps.
+  followTextSize()
   // A phone keeps the app open for days, so coming back to it is opening it too.
   const reopened = () => {
-    if (app.ready && document.visibilityState === 'visible') void backups.open()
+    if (document.visibilityState !== 'visible') return
+    followTextSize()
+    if (app.ready) void backups.open()
   }
   // Another tab deleted everything: start over, holding nothing.
   onWiped(() => location.replace(resolve('/start')))
