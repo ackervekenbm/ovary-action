@@ -558,6 +558,9 @@ describe('days in coming cycles', () => {
     expect(ahead.filter((d) => d.chance === 'lower')).toEqual([])
     // A start on the 23rd makes this one cycle day 5, a fertile one.
     expect(dayInfo(a, '2026-12-27')).toMatchObject({ estimatedDay: true, chance: 'unknown' })
+    // Nor does it claim a phase that rules the fertile days out.
+    expect(ahead.filter((d) => d.chance === 'unknown' && d.phase !== null)).toEqual([])
+    expect(dayInfo(a, '2026-12-31').phase).not.toBeNull()
     // The rest of the running cycle still says it.
     expect(dayInfo(a, '2026-12-20').chance).toBe('lower')
   })
@@ -570,13 +573,15 @@ describe('the fertile side of the circle', () => {
     ['short cycles', [22, 27, 24]],
     ['irregular cycles', [22, 35, 28]],
     ['usual cycles', [28, 30, 28]],
+    ['fertile days that run to the end of the projection', [24, 45, 55]],
   ])('agrees with the cards on every day, with %s', (_, lengths) => {
     const doc = docOf(fromLengths(lengths))
     const start = doc.periods.at(-1)!.start
     for (const today of span(start, addDays(start, 40))) {
       const a = analyse(doc, today)
       const window = fertileWindow(a)
-      expect(!!window && window.from <= today, today).toBe(!!window && fertileOn(a, today))
+      expect(!!window && window.from <= today, today).toBe(fertileOn(a, today))
+      if (window) expect(fertileOn(a, addDays(window.to, 1)), today).toBe(false)
       if (window) expect(span(window.from > today ? window.from : today, window.to).filter((d) => !fertileOn(a, d)), today).toEqual([])
     }
   })

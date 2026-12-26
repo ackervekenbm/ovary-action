@@ -335,7 +335,8 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   else if (late && !finished && !logged && date <= a.today && date > addDays(a.today, -late)) phase = 'overdue'
   else if (a.hormonal && !finished) phase = null
   else if (logged) phase = 'period'
-  else if (spec) {
+  // Outside the fertile days of a coming cycle: a phase would rule out what a shifted start allows.
+  else if (spec && (ahead < 0 || level)) {
     if (day <= (ahead < 0 ? current.periodDays : usual)) phase = 'period'
     else if (level) phase = 'fertile'
     else if (day < spec.shortest - 23) phase = 'after'
@@ -362,7 +363,8 @@ export function fertileWindow(a: Analysis): { from: string; to: string } | null 
   const last = a.next.at(-1)
   if (!current || !last) return null
   let from: string | undefined
-  for (let date = current.start; date <= last.to; date = addDays(date, 1)) {
+  // Past the projection too while the days stay fertile; dayInfo ends them.
+  for (let date = current.start; date <= last.to || from; date = addDays(date, 1)) {
     const { chance } = dayInfo(a, date)
     if (chance === 'higher' || chance === 'possible') from ??= date
     else if (from) {
