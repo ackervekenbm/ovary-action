@@ -8,6 +8,7 @@
   import { page } from '$app/state'
   import { backups } from '#lib/backup/status.svelte.ts'
   import Nav from '#lib/components/Nav.svelte'
+  import UpdateBar from '#lib/components/UpdateBar.svelte'
   import { NewerDataError } from '#lib/data/migrate.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { gate } from '#lib/gate.svelte.ts'
@@ -66,6 +67,7 @@
 <div class="frame">
   {#if app.loadError}
     <main>
+      <UpdateBar shown />
       <p role="alert">{app.loadError instanceof NewerDataError ? m.errors.newerData : m.errors.loadFailed}</p>
     </main>
   {:else if app.ready && gate.step !== undefined && (!gate.step || free)}
@@ -76,6 +78,7 @@
           <button type="button" class="ghost" onclick={() => (backups.removed = false)}>{m.common.close}</button>
         </div>
       {/if}
+      <UpdateBar shown={!gate.step} />
       {@render children()}
     </main>
     {#if !withoutNav}<Nav />{/if}

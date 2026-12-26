@@ -12,7 +12,7 @@ export const DB_NAME = 'ovary-action'
 // Posted after every write of the document.
 export const CHANNEL = 'ovary-action'
 
-// `doc` holds 'current', 'previous' (before a replace) and 'beforeMigration<n>'.
+// `doc` holds 'current', 'previous' (before a replace), 'beforeUpdate' and 'beforeMigration<n>'.
 interface Schema extends DBSchema {
   doc: { key: string; value: unknown }
   meta: { key: string; value: unknown }
@@ -191,6 +191,15 @@ export const undoReplace = (): Promise<void> =>
     if (version < VERSION) await store.put(previous, `beforeMigration${version}`)
     await store.put(migrate(previous), 'current')
     await store.put(current, 'previous')
+  })
+
+// As stored, whatever its shape: the version she is about to leave wrote it.
+export const copyBeforeUpdate = (): Promise<void> =>
+  write(async (tx) => {
+    await refuseWiped(tx)
+    const store = tx.objectStore('doc')
+    const current = await store.get('current')
+    if (current !== undefined) await store.put(current, 'beforeUpdate')
   })
 
 // Everything goes, and `keep` is stored in meta in the same transaction: all of it or nothing.

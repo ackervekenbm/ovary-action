@@ -17,6 +17,7 @@
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
   import { loggedRows } from '#lib/logged.ts'
   import { once } from '#lib/press.ts'
+  import { holdsText } from '#lib/unsaved.ts'
   import { isGone } from '#lib/wiped.ts'
 
   // Fixed here: midnight may move the selected day while she writes.
@@ -100,6 +101,14 @@
     history.back()
   }
 
+  // Also what she typed while the first save ran.
+  const saveAll = async () => {
+    let ok = await draft.flush()
+    while (ok && draft.unsaved) ok = await draft.flush()
+    return ok
+  }
+  onDestroy(holdsText(saveAll))
+
   // Nothing unsaved is left behind silently: leaving waits for the save, and asks if it failed.
   let leaving = false
   beforeNavigate((nav) => {
@@ -119,12 +128,6 @@
     // A cancelled back gesture is undone by one more step through history; wait for it before going again.
     const restored =
       nav.type === 'popstate' ? new Promise((r) => addEventListener('popstate', r, { once: true })) : undefined
-    // Also what she typed while the first save ran.
-    const saveAll = async () => {
-      let ok = await draft.flush()
-      while (ok && draft.unsaved) ok = await draft.flush()
-      return ok
-    }
     void Promise.all([saveAll(), restored]).then(([ok]) => {
       if (!ok && !confirm(m.log.leaveUnsaved)) {
         going = waiting = false

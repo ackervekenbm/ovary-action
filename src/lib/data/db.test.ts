@@ -5,7 +5,7 @@ import 'fake-indexeddb/auto'
 import { openDB } from 'idb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyDoc } from '../cycle/types.ts'
-import { DB_NAME, edit, load, meta, replaceDoc, undoReplace, wipe } from './db.ts'
+import { copyBeforeUpdate, DB_NAME, edit, load, meta, replaceDoc, undoReplace, wipe } from './db.ts'
 import { migrations, NewerDataError } from './migrate.ts'
 
 const note = (date: string, text: string) => edit((d) => void (d.days[date] = { note: text }))
@@ -203,6 +203,18 @@ describe('other versions', () => {
 })
 
 describe('replace, undo, wipe', () => {
+  it('keeps one copy from before the last update, and a wipe takes it', async () => {
+    await copyBeforeUpdate()
+    expect(await get('beforeUpdate')).toBeUndefined()
+    await note('2026-12-01', 'a')
+    await copyBeforeUpdate()
+    await note('2026-12-02', 'b')
+    await copyBeforeUpdate()
+    expect(Object.keys(((await get('beforeUpdate')) as { days: object }).days)).toHaveLength(2)
+    await wipe()
+    expect(await get('beforeUpdate')).toBeUndefined()
+  })
+
   it('gives the first document back, and the second one after that', async () => {
     await note('2026-12-01', 'first')
     const first = await load()

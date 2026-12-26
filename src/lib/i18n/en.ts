@@ -722,6 +722,7 @@ export const en = {
     newerData: 'These entries were saved by a newer version of the app. Update the app to open them.',
     invalid: 'That entry doesn’t look right. Check the dates.',
     retry: 'Try again',
+    notFound: 'Page not found',
   },
 }
 

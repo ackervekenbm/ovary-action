@@ -15,7 +15,7 @@
     "dev": "vite dev --port 5187 --strictPort",
     "build": "npm run typecheck && npm run lint && npm run build:app",
     "build:app": "vite build",
-    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p src/service-worker --noEmit",
     "lint": "eslint . && node scripts/check-headers.mjs",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",

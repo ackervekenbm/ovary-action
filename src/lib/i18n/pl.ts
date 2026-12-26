@@ -712,5 +712,6 @@ export const pl = {
     newerData: 'Te wpisy zapisała nowsza wersja aplikacji. Zaktualizuj ją, żeby je otworzyć.',
     invalid: 'Coś się nie zgadza w tym wpisie. Sprawdź daty.',
     retry: 'Spróbuj ponownie',
+    notFound: 'Nie znaleziono strony',
   },
 } satisfies Messages
