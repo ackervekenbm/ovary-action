@@ -105,7 +105,8 @@ export function createStore() {
       queue(async () => {
         try {
           doc = await edit(change, asOf)
-          saveError = null
+          // The document was just read, so an earlier failure to read it has passed.
+          saveError = loadError = null
         } catch (e) {
           saveError = e as Error
           return false

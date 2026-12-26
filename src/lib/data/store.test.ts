@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'fake-indexeddb/auto'
+import { setMaxListeners } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyDoc } from '../cycle/types.ts'
-import { load, meta, wipe } from './db.ts'
+import { channel, load, meta, wipe } from './db.ts'
 import { createStore } from './store.svelte.ts'
 
 const persist = vi.fn(async () => true)
+// Every store made here listens on the one channel; an app has one.
+setMaxListeners(50, channel)
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 9, 12) })
@@ -107,6 +110,26 @@ describe('store', () => {
     const app = createStore()
     await vi.waitFor(() => expect(app.loadError?.name).toBe('NewerDataError'))
     expect(app.ready).toBe(false)
+  })
+
+  it('drops a passing read error once a save works, but not one about the document itself', async () => {
+    const app = await ready()
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(() => {
+      throw new DOMException('gone', 'UnknownError')
+    })
+    await app.reload()
+    expect(app.loadError?.name).toBe('UnknownError')
+    expect(await app.save((d) => void (d.days['2026-12-01'] = { energy: 3 }))).toBe(true)
+    expect(app.loadError).toBeNull()
+
+    const { openDB } = await import('idb')
+    const db = await openDB('ovary-action', 1)
+    await db.put('doc', { version: 2 }, 'current')
+    db.close()
+    await app.reload()
+    expect(await app.save((d) => void (d.days['2026-12-02'] = { energy: 3 }))).toBe(false)
+    expect(app.loadError?.name).toBe('NewerDataError')
+    await vi.waitFor(async () => expect(await meta.get('persistentStorage')).toBe(true))
   })
 
   it('asks once when two first saves come quickly', async () => {
