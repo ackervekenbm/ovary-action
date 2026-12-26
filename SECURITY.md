@@ -50,9 +50,10 @@ keeps only a hash of that token.
   kept there too. The phone's own lock protects both.
 - **The phone's own backups** (iCloud or a computer) may hold a copy of the
   app's data; we found no Apple documentation that says whether they do. The app
-  can't see or remove such a copy. Apple's
-  [Advanced Data Protection](https://support.apple.com/en-us/102651) encrypts
-  iCloud backups end to end. To restore, rely on the app's own backups only.
+  can't see or remove such a copy. If you turn on Apple's
+  [Advanced Data Protection](https://support.apple.com/en-us/102651), iCloud
+  backups are encrypted end to end. To restore, rely on the app's own backups
+  only.
 - **Exported JSON and CSV files are not encrypted.**
 - **No login.** Anyone who can reach the server can't read your backups without
   your code, but can create backup sets of their own and use up all 10 places,

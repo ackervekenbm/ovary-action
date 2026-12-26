@@ -724,8 +724,8 @@ export const en = {
     serverCopies: 'Encrypted copies may stay in the home server’s own backups until those expire.',
     // Apple documents neither way whether its backups hold a home screen app's data.
     phoneCopies:
-      'Your phone’s own backups (iCloud or a computer) may hold a copy of the app’s data. The app can’t see or remove it. To restore, use only the app’s own backups.',
-    encryption: 'Apple’s Advanced Data Protection encrypts iCloud backups end to end.',
+      'Your phone’s own backups (iCloud or a computer) may hold a copy of the app’s data. The app can’t see or remove it.',
+    encryption: 'If you turn on Apple’s Advanced Data Protection, iCloud backups are encrypted end to end.',
   },
 
   about: {

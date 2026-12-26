@@ -711,8 +711,8 @@ export const pl = {
     finished: 'Stare kopie zostały już usunięte.',
     serverCopies: 'Zaszyfrowane kopie mogą pozostawać w kopiach zapasowych domowego serwera, dopóki te nie wygasną.',
     phoneCopies:
-      'Kopie zapasowe samego telefonu (iCloud lub komputer) mogą zawierać kopię danych aplikacji. Aplikacja jej nie widzi i nie może jej usunąć. Do przywracania używaj tylko kopii zapasowych aplikacji.',
-    encryption: 'Zaawansowana ochrona danych Apple szyfruje kopie zapasowe iCloud metodą end-to-end.',
+      'Kopie zapasowe samego telefonu (iCloud lub komputer) mogą zawierać kopię danych aplikacji. Aplikacja jej nie widzi i nie może jej usunąć.',
+    encryption: 'Jeśli włączysz zaawansowaną ochronę danych Apple, kopie zapasowe iCloud będą szyfrowane kompleksowo.',
   },
 
   about: {
