@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // The sealed file. The server never sees a key: it gets these files and a token derived from the code.
-// Changing anything here would lock her out of older backups: add a new `v` instead.
+// Changing anything here would lock users out of older backups: add a new `v` instead.
 import { z } from 'zod'
 import type { Doc } from '../cycle/types.ts'
 import { migrate, NewerDataError } from '../data/migrate.ts'
@@ -65,7 +65,7 @@ const gcm = (iv: Uint8Array<ArrayBuffer>) => ({ name: 'AES-GCM', iv, additionalD
 
 export async function seal(base: CryptoKey, doc: Doc): Promise<string> {
   const json = utf8(JSON.stringify(doc))
-  // Padded, so the size says little about how much she has written.
+  // Padded, so the size says little about how much has been written.
   const plain = new Uint8Array(Math.ceil(json.length / BLOCK) * BLOCK).fill(32)
   plain.set(json)
   const salt = crypto.getRandomValues(new Uint8Array(16))

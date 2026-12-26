@@ -105,7 +105,7 @@ describe('around the expected day', () => {
 })
 
 describe('a period without an end', () => {
-  it('is running up to her usual length', () => {
+  it('is running up to the usual length', () => {
     const a = analyse(demoOpen(), '2026-11-28')
     expect(a.state).toEqual({ kind: 'period', day: 2, daysToNext: 27 })
     for (const d of span('2026-11-27', '2026-11-28')) expect(dayInfo(a, d).period).toBe('logged')
@@ -122,8 +122,8 @@ describe('a period without an end', () => {
   })
 
   it.each<[string, Partial<Doc>, string | undefined]>([
-    ['she said it was still going', {}, '2026-12-02'],
-    ['she logged bleeding', { days: { '2026-12-02': { flow: 'medium' } } }, undefined],
+    ['it was said to be still going', {}, '2026-12-02'],
+    ['bleeding is logged', { days: { '2026-12-02': { flow: 'medium' } } }, undefined],
   ])('keeps running while %s', (_, extra, runningOn) => {
     const doc = { ...demoOpen(), ...extra }
     doc.periods[5]!.runningOn = runningOn
@@ -133,7 +133,7 @@ describe('a period without an end', () => {
     for (const d of span('2026-11-27', '2026-12-02')) expect(dayInfo(a, d).period).toBe('logged')
     expect(prompts(doc, a)).toEqual([])
 
-    // Later, the days she confirmed stay logged and the app asks for the end.
+    // Later, the confirmed days stay logged and the app asks for the end.
     const later = analyse(doc, '2026-12-05')
     expect(later.state.kind).toBe('countdown')
     expect(dayInfo(later, '2026-12-02').period).toBe('logged')
@@ -349,7 +349,7 @@ describe('long gaps', () => {
     return docOf(periods)
   }
 
-  it('asks about it and does not count it until she answers', () => {
+  it('asks about it and does not count it until there is an answer', () => {
     const doc = gap()
     const a = analyse(doc, after(doc))
     expect(a.lengths).toEqual([28, 28, 28, 28])
@@ -410,7 +410,7 @@ describe('a start under 15 days after the previous one', () => {
     expect(fertileWindow(a)).toBeNull()
   })
 
-  it('counts them once she says both are right', () => {
+  it('counts them once both are said to be right', () => {
     const starts = ['2026-10-01', '2026-10-15', '2026-10-29', '2026-11-12', '2026-11-26']
     const unanswered = analyse(at(starts), '2026-12-01')
     expect(unanswered).toMatchObject({ lengths: [], regularity: 'tooFew' })
@@ -527,7 +527,7 @@ describe('an open period and a day logged as none', () => {
     expect(a.periodToday).toBe('open')
   })
 
-  it('goes on when she says it is still going after that day', () => {
+  it('goes on when it is said to be still going after that day', () => {
     const { a } = at({ ...bled, '2026-11-29': { flow: 'none' } }, '2026-11-30', '2026-11-30')
     expect(a.cycles.at(-1)).toMatchObject({ loggedDays: 4, confirmedDays: 4, stillGoing: '2026-11-30' })
     expect(a.periodToday).toBe('open')

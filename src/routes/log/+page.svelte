@@ -1,7 +1,7 @@
 <!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- Logs the day that was selected when the page opened. It saves as she goes. The day is not in the
+<!-- Logs the day that was selected when the page opened. It saves as you go. The day is not in the
      address, so it never reaches the server or the history. -->
 <script lang="ts">
   import { onDestroy } from 'svelte'
@@ -20,7 +20,7 @@
   import { holdsText } from '#lib/unsaved.ts'
   import { isGone } from '#lib/wiped.ts'
 
-  // Fixed here: midnight may move the selected day while she writes.
+  // Fixed here: midnight may move the selected day while you write.
   const date = app.selected
   const draft = createDraft(date, app.save)
 
@@ -29,7 +29,7 @@
   const info = $derived(shownDay(app.analysis, app.doc, date))
   const inPeriod = $derived(info.period === 'logged')
   const bled = $derived(['light', 'medium', 'heavy'].includes(stored?.flow ?? ''))
-  // Kept only while the page is open: nothing stored says that she declined.
+  // Kept only while the page is open: nothing stored records a "no".
   let declined = $state(false)
   const askable = $derived(offersStart(app.doc, date))
   const offer = $derived(bled && !inPeriod && !declined && askable)
@@ -77,7 +77,7 @@
       const today = app.today
       const ok = await app.save((d) => startPeriod(d, date, today))
       startFailed = !ok
-      // The button she used goes.
+      // The button just used goes.
       if (ok) periodHeading?.focus()
       return ok
     })
@@ -103,7 +103,7 @@
     history.back()
   }
 
-  // Also what she typed while the first save ran.
+  // Also what was typed while the first save ran.
   const saveAll = async () => {
     let ok = await draft.flush()
     while (ok && draft.unsaved) ok = await draft.flush()
@@ -114,13 +114,13 @@
   // Nothing unsaved is left behind silently: leaving waits for the save, and asks if it failed.
   let leaving = false
   beforeNavigate((nav) => {
-    // She comes back to the day she was writing.
+    // Coming back shows the day being written.
     app.selected = date
     if (leaving || isGone()) return
     if (waiting) return nav.cancel()
     if (!draft.unsaved) return
     if (nav.willUnload) {
-      // A write started now is cut off by the unload, so the browser asks her to stay a moment.
+      // A write started now is cut off by the unload, so the browser asks to stay a moment.
       void draft.flush()
       nav.cancel()
       return
@@ -137,7 +137,7 @@
       }
       leaving = true
       if (nav.type === 'popstate') history.go(nav.delta)
-      // eslint-disable-next-line svelte/no-navigation-without-resolve -- it is where she was already going
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- it is where the navigation was already going
       else void goto(nav.to!.url)
     })
   })
@@ -187,7 +187,7 @@
         <p>{inPeriod ? m.log.dayOfPeriod(info.cycleDay) : m.log.cycleDay(info.cycleDay)}</p>
       {/if}
     </div>
-    <!-- Where she is not asked, bleeding can still be made a period here. -->
+    <!-- Where the question is not asked, bleeding can still be made a period here. -->
     {#if !inPeriod && !offer && (date === app.today || (bled && !askable))}
       <button type="button" class="pill" onclick={start}>
         {date === app.today ? m.log.startedToday : m.log.periodStarted}
@@ -308,7 +308,7 @@
 
   <p class="hint">{m.log.savedHint}</p>
 
-  <!-- Stays in view, wherever on the page she is. -->
+  <!-- Stays in view, wherever on the page you are. -->
   <div class="state">
     <p role="status">{draft.saved ? m.log.saved : ''}</p>
     {#if (draft.failed && draft.unsaved) || (startFailed && app.saveError)}<SaveError />{/if}

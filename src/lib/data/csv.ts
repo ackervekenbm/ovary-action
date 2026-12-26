@@ -7,13 +7,13 @@ import { addDays, daysBetween, isDate, today as localToday } from '../cycle/date
 import { emptyDoc, type Doc, type Period } from '../cycle/types.ts'
 import { addPeriod, removePeriod } from './periods.ts'
 
-// Ten years of daily entries with long notes, as her own export writes them, stay well within these.
+// Ten years of daily entries with long notes, as the app's own export writes them, stay well within these.
 export const MAX_BYTES = 5_000_000
-// Lines that could be periods; her export's day rows do not count.
+// Lines that could be periods; the day rows of the app's export do not count.
 export const MAX_LINES = 2000
 const MAX_RAW_LINES = 100_000
-// Longer is more likely a mistyped date than a period, so she has to confirm it, and past the second
-// length she cannot.
+// Longer is more likely a mistyped date than a period, so it has to be confirmed, and past the second
+// length it cannot be.
 const LONGEST = 14
 const LONGEST_CONFIRMED = 90
 
@@ -25,10 +25,10 @@ export type Reason = 'date' | 'order' | 'future' | 'long' | 'overlap' | 'duplica
 export type Parsed = {
   periods: Period[]
   problems: { line: number; reason: Reason; period?: Period }[] // `period`: the dates of a 'long' one
-  ambiguous?: true // she has to say which order; nothing is read until then
+  ambiguous?: true // the user has to say which order; nothing is read until then
   unreadable?: true
   tooMany?: true
-  daysLeftOut?: number // day rows of her own export, which are not periods
+  daysLeftOut?: number // day rows of the app's own export, which are not periods
 }
 
 const startNames = ['start', 'start date', 'period start', 'first day', 'from', 'początek', 'data początku', 'od', 'pierwszy dzień']
@@ -77,7 +77,7 @@ function cells(text: string, delimiter: string): string[] {
 const looksLikeRow = /^\s*"?\d{1,4}[-./]\d{1,2}[-./]\d{1,4}"?\s*([,;\t]|$)/
 
 // Records, each with the line it starts on. A quoted cell, such as a note, may run over several lines.
-// A quote that does not close properly spoils its own line only. Outside her export, a line that looks like
+// A quote that does not close properly spoils its own line only. Outside the app's export, a line that looks like
 // a row of dates is never taken for the middle of a note.
 function records(lines: string[], delimiter: string, own: boolean) {
   const out: { line: number; text: string; bad?: true }[] = []
@@ -112,7 +112,7 @@ function toDate(cell: string, order?: Order): string | null {
   const found = other.exec(cell)
   if (found) {
     const [, a, separator, b, year] = found as unknown as string[]
-    // Once she has chosen, a date that only reads the other way is a problem, not a guess.
+    // Once an order is chosen, a date that only reads the other way is a problem, not a guess.
     const monthFirst = separator === '/' && (order ? order === 'mdy' : +b! > 12)
     parts = monthFirst ? [year!, a!, b!] : [year!, b!, a!]
   }
@@ -121,9 +121,9 @@ function toDate(cell: string, order?: Order): string | null {
   return isDate(date) && date >= '1900' ? date : null
 }
 
-// Nothing of hers is changed here. A line that touches a period she has, or an earlier line, is a problem.
+// No stored entry is changed here. A line that touches an existing period, or an earlier line, is a problem.
 // Every line with something on it is a period, a problem, the header or a counted day row.
-// `confirmed`: lines whose long period she says is right.
+// `confirmed`: lines whose long period is confirmed as right.
 export function parseCsv(
   text: string,
   today = localToday(),
@@ -169,7 +169,7 @@ export function parseCsv(
   const read = table.map((r) => ({ line: r.line, bad: r.bad, start: r.cells[start] ?? '', end: r.cells[end] ?? '' }))
   if (!order && read.some((r) => isAmbiguous(r.start) || isAmbiguous(r.end))) return { ...none, ambiguous: true }
 
-  // The days each of her periods covers; an open one as long as the calendar shows it.
+  // The days each existing period covers; an open one as long as the calendar shows it.
   const covered = analyse(doc, today).cycles.map((c) => ({ start: c.start, end: addDays(c.start, c.periodDays - 1) }))
   const taken = new Set(doc.periods.map((p) => p.start))
   const periods: Period[] = []
@@ -210,7 +210,7 @@ export function importPeriods(doc: Doc, periods: Period[], today = localToday())
   for (const p of periods) addPeriod(doc, p, today)
 }
 
-// Takes out what was imported, and gives the others back what she had answered about them.
+// Takes out what was imported, and gives the others back the answers given about them.
 export function undoImport(doc: Doc, added: Period[], before: Period[]): void {
   for (const p of added) removePeriod(doc, p.start)
   doc.periods = doc.periods.map((p) => before.find((old) => old.start === p.start && old.end === p.end) ?? p)

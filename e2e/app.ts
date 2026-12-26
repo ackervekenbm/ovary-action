@@ -12,7 +12,7 @@ export type Server = Awaited<ReturnType<typeof startServer>>
 export const running = (page: Page) =>
   page.evaluate(() => [...document.scripts].map((s) => /version: "(\d+)"/.exec(s.text)?.[1]).find(Boolean)!)
 export const ready = (page: Page) => page.getByText('A new version is ready.')
-// What happens when she comes back to the app.
+// What happens on coming back to the app.
 export const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 
 export const workers = (page: Page) =>

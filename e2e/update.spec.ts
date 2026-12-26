@@ -8,7 +8,7 @@ import { button, cached, expect, installed, pastSecondTap, seed, stored, TODAY, 
 
 const versions = async (page: Page) => Object.keys(await cached(page)).filter((n) => /\d/.test(n))
 
-test('a new version waits for her tap, then every tab moves on with nothing lost', async ({ page, context, server }) => {
+test('a new version waits for a tap, then every tab moves on with nothing lost', async ({ page, context, server }) => {
   await seed(page, demoDoc())
   await installed(page)
   const old = await running(page)
@@ -61,7 +61,7 @@ test('a new version waits for her tap, then every tab moves on with nothing lost
   // Once each, and not again.
   await pastSecondTap(calendar)
   expect(loads).toBe(2)
-  // Stored before the reload, so the browser never had to ask her to stay.
+  // Stored before the reload, so the browser never had to ask to stay on the page.
   expect(asked).toBe(0)
 
   // The old version goes once a single page is left.

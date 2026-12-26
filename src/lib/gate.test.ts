@@ -21,7 +21,7 @@ describe('finish', () => {
     expect([gate.step, await started()]).toEqual(['code', undefined])
   })
 
-  it('stays there until she has typed the code', async () => {
+  it('stays there until the code is typed', async () => {
     const code = await setUpBackup()
     await gate.finish()
     expect([gate.step, await started()]).toEqual(['code', undefined])

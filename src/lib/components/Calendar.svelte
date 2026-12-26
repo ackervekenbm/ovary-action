@@ -11,7 +11,7 @@
   import Icon from './Icon.svelte'
   import Legend from './Legend.svelte'
 
-  // Follows the selected day. A month she turned to stays, also when a new day moves "today" on.
+  // Follows the selected day. A month that was turned to stays, also when a new day moves "today" on.
   let turned = $state<string | null>(null)
   const month = $derived(turned ?? app.selected.slice(0, 7))
   let legend = $state(false)

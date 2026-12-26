@@ -4,7 +4,7 @@
 import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { demoDoc } from '../src/lib/data/demo.ts'
-import { button, cached, expect, expectNothingOfHers, installed, seed, statics, stored, TODAY, test } from './fixtures.ts'
+import { button, cached, expect, expectNoEntriesCached, installed, seed, statics, stored, TODAY, test } from './fixtures.ts'
 
 const files = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -46,7 +46,7 @@ test('with the home server gone, the app starts, saves and opens every screen', 
   const kept = Object.values(await cached(again)).flat()
   const built = files('build/client').filter((f) => f.startsWith('/_app/immutable/') && !/\.(br|gz)$/.test(f))
   expect([...built, ...statics].filter((f) => !kept.includes(f))).toEqual([])
-  await expectNothingOfHers(again)
+  await expectNoEntriesCached(again)
   for (const path of ['/healthz', '/api/backup'])
     expect(await again.evaluate((p) => fetch(p).then(() => 'answered', () => 'unreachable'), path)).toBe('unreachable')
 })
@@ -84,7 +84,7 @@ test('a half-downloaded app is not kept', async ({ page, server }) => {
   await installed(page)
 })
 
-test('over plain http she is told, at first start and on the backup page', async ({ page }) => {
+test('over plain http the app warns, at first start and on the backup page', async ({ page }) => {
   // The test server is on localhost, which counts as secure.
   await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }))
   const told = page.getByRole('alert').filter({ hasText: 'it needs https' })

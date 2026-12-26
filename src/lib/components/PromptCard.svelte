@@ -1,7 +1,7 @@
 <!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- The first open question about her periods. Nothing changes until she answers. -->
+<!-- The first open question about the periods. Nothing changes until it is answered. -->
 <script lang="ts">
   import { prompts } from '#lib/cycle/prompts.ts'
   import type { Period } from '#lib/cycle/types.ts'

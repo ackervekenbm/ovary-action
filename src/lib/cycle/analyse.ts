@@ -20,12 +20,12 @@ export type Cycle = {
   length?: number
   periodDays: number // the logged length, or while `open` as far as it may run
   loggedDays: number // of those, the ones to show as logged
-  confirmedDays: number // up to the end she gave, or the last day she said or logged it was still going
+  confirmedDays: number // up to the given end, or the last day it was said or logged to be still going
   lastBleeding?: string // while `open`: the last day of it with bleeding logged
-  stillGoing?: string // while `open`: the day she said it was still going, if later than that
+  stillGoing?: string // while `open`: the day it was said to be still going, if later than that
   open: boolean // the period has no logged end
   unknown: boolean // touches a pause, holds an emergency pill, misses an entry or has a doubtful start: no fertile estimate
-  askGap: boolean // so long that an entry may be missing, and she has not said
+  askGap: boolean // so long that an entry may be missing, and that has not been answered
   counted: boolean // may be used for predictions
 }
 export type Analysis = {
@@ -39,7 +39,7 @@ export type Analysis = {
   usualMedian?: number // the one to show
   shortest?: number
   longest?: number
-  limit: number // the largest difference that still counts as regular at her age
+  limit: number // the largest difference that still counts as regular at this age
   regularity: 'regular' | 'irregular' | 'unlabelled' | 'tooFew'
   provisional: boolean
   unusual: 'short' | 'long' | null
@@ -77,7 +77,7 @@ export const usualMedian = (values: number[]) => {
   return (sorted[(sorted.length - 1) >> 1]! + sorted[sorted.length >> 1]!) / 2
 }
 
-// The shortest and longest cycle still expected: her own, and at least 2 days around the median.
+// The shortest and longest cycle still expected: those of the history, and at least 2 days around the median.
 const expectedSpan = (median: number, shortest: number, longest: number) =>
   [Math.min(median - 2, shortest), Math.max(median + 2, longest)] as const
 
@@ -152,7 +152,7 @@ export function analyse(doc: Doc, today: string): Analysis {
   const none = Object.keys(doc.days)
     .filter((d) => d <= today && doc.days[d]!.flow === 'none')
     .sort()
-  // A start under 15 days after the previous one is not trusted until she says both are right.
+  // A start under 15 days after the previous one is not trusted until both are confirmed as right.
   const doubtful = periods.map((p, i) => i > 0 && !p.closeOk && daysBetween(periods[i - 1]!.start, p.start) < 15)
   const spans = periods.map((p, i) => {
     const next = periods[i + 1]
@@ -177,7 +177,7 @@ export function analyse(doc: Doc, today: string): Analysis {
 
     // An open period runs to the latest of the usual length, "still going" and bleeding
     // within 14 days of its start, or later while it goes on day after day, before the next one. A day logged as "None" after the start
-    // ends that, unless she said it was still going later.
+    // ends that, unless it was said later to be still going.
     const day14 = addDays(p.start, 13)
     const since = p.runningOn ?? p.start
     const stop = none.find((d) => d > since && (!next || d < next.start))
@@ -193,7 +193,7 @@ export function analyse(doc: Doc, today: string): Analysis {
     }
     const latest = stop ? confirmed : [addDays(p.start, usual - 1), confirmed].sort().at(-1)!
     const runsTo = p.end ?? (end && end < latest ? end : latest)
-    // While it can still be running it is logged up to today, afterwards only as far as she confirmed.
+    // While it can still be running it is logged up to today, afterwards only as far as confirmed.
     const loggedTo = p.end ?? (!next && today <= runsTo ? today : end && end < confirmed ? end : confirmed)
     const knownTo = [p.end ?? (end && end < confirmed ? end : confirmed), today].sort()[0]!
     return {
@@ -271,7 +271,7 @@ export function analyse(doc: Doc, today: string): Analysis {
     used,
     lengths,
     ...stats,
-    // An open period counts once she confirmed it beyond 7 days, but not during a pause.
+    // An open period counts once confirmed beyond 7 days, but not during a pause.
     periodLength: {
       ...periodLength,
       prolonged: recent(
@@ -279,7 +279,7 @@ export function analyse(doc: Doc, today: string): Analysis {
         today,
       ).some((c) => c.confirmedDays > 7),
     },
-    // A countdown still running means her usual cycle is longer than that.
+    // A countdown still running means the usual cycle is longer than that.
     longLate: !!last && !openPause && !periodToday && state.kind !== 'countdown' && daysBetween(since!, today) + 1 > 35,
     longExpected: openPause?.reason === 'afterBirth' || openPause?.reason === 'miscarriage',
     longPeriod: !!periodToday && last!.confirmedDays > 7,

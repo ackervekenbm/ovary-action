@@ -5,7 +5,7 @@
 //
 // In `meta`: backupCode, nextBackupCode (a code change not finished yet), backupState (State below),
 // oldTokens (sets of earlier codes, still kept), deleteTokens (sets to remove from the server) and
-// deletePending (she deleted everything and some of those are still there).
+// deletePending (everything was deleted and some of those are still there).
 import { daysBetween, today } from '../cycle/dates.ts'
 import type { Doc } from '../cycle/types.ts'
 import { datesAfter, load, meta, replaceDoc, wipe } from '../data/db.ts'
@@ -23,10 +23,10 @@ interface State {
   sent?: string // hash of the last upload, to know it again if the answer was lost
   conflict?: boolean
   failed?: boolean // the last try reached the server and did not work
-  confirmed?: boolean // she has typed this code
+  confirmed?: boolean // this code has been typed back
 }
 
-// `replaced`: by a new code, so it goes once she has typed that one back. Others stay until she deletes everything.
+// `replaced`: by a new code, so it goes once that one is typed back. Others stay until everything is deleted.
 type OldSet = { token: string; replaced?: true }
 
 export class UnreachableError extends Error {
@@ -143,7 +143,7 @@ async function upload(base: CryptoKey, token: string, doc: Doc, over?: string) {
   return 'done'
 }
 
-// `now`: she asked, so once a day does not apply. `overwrite`: she chose this phone over a newer version.
+// `now`: asked for, so once a day does not apply. `overwrite`: the user chose this phone over a newer version.
 async function save(code: string, { now = false, overwrite = false } = {}): Promise<BackupResult> {
   const state = await getState()
   if (!now && state.checked === today()) return 'notNeeded'
@@ -160,7 +160,7 @@ async function save(code: string, { now = false, overwrite = false } = {}): Prom
   }
   // Known from now on, whatever happens to the upload, which replaces `sent`.
   await patch({ etag: newest.id })
-  // Also when nothing changed: the dates of the versions must not show which days she logged something.
+  // Also when nothing changed: the dates of the versions must not show which days something was logged.
   return upload(base, token, doc, newest.id)
 }
 
@@ -181,7 +181,7 @@ export const backupNow = (now = false): Promise<BackupResult> => saving({ now })
 
 export const keepPhone = (): Promise<BackupResult> => saving({ now: true, overwrite: true })
 
-// The code to show her, made on the first call.
+// The code to show, made on the first call.
 export const setUpBackup = (): Promise<string> =>
   locked(async () => {
     const existing = await getCode()
@@ -203,7 +203,7 @@ export async function backupStatus() {
     conflict: !!state?.conflict,
     failed: !!state?.failed,
     overdue: age >= 14 ? age : null,
-    // A restore would refuse these, so she should correct them.
+    // A restore would refuse these, so they should be corrected.
     futureDates: !!doc && datesAfter(doc, today()).length > 0,
   }
 }
@@ -254,7 +254,7 @@ async function adoptCode(code: string, etag?: string) {
   await meta.setAll({
     backupCode: formatCode(parseCode(code)!),
     nextBackupCode: next && (await tokenOf(next)) !== token ? next : undefined,
-    // A new code here was typed by her. The one already in use may never have been.
+    // A new code here was typed by the user. The one already in use may never have been.
     backupState: { since: today(), etag, confirmed: same ? (await getState()).confirmed : true },
     oldTokens: orNone(old),
     deleteTokens: orNone(waiting),
@@ -352,7 +352,7 @@ export const changeCode = (): Promise<BackupResult> =>
     return 'done'
   })
 
-// She typed the code back, so she has it: what it replaced can go. False if that is not the code.
+// The code was typed back, so the user has it: what it replaced can go. False if that is not the code.
 export const confirmCode = (typed: string): Promise<boolean> =>
   locked(async () => {
     const code = await getCode()

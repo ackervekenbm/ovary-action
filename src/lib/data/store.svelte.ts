@@ -99,7 +99,7 @@ export function createStore() {
     reload,
     // Once the saves and reloads asked for so far are over.
     settled: (): Promise<void> => queue(async () => {}),
-    // True once it is stored. On false the document is unchanged, so the caller keeps what she typed.
+    // True once it is stored. On false the document is unchanged, so the caller keeps what was typed.
     // `asOf` lets a later date back in, to undo taking it out.
     save: (change: (doc: Doc) => void, asOf?: string): Promise<boolean> =>
       queue(async () => {

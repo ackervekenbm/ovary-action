@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Every English text, grouped by screen. Dates arrive already formatted.
-// Health texts carry their source. They describe what is typical, never what was measured in her.
+// Health texts carry their source. They describe what is typical, never what was measured in the user.
 import type { DayInfo } from '#lib/cycle/analyse.ts'
 import type { Pattern } from '#lib/cycle/patterns.ts'
 import type { BirthControl, Flow, Mood, PauseReason, Symptom } from '#lib/cycle/types.ts'
@@ -712,7 +712,7 @@ export const en = {
     title: 'Delete everything',
     explain:
       'This wipes this phone, then removes your backups. If your home server can’t be reached, they are removed the next time you open the app at home, so don’t remove the app before that. It can’t be undone.',
-    // What she types to confirm.
+    // What is typed to confirm.
     word: 'DELETE',
     type: (word: string) => `Type ${word} to confirm`,
     confirm: 'Delete everything',

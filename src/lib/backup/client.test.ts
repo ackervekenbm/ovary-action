@@ -144,7 +144,7 @@ describe('backupNow', () => {
     }
   })
 
-  it('goes at most once a day, unless she asks', async () => {
+  it('goes at most once a day, unless asked', async () => {
     await setUpBackup()
     await note('a')
     await backupNow()
@@ -168,8 +168,8 @@ describe('backupNow', () => {
     expect(await backupNow()).toBe('done')
   })
 
-  // The server sees which days have a version and how big it is, so neither may depend on what she logs.
-  it('saves a version on every day she opens it, changed or not', async () => {
+  // The server sees which days have a version and how big it is, so neither may depend on what is logged.
+  it('saves a version on every day it is opened, changed or not', async () => {
     await setUpBackup()
     const starts = ['2026-07-06', '2026-08-03', '2026-09-02']
     const sizes = new Set<number>()
@@ -187,7 +187,7 @@ describe('backupNow', () => {
     }
     const set = join(dir, 'vaults', readdirSync(join(dir, 'vaults'))[0]!)
     const dates = readdirSync(set).map((name) => today(new Date(Number(name.slice(11, 24)))))
-    // Retention thins old days; the recent ones are all there, whether she logged anything or not.
+    // Retention thins old days; the recent ones are all there, whether anything was logged or not.
     expect(dates.sort().slice(-30)).toEqual(expected.slice(-30))
     expect([...sizes]).toHaveLength(1)
     // All but the first, which creates the set, look the same.
@@ -240,7 +240,7 @@ describe('backupNow', () => {
     expect((await backupStatus()).checked).toBeUndefined()
   })
 
-  it('records nothing when what it reads back does not decrypt to her data', async () => {
+  it('records nothing when what it reads back does not decrypt to the entries', async () => {
     await setUpBackup()
     await note('a')
     fault = (_, url) => (url.includes('?version=') ? new Response('garbage') : undefined)
@@ -251,7 +251,7 @@ describe('backupNow', () => {
     expect((await backupStatus()).checked).toBe('2026-12-25')
   })
 
-  it('knows its own upload again when the answer was lost and she edited since', async () => {
+  it('knows its own upload again when the answer was lost and there were edits since', async () => {
     await setUpBackup()
     await note('a')
     await backupNow()
@@ -343,7 +343,7 @@ describe('a conflict', () => {
     expect(await notes()).toBe('mine')
   })
 
-  it('keeps what is on the phone when she chooses that, and theirs stays on the server', async () => {
+  it('keeps what is on the phone when that is chosen, and theirs stays on the server', async () => {
     await backupNow()
     expect(await keepPhone()).toBe('done')
     expect((await restore(code)).doc.days['2026-12-01']).toEqual({ note: 'mine' })
@@ -352,7 +352,7 @@ describe('a conflict', () => {
     expect((await backupStatus()).conflict).toBe(false)
   })
 
-  it('takes the newer backup when she chooses that, with undo', async () => {
+  it('takes the newer backup when that is chosen, with undo', async () => {
     await backupNow()
     const found = await takeBackup()
     expect(await notes()).toBe('mine')
@@ -378,7 +378,7 @@ describe('restore', () => {
   })
   const newPhone = () => wipe()
 
-  it('brings the newest, or the one she picks, to a new phone and carries on in the same set', async () => {
+  it('brings the newest, or a picked one, to a new phone and carries on in the same set', async () => {
     await newPhone()
     const typed = code.toLowerCase().replaceAll('-', ' ')
     const versions = await listBackups(typed)
@@ -470,7 +470,7 @@ describe('changeCode', () => {
   const current = async () => (await backupStatus()).code!
   const opens = async (code: string) => expect((await restore(code)).doc.days['2026-12-01']).toEqual({ note: 'a' })
 
-  it('keeps the old set until she has typed the new code back', async () => {
+  it('keeps the old set until the new code is typed back', async () => {
     expect(await changeCode()).toBe('done')
     const code = await current()
     expect(code).not.toBe(old)
@@ -534,7 +534,7 @@ describe('changeCode', () => {
     expect(await confirmCode(await current())).toBe(true)
     expect(sets()).toBe(2)
     fault = undefined
-    // Nothing of hers was deleted, so there is nothing to announce.
+    // No entries were deleted, so there is nothing to announce.
     expect(await finishDelete()).toBe(false)
     expect(sets()).toBe(1)
     await opens(await current())
@@ -588,7 +588,7 @@ describe('restoring with another code', () => {
     expect(await meta.get('oldTokens')).toEqual([{ token: (await keysFrom(other)).token }])
   })
 
-  it('counts a code she typed as confirmed, but not one the phone already had', async () => {
+  it('counts a typed code as confirmed, but not one the phone already had', async () => {
     expect((await backupStatus()).confirmed).toBe(true)
     await wipe()
     await setUpBackup()
@@ -652,7 +652,7 @@ describe('deleting', () => {
     expect(await finishDelete()).toBe(false)
   })
 
-  it('does not remove a set she has since restored from', async () => {
+  it('does not remove a set that was restored from since', async () => {
     online = false
     await deleteEverything()
     online = true

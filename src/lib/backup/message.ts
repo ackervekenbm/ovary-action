@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What to tell her when reading or restoring a backup fails.
+// What to say when reading or restoring a backup fails.
 import { NewerDataError } from '../data/migrate.ts'
 import { m } from '../i18n/index.svelte.ts'
 import { CodeNotStoredError, FutureDatesError, NotFoundError, ServerError, UnreachableError } from './client.ts'

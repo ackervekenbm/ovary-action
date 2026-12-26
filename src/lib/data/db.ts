@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Her data in IndexedDB: one document, and a few things about the app. Every write is one
+// The user's data in IndexedDB: one document, and a few things about the app. Every write is one
 // transaction, so it happens completely or not at all.
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb'
 import { today as localToday } from '../cycle/dates.ts'
@@ -67,8 +67,8 @@ export class WipedError extends Error {
   }
 }
 
-// How often the phone had been wiped when this tab first looked. A tab from before a wipe still holds her
-// entries, so it may write nothing until it is loaded again.
+// How often the phone had been wiped when this tab first looked. A tab from before a wipe still holds the
+// old entries, so it may write nothing until it is loaded again.
 let seen: number | undefined
 async function wipes(tx: IDBPTransaction<Schema, ('doc' | 'meta')[], 'readonly' | 'readwrite'>) {
   const now = ((await tx.objectStore('meta').get('wipes')) as number | undefined) ?? 0
@@ -194,7 +194,7 @@ export const undoReplace = (): Promise<void> =>
     await store.put(current, 'previous')
   })
 
-// As stored, whatever its shape: the version she is about to leave wrote it.
+// As stored, whatever its shape: the version about to be left wrote it.
 export const copyBeforeUpdate = (): Promise<void> =>
   write(async (tx) => {
     await refuseWiped(tx)

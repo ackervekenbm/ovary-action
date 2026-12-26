@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // The typical hormone curve over one cycle: one shape for the small card and the chart.
-// Source: the texts under `day` in i18n/en.ts. It is typical, never measured in her.
+// Source: the texts under `day` in i18n/en.ts. It is typical, never measured in the user.
 import type { Analysis, DayInfo } from './cycle/analyse.ts'
 
 // Drawn in a box of 74 by 38, from x 2 (day 1) to x 74 (the next day 1).

@@ -150,7 +150,7 @@ describe('store', () => {
     expect(app.today).toBe('2026-12-09')
   })
 
-  it('looks again when the page is shown, and leaves a day she picked', async () => {
+  it('looks again when the page is shown, and leaves a picked day', async () => {
     const page = Object.assign(new EventTarget(), { visibilityState: 'visible' })
     vi.stubGlobal('document', page)
     const app = await ready()

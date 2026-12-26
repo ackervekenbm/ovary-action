@@ -18,12 +18,12 @@ export function monthGrid(month: string, weekStart: 0 | 1): string[][] {
   return weeks
 }
 
-// The day as she wants to see it: with fertile days turned off, nothing may give them away.
+// The day as the settings ask for it: with fertile days turned off, nothing may give them away.
 export function shownDay(a: Analysis, doc: Doc, date: string): DayInfo {
   const info = dayInfo(a, date)
   if (doc.settings.showFertile) return info
   // The other phases are placed by the fertile estimate, so they would show where it is.
-  // An open period's usual length is placed like a phase, so only her logged days keep theirs.
+  // An open period's usual length is placed like a phase, so only its logged days keep theirs.
   const phase = info.phase === 'overdue' || (info.phase === 'period' && info.period === 'logged') ? info.phase : null
   return { ...info, fertile: null, fertileDays: undefined, chance: 'unknown', phase }
 }

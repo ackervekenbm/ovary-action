@@ -42,8 +42,8 @@ export function endPause(doc: Doc, from: string, today: string): void {
   else for (const p of doc.pauses) if (p.from === from) p.to = last
 }
 
-// Asked when she stops hormonal birth control that no pause records: the pause would end at `to`.
-// `first`, for when she does not know its first day, is her earliest logged period that no earlier pause
+// Asked on stopping hormonal birth control that no pause records: the pause would end at `to`.
+// `first`, for an unknown first day, is the earliest logged period that no earlier pause
 // stands before; after a pause without a reason, whose older cycles still count, the day after it.
 export function pastPill(doc: Doc, today: string): { first: string; to: string; afterPause: boolean } | null {
   const running = openPause(doc, today)

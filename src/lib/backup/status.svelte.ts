@@ -21,7 +21,7 @@ export const backups = {
   async refresh(): Promise<void> {
     status = await backupStatus().catch(() => status)
   },
-  // On opening only, never from a save: version dates must not show which days she logged something.
+  // On opening only, never from a save: version dates must not show which days something was logged.
   async open(): Promise<void> {
     await this.refresh()
     if (await finishDelete()) removed = true

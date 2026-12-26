@@ -48,7 +48,7 @@ export const GET = guard(async (token, { url }) => {
 })
 
 // The body, or null if it is over the limit, whatever Content-Length says. The rest is read and dropped:
-// stopping early resets the connection, and she would be told the server cannot be reached.
+// stopping early resets the connection, and the app would say the server cannot be reached.
 async function limited(request: Request): Promise<string | null> {
   const chunks: Uint8Array[] = []
   let size = 0

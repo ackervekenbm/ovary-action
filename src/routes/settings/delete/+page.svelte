@@ -13,7 +13,7 @@
   let typed = $state('')
   let busy = $state(false)
   let failed = $state(false)
-  // What to say afterwards, in the language she had: the wipe takes the setting with it.
+  // What to say afterwards, in the language used until then: the wipe takes the setting with it.
   let said = $state<string[]>()
   let heading = $state<HTMLElement>()
   let wipedHere = false
@@ -44,7 +44,7 @@
     busy = false
   }
 
-  // A full reload: nothing of hers stays in memory.
+  // A full reload: no entries stay in memory.
   const again = () => location.replace(resolve('/start'))
   onDestroy(() => {
     if (wipedHere) again()

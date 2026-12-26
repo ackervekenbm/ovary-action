@@ -50,14 +50,14 @@ describe('pauses', () => {
   })
 })
 
-describe('pastPill: the pause to ask about when she stops hormonal birth control', () => {
+describe('pastPill: the pause to ask about on stopping hormonal birth control', () => {
   const doc = (pauses: Pause[] = []) => ({
     ...emptyDoc(),
     periods: [{ start: '2026-10-01' }, { start: '2026-11-01' }],
     pauses,
   })
 
-  it('ends yesterday, with her first logged period to fall back on', () => {
+  it('ends yesterday, with the first logged period to fall back on', () => {
     expect(pastPill(doc(), today)).toEqual({ first: '2026-10-01', to: '2026-12-09', afterPause: false })
   })
 

@@ -52,7 +52,7 @@
     min-height: 56px;
     border-radius: 0.75rem;
     color: var(--muted);
-    /* Grows with her text size only as far as the longest Polish label fits its column. */
+    /* Grows with the phone's text size only as far as the longest Polish label fits its column. */
     font-size: min(0.78rem, 3.2vw);
     font-weight: 600;
     text-decoration: none;

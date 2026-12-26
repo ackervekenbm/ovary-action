@@ -84,7 +84,7 @@ describe('summary', () => {
     expect([s.counted, s.shortest, s.longest]).toEqual([counted.length, Math.min(...counted), Math.max(...counted)])
   })
 
-  it('says of a period with no end only what she logged or said', () => {
+  it('says of a period with no end only what was logged or said', () => {
     expect(sixMonths(demoOpen(), '2026-11-29').rows.at(-1)).toMatchObject({ period: 'ongoing', day: 3 })
     expect(sixMonths(demoOpen(), '2026-11-29').rows.at(-1)!.bleeding).toBeUndefined()
     const going = demoOpen()
@@ -157,7 +157,7 @@ describe('summary', () => {
     expect(summary(demoDoc(), '2026-10-05', '2026-12-10', off, '2026-12-10').earlier).toBeUndefined()
   })
 
-  it('does not carry a lone start past the days she confirmed', () => {
+  it('does not carry a lone start past the confirmed days', () => {
     const doc = demoOpen()
     expect(summary(doc, '2026-11-29', '2026-11-29', off, '2026-11-29').earlier).toBeUndefined()
     expect(summary(doc, '2026-11-27', '2026-11-29', off, '2026-11-29').rows).toHaveLength(1)

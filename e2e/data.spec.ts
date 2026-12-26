@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { demoDoc } from '../src/lib/data/demo.ts'
-import { button, expect, expectNothingOfHers, installed, link, put, seed, stored, test } from './fixtures.ts'
+import { button, expect, expectNoEntriesCached, installed, link, put, seed, stored, test } from './fixtures.ts'
 
 const meta = <T = string>(page: Page, key: string) => stored<T>(page, key, 'meta')
 const csv = (text: string) => ({ name: 'periods.csv', mimeType: 'text/csv', buffer: Buffer.from(text) })
@@ -58,7 +58,7 @@ test('first start to the end, then wipe and restore with the code', async ({ pag
   await installed(page)
   await deleteEverything(page)
   expect(server.sets()).toBe(0)
-  await expectNothingOfHers(page)
+  await expectNoEntriesCached(page)
 
   // Another backup of the same code is what a lost phone leaves behind: put one back, then restore it.
   await button(page, 'Start again').click()
@@ -102,7 +102,7 @@ test('delete with the server gone wipes at once and finishes when it is back', a
   server.down()
   await deleteEverything(page)
   expect(await meta<string[]>(page, 'deleteTokens')).toHaveLength(1)
-  await expectNothingOfHers(page)
+  await expectNoEntriesCached(page)
   expect(server.sets()).toBe(1)
 
   server.set()

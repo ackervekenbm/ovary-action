@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A real release has other file names. What she runs must stay whole, whatever the server has by then.
+// A real release has other file names. The running app must stay whole, whatever the server has by then.
 import type { Page } from '@playwright/test'
 import { readdirSync } from 'node:fs'
 import { demoDoc } from '../src/lib/data/demo.ts'
@@ -53,7 +53,7 @@ const remembered = <T>(page: Page, key: string) =>
   page.evaluate(async (k) => (await (await caches.open('ovary-action-choice')).match(`/${k}`))?.json(), key) as Promise<T>
 const grid = (page: Page) => page.locator('.grid')
 
-// Updated, by her tap, to a release that cannot start.
+// Updated, by a tap on "Update", to a release that cannot start.
 async function breakIt(page: Page, server: Server, release: 'broken' | 'broken2' = 'broken') {
   const old = await running(page)
   await download(page, server, release)
@@ -329,7 +329,7 @@ test('old versions are cleared only when a single page is left', async ({ page, 
   }).toPass()
 })
 
-test('when the copy cannot be saved, she is told and can still update', async ({ page, server }) => {
+test('when the copy cannot be saved, the app says so and can still update', async ({ page, server }) => {
   await seed(page, demoDoc())
   await installed(page)
   const old = await running(page)

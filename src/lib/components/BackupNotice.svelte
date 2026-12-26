@@ -1,7 +1,7 @@
 <!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- At most one quiet line on the calendar about her backups. -->
+<!-- At most one quiet line on the calendar about backups. -->
 <script lang="ts">
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
@@ -12,7 +12,7 @@
 
   let { onperiods }: { onperiods: (target: string, from: EventTarget | null) => void } = $props()
 
-  // What she logs can settle the future dates.
+  // A new entry can settle the future dates.
   $effect(() => {
     void app.doc
     void backups.refresh()
