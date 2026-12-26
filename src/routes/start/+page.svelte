@@ -185,10 +185,6 @@
   h1 {
     margin-bottom: 0.75rem;
   }
-  /* Focused only so that a screen reader starts at the new step. */
-  h1:focus {
-    outline: none;
-  }
   .address {
     font-weight: 600;
     overflow-wrap: anywhere;

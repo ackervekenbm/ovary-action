@@ -89,7 +89,8 @@ leave `.env` as it is and open `http://localhost:8187`.
 <summary><strong>Calendar and predictions</strong></summary>
 
 - The circle shows the days to your next period and the range it is expected in; then "any day now", then how many days late. Tap a dot under it to see fertile days instead.
-- Logged and predicted days differ by shape as well as colour. The **i** button explains the marks.
+- Logged and predicted days differ by shape as well as colour. The **i** button explains the marks. With the phone's Increase Contrast setting, logged days get an outline too.
+- On an iPhone the app is meant to follow your Larger Text setting, up to twice the normal size. This has not been tried on a real iPhone yet.
 - With no full cycle yet there is no prediction, unless you enter your usual cycle length. Fertile days need 3 full cycles, and are placed to fit the whole range the next period is expected in. Cycles older than 12 months are not used.
 - The chance of pregnancy is given as a word, never a number: higher, possible, "lower, not zero" or "can't estimate". **No day is ever called safe.**
 - **Pause** predictions for hormonal birth control, pregnancy, after a birth, breastfeeding, a miscarriage, or for no stated reason. With hormonal birth control and no pause, the countdown stays but no fertile days are estimated for any cycle; changing that setting first asks when it started, and keeps it until you answer. In short cycles, the last days before a period say "can't estimate".
