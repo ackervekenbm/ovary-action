@@ -29,14 +29,18 @@ export function shownDay(a: Analysis, doc: Doc, date: string): DayInfo {
 }
 
 // Why the chance on a day can't be estimated. Today's reasons hold only from the running cycle on.
-export function whyUnknown(a: Analysis, date: string) {
+// With unprotected sex hidden, the pill taken after it is not named either.
+export function whyUnknown(a: Analysis, date: string, showSex: boolean) {
   if (inPause(a.pauses, date)) return 'paused'
   const running = a.cycles.at(-1)
   if (!running || date < running.start) return 'other'
+  if (a.hormonal) return 'hormonal'
   if (a.state.kind === 'late') return 'late'
-  if (a.unreliable) return 'emergencyPill'
+  if (a.unreliable) return showSex ? 'emergencyPill' : 'other'
   if (a.lengths.length < 3) return 'fewCycles'
-  return a.regularity === 'irregular' ? 'irregular' : 'other'
+  if (a.regularity === 'irregular') return 'irregular'
+  const { estimatedDay, cycleDay } = dayInfo(a, date)
+  return estimatedDay && cycleDay && !running.unknown ? 'startShifts' : 'other'
 }
 
 export type Marks = {

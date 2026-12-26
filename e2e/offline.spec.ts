@@ -36,7 +36,7 @@ test('with the home server gone, the app starts, saves and opens every screen', 
   await page.close()
   const again = await context.newPage()
   const response = await again.goto('/')
-  await expect(button(again, 'Period ended')).toBeVisible()
+  await expect(button(again, 'Last day is today')).toBeVisible()
   // The kept page still has the policy and the nonce it came with.
   const nonce = await again.evaluate(() => document.querySelector<HTMLScriptElement>('script[nonce]')!.nonce)
   expect(nonce).not.toBe('')

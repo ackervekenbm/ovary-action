@@ -42,7 +42,8 @@
   function bleeding(r: Summary['rows'][number]) {
     if (r.period === 'ended') return m.common.days(r.bleeding!)
     const [what, known] = openPeriod(r.period === 'ongoing', r, date)
-    return known ? `${what} (${known})` : what
+    const running = r.soFar ? `${what}, ${m.doctor.atLeast(r.soFar)}` : what
+    return known ? `${running} (${known})` : running
   }
   function length(r: Summary['rows'][number], to: string) {
     if (r.length !== undefined) return m.common.days(r.length)
@@ -172,7 +173,8 @@
         )
         .join('; '),
     )}
-    {@render fact(m.doctor.emergencyPill, dates(s.pills))}
+    <!-- The pill follows sex: hidden with it unless she ticks it in. -->
+    {#if app.doc.settings.showSex || sex}{@render fact(m.doctor.emergencyPill, dates(s.pills))}{/if}
     {#if s.sex}{@render fact(m.doctor.sex, dates(s.sex))}{/if}
     {#if s.notes}
       <p><b>{m.doctor.notes}:</b> {s.notes.length ? '' : m.doctor.noneLogged}</p>

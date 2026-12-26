@@ -235,3 +235,13 @@ describe('rangeProblem', () => {
     ['2026-12-05', '2026-12-01', 'order'],
   ])('%s to %s is %s', (from, to, problem) => expect(rangeProblem(from, to, '2026-12-10')).toBe(problem))
 })
+
+it('says how long a running period has been going once that is over 7 days', () => {
+  const days = Object.fromEntries(
+    Array.from({ length: 12 }, (_, i) => [addDays('2026-11-27', i), { flow: 'heavy' as const }]),
+  )
+  const row = (to: number) =>
+    sixMonths({ ...demoOpen(), days: Object.fromEntries(Object.entries(days).slice(0, to)) }, '2026-12-08').rows.at(-1)!
+  expect(row(12)).toMatchObject({ period: 'ongoing', soFar: 12 })
+  expect(row(7).soFar).toBeUndefined()
+})

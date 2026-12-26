@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Everything the screens show about the cycle, calculated from (document, today). Nothing here is stored.
-import { addDays, daysBetween } from './dates.ts'
+import { addDays, daysBetween, monthsBefore } from './dates.ts'
 import type { Doc, Pause, PauseReason, Period } from './types.ts'
 
 export type Range = { from: string; likely: string; to: string }
@@ -44,6 +44,8 @@ export type Analysis = {
   provisional: boolean
   unusual: 'short' | 'long' | null
   periodLength: { usual: number; shown: number; min?: number; max?: number; prolonged: boolean } // shown: the usual median
+  longLate: boolean // late, and past cycle day 35
+  hormonal: boolean // hormonal birth control with no pause: the running cycle says nothing fertile
   cycles: Cycle[]
   unreliable: boolean
   doubtful: boolean // the last start is under 15 days after the one before, unanswered
@@ -75,7 +77,7 @@ export const usualMedian = (values: number[]) => {
 
 // The last 6 months, or the latest 6 if that leaves fewer than 3. Items are oldest first.
 function recent<T extends { start: string }>(items: T[], today: string): T[] {
-  const since = addDays(today, -183)
+  const since = monthsBefore(today, 6)
   const lately = items.filter((i) => i.start >= since)
   return lately.length >= 3 ? lately : items.slice(-6)
 }
@@ -131,8 +133,9 @@ export function analyse(doc: Doc, today: string): Analysis {
     shown: periodDays.length ? usualMedian(periodDays) : 5,
     min: periodDays.length ? Math.min(...periodDays) : undefined,
     max: periodDays.length ? Math.max(...periodDays) : undefined,
-    prolonged: periodDays.some((n) => n > 7),
   }
+  const openPause = pauses.find((p) => !p.to || p.to >= today)
+  const hormonal = doc.settings.birthControl === 'hormonal' && !openPause
 
   const pills = Object.keys(doc.days).filter((d) => doc.days[d]!.emergencyPill)
   const bleeding = Object.keys(doc.days).filter(
@@ -155,7 +158,7 @@ export function analyse(doc: Doc, today: string): Analysis {
   const cycles: Cycle[] = spans.map(({ p, next, end, length, paused }, i) => {
     const askGap = !paused && !!next && next.missedBefore === undefined && length! >= askFrom
     const pill = pills.some((d) => d >= p.start && (!end || d <= end))
-    const unknown = paused || pill || askGap || !!next?.missedBefore || !!doubtful[i] || !!doubtful[i + 1]
+    const unknown = paused || (hormonal && !next) || pill || askGap || !!next?.missedBefore || !!doubtful[i] || !!doubtful[i + 1]
     // A pause with a reason restarts history: nothing that began before it ended counts again.
     const restarted = pauses.some((x) => x.reason !== 'none' && p.start <= (x.to ?? today))
 
@@ -210,7 +213,6 @@ export function analyse(doc: Doc, today: string): Analysis {
   const last = cycles.at(-1)
   const typed = doc.settings.typicalCycle
   const basis = n ? 'history' : typed && last && !doubtful.at(-1) ? 'typed' : 'none'
-  const openPause = pauses.find((p) => !p.to || p.to >= today)
   // After a pause, predictions wait for the next logged period.
   const waiting = pauses.some((p) => p.to && p.to < today && last && last.start <= p.to)
 
@@ -239,9 +241,10 @@ export function analyse(doc: Doc, today: string): Analysis {
   const periodToday = last && day <= last.periodDays ? (last.open ? 'open' : 'ended') : null
   if (openPause) state = { kind: 'paused', reason: openPause.reason }
   else if (!last) state = { kind: 'empty' }
-  else if (periodToday)
-    state = { kind: 'period', day, daysToNext: next[0] && daysBetween(today, next[0].likely) }
-  else if (lateBy) state = { kind: 'late', days: lateBy }
+  else if (periodToday) {
+    const ahead = next[0] ? daysBetween(today, next[0].likely) : 0
+    state = { kind: 'period', day, ...(ahead > 0 && { daysToNext: ahead }) }
+  } else if (lateBy) state = { kind: 'late', days: lateBy }
   else if (!next[0]) state = { kind: 'noPrediction' }
   else if (today >= next[0].likely) state = { kind: 'anyDay' }
   else state = { kind: 'countdown', days: daysBetween(today, next[0].likely) }
@@ -254,7 +257,16 @@ export function analyse(doc: Doc, today: string): Analysis {
     used,
     lengths,
     ...stats,
-    periodLength,
+    // An open period counts once she confirmed it beyond 7 days, but not during a pause.
+    periodLength: {
+      ...periodLength,
+      prolonged: recent(
+        cycles.filter((c) => !c.open || (!openPause && c.confirmedDays > 7)),
+        today,
+      ).some((c) => c.confirmedDays > 7),
+    },
+    longLate: state.kind === 'late' && day > 35,
+    hormonal,
     cycles,
     unreliable: !!last?.unknown && pills.some((d) => d >= last.start),
     doubtful: !!doubtful.at(-1),
@@ -321,6 +333,7 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   let phase: DayInfo['phase'] = null
   if (paused) phase = null
   else if (late && !finished && !logged && date <= a.today && date > addDays(a.today, -late)) phase = 'overdue'
+  else if (a.hormonal && !finished) phase = null
   else if (logged) phase = 'period'
   else if (spec) {
     if (day <= (ahead < 0 ? current.periodDays : usual)) phase = 'period'
@@ -337,22 +350,26 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
     estimatedDay: ahead >= 0,
     period,
     fertile: period === 'logged' || period === 'expected' ? null : level,
-    chance: !spec ? 'unknown' : (level ?? (spec.regular ? 'lower' : 'unknown')),
+    // In a coming cycle the start can still move, and with it the fertile days.
+    chance: !spec ? 'unknown' : (level ?? (spec.regular && ahead < 0 ? 'lower' : 'unknown')),
     phase,
   }
 }
 
-// The fertile days of the running cycle, or else of the next one.
+// The fertile days of the running cycle, or else of the next one, as the cards say them day by day.
 export function fertileWindow(a: Analysis): { from: string; to: string } | null {
   const current = a.cycles.at(-1)
-  if (!a.next[0] || a.lengths.length < 3 || current!.unknown) return null
-  const window = (start: string) => ({
-    from: addDays(start, Math.max(a.shortest! - 23, 1) - 1),
-    to: addDays(start, a.longest! - 11),
-  })
-  const running = window(current!.start)
-  if (running.to >= a.today && running.to >= running.from) return running
-  const likely = a.next[0].likely
-  const following = window(likely > a.today ? likely : a.today)
-  return following.to >= following.from ? following : null
+  const last = a.next.at(-1)
+  if (!current || !last) return null
+  let from: string | undefined
+  for (let date = current.start; date <= last.to; date = addDays(date, 1)) {
+    const { chance } = dayInfo(a, date)
+    if (chance === 'higher' || chance === 'possible') from ??= date
+    else if (from) {
+      const to = addDays(date, -1)
+      if (to >= a.today) return { from, to }
+      from = undefined
+    }
+  }
+  return null
 }

@@ -101,7 +101,7 @@ describe('marks', () => {
 })
 
 describe('whyUnknown', () => {
-  const why = (doc: Doc, date: string, today: string) => whyUnknown(analyse(doc, today), date)
+  const why = (doc: Doc, date: string, today: string, showSex = true) => whyUnknown(analyse(doc, today), date, showSex)
 
   it('names what holds for the running cycle', () => {
     expect(why(demo(), '2026-12-30', '2026-12-30')).toBe('late')
@@ -110,6 +110,20 @@ describe('whyUnknown', () => {
     expect(why(pill, '2026-12-09', '2026-12-09')).toBe('emergencyPill')
     const paused: Doc = { ...demo(), pauses: [{ from: '2026-12-01', reason: 'none' }] }
     expect(why(paused, '2026-12-09', '2026-12-09')).toBe('paused')
+  })
+
+  it('names the emergency pill only when unprotected sex is shown', () => {
+    const pill = { ...demo(), days: { '2026-12-01': { unprotectedSex: true, emergencyPill: true } } } satisfies Doc
+    expect(why(pill, '2026-12-09', '2026-12-09', false)).toBe('other')
+  })
+
+  it('says why a day in a coming cycle cannot be estimated', () => {
+    expect(why(demo(), '2026-12-27', '2026-12-09')).toBe('startShifts')
+    expect(why(demo(), '2027-03-30', '2026-12-09')).toBe('other')
+  })
+
+  it('names hormonal birth control', () => {
+    expect(why(set({ birthControl: 'hormonal' }), '2026-12-09', '2026-12-09')).toBe('hormonal')
   })
 
   it('does not put today’s reason on an earlier cycle', () => {

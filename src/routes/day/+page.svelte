@@ -23,7 +23,13 @@
   // `shownDay` leaves only the phases that say nothing about fertile days, when those are off.
   const phase = $derived(info.phase)
   const noTypical = $derived(
-    inPause(a.pauses, date) ? m.day.noPhasePaused : info.cycleDay && !show ? m.day.hiddenFertile : m.day.noPhase,
+    inPause(a.pauses, date)
+      ? m.day.noPhasePaused
+      : a.hormonal && date >= a.cycles.at(-1)!.start
+        ? m.day.noPhaseHormonal
+        : info.cycleDay && !show
+          ? m.day.hiddenFertile
+          : m.day.noPhase,
   )
 
   const position = $derived(curvePosition(info, a))
@@ -77,7 +83,7 @@
     <div>
       <h2>{m.calendar.cards.chance}: {m.chance.level[info.chance].toLocaleLowerCase(language())}</h2>
       <p>
-        {info.chance === 'unknown' ? m.chance.why[whyUnknown(a, date)] : m.chance.explain[info.chance]}
+        {info.chance === 'unknown' ? m.chance.why[whyUnknown(a, date, app.doc.settings.showSex)] : m.chance.explain[info.chance]}
         {m.chance.fromDates}
       </p>
     </div>

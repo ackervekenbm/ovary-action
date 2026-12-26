@@ -550,3 +550,90 @@ describe('an open period with bleeding every day', () => {
     expect(a.cycles[0]).toMatchObject({ confirmedDays: 16, lastBleeding: '2026-12-12' })
   })
 })
+
+describe('days in coming cycles', () => {
+  it('are never "lower": the start of that cycle can still shift', () => {
+    const a = analyse(demo(), '2026-12-09')
+    const ahead = span('2026-12-25', '2027-03-18').map((d) => dayInfo(a, d))
+    expect(ahead.filter((d) => d.chance === 'lower')).toEqual([])
+    // A start on the 23rd makes this one cycle day 5, a fertile one.
+    expect(dayInfo(a, '2026-12-27')).toMatchObject({ estimatedDay: true, chance: 'unknown' })
+    // The rest of the running cycle still says it.
+    expect(dayInfo(a, '2026-12-20').chance).toBe('lower')
+  })
+})
+
+describe('the fertile side of the circle', () => {
+  const fertileOn = (a: ReturnType<typeof analyse>, d: string) => ['higher', 'possible'].includes(dayInfo(a, d).chance)
+
+  it.each([
+    ['short cycles', [22, 27, 24]],
+    ['irregular cycles', [22, 35, 28]],
+    ['usual cycles', [28, 30, 28]],
+  ])('agrees with the cards on every day, with %s', (_, lengths) => {
+    const doc = docOf(fromLengths(lengths))
+    const start = doc.periods.at(-1)!.start
+    for (const today of span(start, addDays(start, 40))) {
+      const a = analyse(doc, today)
+      const window = fertileWindow(a)
+      expect(!!window && window.from <= today, today).toBe(!!window && fertileOn(a, today))
+      if (window) expect(span(window.from > today ? window.from : today, window.to).filter((d) => !fertileOn(a, d)), today).toEqual([])
+    }
+  })
+})
+
+it('counts 6 months back by the calendar, as the doctor’s page does', () => {
+  const a = analyse(docOf(fromLengths([40, 28, 28, 28], '2026-06-30')), '2026-12-31')
+  expect(a.lengths).toEqual([40, 28, 28, 28])
+})
+
+it('gives no days to the next period once it is due', () => {
+  const days = Object.fromEntries(span('2026-11-27', '2026-12-26').map((d) => [d, { flow: 'light' as const }]))
+  const on = (today: string) => analyse({ ...demoOpen(), days }, today).state
+  expect(on('2026-12-24')).toEqual({ kind: 'period', day: 28, daysToNext: 1 })
+  expect(on('2026-12-25')).toEqual({ kind: 'period', day: 29 })
+  expect(on('2026-12-26')).toEqual({ kind: 'period', day: 30 })
+})
+
+describe('too long, or too late', () => {
+  const bleeding = (to: string) => Object.fromEntries(span('2026-11-27', to).map((d) => [d, { flow: 'heavy' as const }]))
+
+  it('notes a running period confirmed beyond 7 days', () => {
+    const prolonged = (days: Doc['days'], extra: Partial<Doc> = {}) =>
+      analyse({ ...demoOpen(), days, ...extra }, '2026-12-08').periodLength.prolonged
+    expect(prolonged(bleeding('2026-12-03'))).toBe(false)
+    expect(prolonged(bleeding('2026-12-04'))).toBe(true)
+    // Not confirmed that far, and not while paused.
+    expect(prolonged({})).toBe(false)
+    expect(prolonged(bleeding('2026-12-08'), { pauses: [{ from: '2026-12-01', reason: 'pregnancy' }] })).toBe(false)
+  })
+
+  it('points to a doctor when a late cycle passes day 35', () => {
+    expect(analyse(demo(), '2026-12-31').longLate).toBe(false) // day 35
+    expect(analyse(demo(), '2027-01-01').longLate).toBe(true)
+    const paused = { ...demo(), pauses: [{ from: '2026-12-31', reason: 'pregnancy' as const }] }
+    expect(analyse(paused, '2027-01-01').longLate).toBe(false)
+  })
+})
+
+describe('hormonal birth control without a pause', () => {
+  const doc = docOf(demo().periods, {}, { birthControl: 'hormonal' })
+
+  it('makes the running cycle unreliable for fertile days and hormones', () => {
+    const a = analyse(doc, '2026-12-09')
+    expect(a.hormonal).toBe(true)
+    for (const d of ['2026-11-28', '2026-12-09', '2026-12-31'])
+      expect(dayInfo(a, d)).toMatchObject({ fertile: null, chance: 'unknown', phase: null })
+    expect(fertileWindow(a)).toBeNull()
+    // Earlier cycles stay as they were.
+    expect(dayInfo(a, '2026-11-12').chance).toBe('higher')
+    expect(analyse(doc, '2026-12-09').lengths).toEqual([28, 30, 28, 28, 30])
+  })
+
+  it('leaves an open pause to speak for itself, and applies again after it', () => {
+    const open: Doc = { ...doc, pauses: [{ from: '2026-12-01', reason: 'hormonal' }] }
+    expect(analyse(open, '2026-12-09').hormonal).toBe(false)
+    const ended: Doc = { ...doc, pauses: [{ from: '2026-12-01', to: '2026-12-05', reason: 'hormonal' }] }
+    expect(analyse(ended, '2026-12-09').hormonal).toBe(true)
+  })
+})

@@ -12,6 +12,7 @@ export type Row = {
   start: string
   period: 'ended' | 'ongoing' | 'noEnd'
   bleeding?: number // days, when it has an end
+  soFar?: number // days of a running period, once over 7
   lastBleeding?: string // without an end, what she logged or said
   stillGoing?: string
   length?: number // only when the whole cycle lies within the dates
@@ -52,6 +53,7 @@ export function summary(doc: Doc, from: string, to: string, opts: { notes: boole
       start: c.start,
       period: !c.open ? 'ended' : running ? 'ongoing' : 'noEnd',
       bleeding: c.open ? undefined : c.confirmedDays,
+      soFar: running && c.confirmedDays > 7 ? c.confirmedDays : undefined,
       lastBleeding: c.lastBleeding,
       stillGoing: c.stillGoing,
       length: whole(c) ? c.length : undefined,

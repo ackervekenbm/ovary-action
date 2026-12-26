@@ -173,11 +173,18 @@
 <!-- A later save that works clears the store's error, and this with it. -->
 {#if failed && app.saveError}<SaveError />{/if}
 <div class="notes">
-  {#if a.unreliable}<p>{m.chance.why.emergencyPill}</p>{/if}
+  {#if a.unreliable}<p>{m.chance.why[app.doc.settings.showSex ? 'emergencyPill' : 'other']}</p>{/if}
+  {#if a.hormonal && a.cycles.length && app.doc.settings.showFertile}<p>{m.chance.why.hormonal}</p>{/if}
   {#if a.doubtful}<p>{m.calendar.doubtfulStart}</p>{/if}
   {#if now.kind === 'late'}
     <p>{m.calendar.lateUnknown}</p>
-    {#if a.sexThisCycle}<p>{m.calendar.lateTest}</p>{/if}
+    <!-- Hidden sex must not decide whether a line shows. -->
+    {#if !app.doc.settings.showSex}
+      <p>{m.calendar.lateTestAny}</p>
+    {:else if a.sexThisCycle}
+      <p>{m.calendar.lateTest}</p>
+    {/if}
+    {#if a.longLate}<p>{m.insights.unusual}</p>{/if}
   {:else if now.kind === 'noPrediction'}
     <p>{a.waiting ? m.calendar.afterPauseHint : m.calendar.noPredictionHint}</p>
   {:else if now.kind === 'paused'}
@@ -185,6 +192,9 @@
   {:else if now.kind === 'empty'}
     <p>{m.calendar.emptyHint}</p>
     <button type="button" class="ghost" onclick={(e) => onperiods('new', e.currentTarget)}>{m.periodEditor.add}</button>
+  {/if}
+  {#if now.kind === 'period' && a.periodLength.prolonged && a.cycles.at(-1)!.confirmedDays > 7}
+    <p>{m.insights.prolonged}</p>
   {/if}
 </div>
 

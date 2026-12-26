@@ -58,7 +58,7 @@
     )}
   </p>
 {/if}
-{#if a.unusual}<p class="warn">{m.insights.unusual}</p>{/if}
+{#if a.unusual || a.longLate}<p class="warn">{m.insights.unusual}</p>{/if}
 
 {#if a.cycles.length}
   <CycleChart cycles={a.cycles.slice(-SHOWN)} today={a.today} ongoing={a.periodToday === 'open'} />
