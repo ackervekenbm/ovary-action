@@ -41,7 +41,7 @@ curl http://localhost:8187/healthz     # ok
 
 ```bash
 docker run -d --name ovary-action -p 8187:3000 \
-  -e ORIGIN=https://cycle.example.home \
+  -e ORIGIN=https://notes.example.home \
   -v ovary-action-data:/app/data --restart unless-stopped \
   ghcr.io/ackervekenbm/ovary-action:latest
 ```

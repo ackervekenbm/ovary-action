@@ -42,7 +42,7 @@ documentation; it has not been tried on a real OpenMediaVault.
 4. **Environment** (the box below **File**):
 
    ```
-   ORIGIN=https://cycle.example.home
+   ORIGIN=https://notes.example.home
    ```
 
    with your own address, [exactly as you will type it](README.md#pick-the-address-first).

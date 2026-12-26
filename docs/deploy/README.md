@@ -24,15 +24,19 @@ Whichever route you pick:
 ## Pick the address first
 
 `ORIGIN` is **the exact address you type on the phone**, such as
-`https://cycle.example.home`. **Make it final before you install the app:** the
+`https://notes.example.home`. **Make it final before you install the app:** the
 phone keeps the entries with the address. Under another address the app starts
 empty. To move anyway, [back up first](phone.md#moving-to-a-new-phone-or-address),
 then change the address.
 
+**Let the name say nothing about the app,** or use a wildcard certificate: a
+public certificate lists its name publicly for good, and the DNS of any network
+the phone is on sees it. [More](https.md#pick-a-name-that-says-nothing).
+
 ## Keep it on your home network
 
 **Ovary Action has no login.** Backups are locked, but anyone who can reach the
-server can use up its backup places. Run it on your home network or a private
+server can use up its backup places, its memory and its disk. Run it on your home network or a private
 VPN, and never forward a port to it from the internet. Away from home the app
 works offline; backups wait until you are back.
 

@@ -9,10 +9,22 @@ start and on the backup page, but otherwise looks as if it works.
 
 The address must be **final** before you install: the entries stay with it.
 
+## Pick a name that says nothing
+
+Choose it, or a certificate that hides it, **before you install**. A certificate
+from a public authority puts its host name in public logs (Certificate
+Transparency) for good, where anyone can search them. The DNS of any network the
+phone is on also sees the name it looks up, away from home too.
+
+So pick a name that says nothing about the app (`notes.example.com`, never one
+with `cycle`, `period` or the app's name in it), or use a **wildcard
+certificate** (`*.example.com`), which keeps the name out of the public logs.
+DNS still sees the name.
+
 ## Set `ORIGIN`
 
 ```
-ORIGIN=https://cycle.example.home
+ORIGIN=https://notes.example.home
 ```
 
 Then `docker compose up -d`. Its host name is the only name the app answers to,
@@ -24,7 +36,7 @@ The phone must be able to find the name. In your router or home DNS server, add
 a record pointing it to the home address of the machine that runs the proxy (for
 a domain you own, a public DNS record with that address also works, unless your
 router blocks private addresses in answers). Check from the phone, on your home
-Wi-Fi: `https://cycle.example.home/healthz` shows `ok` once the proxy is set up.
+Wi-Fi: `https://notes.example.home/healthz` shows `ok` once the proxy is set up.
 
 ## Two ways to a certificate
 
@@ -33,7 +45,7 @@ get one from a public authority with a DNS challenge, so nothing has to be open
 to the internet. Phones trust it with no further steps.
 
 **A private authority,** your own certificate authority, for a name such as
-`cycle.example.home`. Every phone must **also be told to trust its root
+`notes.example.home`. Every phone must **also be told to trust its root
 certificate**. On an iPhone: send the root certificate to the phone and open it,
 install the profile in Settings, then switch it on under
 **Settings → General → About → Certificate Trust Settings**. Keep the
@@ -78,7 +90,7 @@ site until you install the new root certificate. Then, in a file named
 `Caddyfile` next to it:
 
 ```
-cycle.example.home {
+notes.example.home {
   tls internal
   reverse_proxy ovary-action:3000
 }
@@ -95,9 +107,9 @@ nginx, on the same machine as the app:
 ```nginx
 server {
   listen 443 ssl;
-  server_name cycle.example.com;
-  ssl_certificate     /etc/ssl/cycle.example.com.crt;
-  ssl_certificate_key /etc/ssl/cycle.example.com.key;
+  server_name notes.example.com;
+  ssl_certificate     /etc/ssl/notes.example.com.crt;
+  ssl_certificate_key /etc/ssl/notes.example.com.key;
 
   location / {
     proxy_pass http://127.0.0.1:8187;
