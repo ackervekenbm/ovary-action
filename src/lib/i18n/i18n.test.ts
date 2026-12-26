@@ -142,3 +142,9 @@ describe('detectLanguage', () => {
     [[], 'en'],
   ])('%j gives %s', (list, expected) => expect(detectLanguage(list)).toBe(expected))
 })
+
+it('leaves the years out of a short range around New Year', () => {
+  expect(fmtRange('2026-12-26', '2027-01-04', 'short')).toBe('26 Dec – 4 Jan')
+  setLanguage('pl')
+  expect(fmtRange('2026-12-26', '2027-01-04', 'short')).toBe('26 gru – 4 sty')
+})
