@@ -7,7 +7,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['.svelte-kit', 'build', 'node_modules', 'data', 'coverage', 'test-results', 'playwright-report'] },
+  { ignores: ['.svelte-kit', 'build', 'node_modules', 'data', 'coverage', 'test-results', 'playwright-report', '.e2e-next'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...svelte.configs.recommended,

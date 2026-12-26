@@ -12,7 +12,8 @@ export default defineConfig({
         // Force runes mode for the project, except for libraries. Can be removed in svelte 6.
         runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true),
       },
-      adapter: adapter(),
+      // The browser tests make a second build beside the first, to try an update.
+      adapter: adapter({ out: process.env.BUILD_OUT || 'build' }),
       // One cached page must be able to start any route, so assets are never relative to it.
       paths: { relative: false },
       // Nothing from any other origin. SvelteKit adds a nonce for its own inline script.
