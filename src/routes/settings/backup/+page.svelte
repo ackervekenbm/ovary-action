@@ -5,6 +5,7 @@
   import { tick } from 'svelte'
   import { backupFile, backupNow, changeCode, setUpBackup, type BackupResult } from '#lib/backup/client.ts'
   import { backups } from '#lib/backup/status.svelte.ts'
+  import BackupList from '#lib/components/BackupList.svelte'
   import Conflict from '#lib/components/Conflict.svelte'
   import RecoveryCode from '#lib/components/RecoveryCode.svelte'
   import Restore from '#lib/components/Restore.svelte'
@@ -101,6 +102,7 @@
     <p><button type="button" class="ghost" onclick={saveFile}>{m.backup.saveFile}</button></p>
     {#if fileFailed}<p class="wrong" role="alert">{m.backup.result.failed}</p>{/if}
   {/if}
+  <BackupList />
 
   <h2 class="group">{m.recovery.title}</h2>
   {#if shown}

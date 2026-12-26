@@ -115,7 +115,7 @@ leave `.env` as it is and open `http://localhost:8187`.
 
 - At first start you get a recovery code of 25 letters and digits, and type it back. Keep it somewhere other than the phone.
 - Once a day, when you open the app and the server can be reached, it saves a locked copy there and reads it back.
-- 30 daily and 24 monthly versions are kept. You can also save the locked file anywhere else.
+- 30 daily and 24 monthly versions are kept, and the backup page shows when each was made. You can also save the locked file anywhere else.
 - A new phone restores with the code. [Back up on the old one first](docs/deploy/phone.md#moving-to-a-new-phone-or-address).
 - **Lose both the phone and the code and your data is gone.** Nobody can bring it back.
 - One phone at a time: two phones are not kept in step.
