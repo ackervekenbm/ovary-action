@@ -120,7 +120,7 @@ it.each<[RegExp, string?]>([
   [/(?<![.\w])(window\.)?(alert|confirm|prompt)\(/],
 ])('leaves no words to the browser: %s', (drawn, except) => {
   const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.svelte'))
-  const found = files.filter((f) => drawn.test(readFileSync(`src/${f}`, 'utf8').replace(/<!--.*?-->/gs, '')))
+  const found = files.filter((f) => drawn.test(readFileSync(`src/${f}`, 'utf8')))
   expect(found.map((f) => basename(f))).toEqual(except ? [except] : [])
 })
 
