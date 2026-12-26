@@ -3,14 +3,9 @@
 
 import type { Page } from '@playwright/test'
 import { demoDoc } from '../src/lib/data/demo.ts'
+import { comeBack, ready, running } from './app.ts'
 import { button, cached, expect, installed, pastSecondTap, seed, stored, TODAY, test } from './fixtures.ts'
 
-// The version of the page on screen, from its own boot script.
-const running = (page: Page) =>
-  page.evaluate(() => [...document.scripts].map((s) => /version: "(\d+)"/.exec(s.text)?.[1]).find(Boolean)!)
-const ready = (page: Page) => page.getByText('A new version is ready.')
-// What happens when she comes back to the app.
-const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 const versions = async (page: Page) => Object.keys(await cached(page)).filter((n) => /\d/.test(n))
 
 test('a new version waits for her tap, then every tab moves on with nothing lost', async ({ page, context, server }) => {
@@ -71,17 +66,11 @@ test('a new version waits for her tap, then every tab moves on with nothing lost
 
   // The old version goes once a single page is left.
   await log.close()
-  await calendar.reload()
-  await expect.poll(() => versions(calendar)).toEqual([`ovary-action-${await running(calendar)}`])
-})
-
-test('first start is not interrupted', async ({ page, server }) => {
-  await page.goto('/')
-  await installed(page)
-  await server.upgrade()
-  await comeBack(page)
-  await expect.poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())!.waiting)).toBe(true)
-  await expect(ready(page)).toBeHidden()
+  // A tab just closed can still be listed for a moment; then the next opening does it.
+  await expect(async () => {
+    await calendar.reload()
+    await expect.poll(() => versions(calendar), { timeout: 1500 }).toEqual([`ovary-action-${await running(calendar)}`])
+  }).toPass()
 })
 
 test('a new version that does not arrive whole is not offered', async ({ page, server }) => {

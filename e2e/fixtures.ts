@@ -11,7 +11,14 @@ export { expect }
 
 export const TODAY = '2026-12-10'
 
-export const test = base.extend<{ server: Awaited<ReturnType<typeof startServer>>; watch: (c: BrowserContext) => Promise<void> }>({
+export const test = base.extend<{
+  server: Awaited<ReturnType<typeof startServer>>
+  watch: (c: BrowserContext) => Promise<void>
+  // Console errors a test brings about on purpose.
+  expected: RegExp[]
+}>({
+  // eslint-disable-next-line no-empty-pattern
+  expected: async ({}, use) => use([]),
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the pattern to know what a fixture needs
   server: async ({}, use) => {
     const server = await startServer()
@@ -20,7 +27,7 @@ export const test = base.extend<{ server: Awaited<ReturnType<typeof startServer>
   },
   baseURL: async ({ server }, use) => use(server.url),
   watch: [
-    async ({ server }, use) => {
+    async ({ server, expected }, use) => {
       const problems: string[] = []
       await use(async (context) => {
         await context.clock.setFixedTime(new Date(`${TODAY}T09:41:00`))
@@ -38,7 +45,7 @@ export const test = base.extend<{ server: Awaited<ReturnType<typeof startServer>
         })
         context.on('weberror', (error) => problems.push(error.error().message))
       })
-      expect(problems).toEqual([])
+      expect(problems.filter((p) => !expected.some((e) => e.test(p)))).toEqual([])
     },
     { auto: true },
   ],
@@ -112,8 +119,9 @@ export const cached = (page: Page) =>
     return out
   })
 
-// Nothing but what the build made and the name of the chosen version.
+// Nothing but what the build made and what the worker remembers about versions.
 export async function expectNothingOfHers(page: Page) {
   const paths = Object.values(await cached(page)).flat()
-  expect(paths.filter((p) => p !== '/' && p !== '/chosen' && !p.startsWith('/_app/immutable/'))).toEqual([])
+  const own = ['/', '/files', '/chosen', '/failed', '/stuck']
+  expect(paths.filter((p) => !own.includes(p) && !p.startsWith('/_app/immutable/'))).toEqual([])
 }

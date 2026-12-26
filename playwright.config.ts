@@ -8,6 +8,7 @@ const viewport = { width: 390, height: 844 }
 
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/releases.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',

@@ -12,7 +12,7 @@ docs
 *.log
 .dockerignore
 *.db*
-.e2e-next
+.e2e
 test-results
 playwright-report
 e2e

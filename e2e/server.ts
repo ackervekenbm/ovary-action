@@ -10,8 +10,10 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-// 'pass' answers, 'down' drops the connection, 'hang' never answers.
-type Fate = 'pass' | 'down' | 'hang'
+// 'pass' answers, 'down' drops the connection, 'hang' never answers, 'login' is what a signed-out proxy says, a port
+// is another release answering, and a promise holds the request until it resolves.
+type Fate = 'pass' | 'down' | 'hang' | 'login' | number | Promise<unknown>
+export type Release = 'next' | 'third' | 'broken'
 
 const listen = (server: Server) =>
   new Promise<number>((done) => server.listen(0, () => done((server.address() as AddressInfo).port)))
@@ -29,12 +31,14 @@ export async function startServer() {
   let upstream = 0
   let fate: (path: string) => Fate = () => 'pass'
 
-  const proxy = createServer((incoming, outgoing) => {
+  const proxy = createServer(async (incoming, outgoing) => {
     const what = fate(incoming.url!)
     if (what === 'down') return void incoming.socket.destroy()
     if (what === 'hang') return
+    if (what === 'login') return void outgoing.writeHead(200, { 'content-type': 'text/html' }).end('<p>Sign in</p>')
+    if (what instanceof Promise) await what
     const forward = request(
-      { port: upstream, path: incoming.url, method: incoming.method, headers: incoming.headers },
+      { port: typeof what === 'number' ? what : upstream, path: incoming.url, method: incoming.method, headers: incoming.headers },
       (answer) => {
         outgoing.writeHead(answer.statusCode!, answer.headers)
         answer.pipe(outgoing)
@@ -45,20 +49,20 @@ export async function startServer() {
   })
   const url = `http://localhost:${await listen(proxy)}`
 
-  // `build` is what `npm run build` made, `.e2e-next` the newer one `npm run test:e2e` makes beside it.
-  async function run(build: 'build' | '.e2e-next') {
+  // `build` is what `npm run build` made; the others are made before the tests, see releases.ts.
+  async function start(build: string) {
     const port = await freePort()
     const env = { ...process.env, PORT: String(port), ORIGIN: url, DATA_DIR: data, BODY_SIZE_LIMIT: '10M' }
     const child = spawn(process.execPath, [build], { env, stdio: 'ignore' })
     children.push(child)
     for (let i = 0; i < 200; i++) {
       if (await fetch(`http://localhost:${port}/healthz`, { headers: { host: new URL(url).host } }).then((r) => r.ok, () => false))
-        return void (upstream = port)
+        return port
       await new Promise((done) => setTimeout(done, 50))
     }
     throw new Error(`${build} did not start`)
   }
-  await run('build')
+  upstream = await start('build')
 
   return {
     url,
@@ -70,7 +74,11 @@ export async function startServer() {
     down() {
       this.set(() => 'down')
     },
-    upgrade: () => run('.e2e-next'),
+    async upgrade(release: Release = 'next') {
+      upstream = await start(`.e2e/${release}`)
+    },
+    // A second release running beside the one in charge.
+    start: (release: Release) => start(`.e2e/${release}`),
     // Backup sets on the server.
     sets(): number {
       try {
