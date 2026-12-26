@@ -50,11 +50,31 @@ test('with unprotected sex hidden, no screen names it or the pill', async ({ pag
   await expect(main(page)).not.toContainText(nothing)
   await page.goto('/insights')
   await expect(main(page)).not.toContainText(nothing)
-  await page.goto('/doctor')
-  await expect(page.locator('article')).not.toContainText(nothing)
-  // She can put both in the summary.
-  await page.getByRole('switch', { name: 'Include unprotected sex' }).check()
+})
+
+test('the summary says that sex and the pill are left out, whatever is logged', async ({ page, browserName }) => {
+  const without = demoDoc()
+  delete without.days['2026-11-10']
+  const logged = demoDoc()
+  logged.days['2026-11-29'] = { flow: 'medium', unprotectedSex: true, emergencyPill: true }
+  const line = page.locator('article p', { hasText: 'emergency pill' })
+  const left = 'Unprotected sex and emergency pill: not included'
+  await seed(page, without)
+  for (const doc of [without, logged]) {
+    doc.settings.showSex = doc === logged
+    await put(page, { doc })
+    await page.goto('/doctor')
+    await expect(line).toHaveText([left])
+  }
+  // One A4 page, as she would save it. Only Chromium can print here.
+  if (browserName === 'chromium') {
+    const pdf = await page.pdf({ format: 'A4', margin: { top: '1cm', bottom: '1cm', left: '1cm', right: '1cm' } })
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+  }
+  // She can put both in.
+  await page.getByRole('switch', { name: 'Include unprotected sex and the emergency pill' }).check()
   await expect(page.locator('article')).toContainText('Emergency pill: 29')
+  await expect(page.locator('article')).not.toContainText(left)
 })
 
 test('with unprotected sex hidden, a late period mentions a test without it', async ({ page }) => {
@@ -127,4 +147,56 @@ test('entries that can’t be read can be restored over, and are kept until then
   await page.locator('.grid').waitFor()
   expect((await stored(page)).periods).toHaveLength(6)
   expect(await stored(page, 'previous')).toEqual(damaged)
+})
+
+test('a passing storage fault never ends in a restore over healthy entries', async ({ page }) => {
+  await seed(page, demoDoc())
+  await page.goto('/settings/backup')
+  await button(page, 'Show the code').click()
+  await page.locator('.code').waitFor()
+  await button(page, 'Back up now').click()
+  await expect(page.getByText('Backup saved and checked.')).toBeVisible()
+  const code = await stored<string>(page, 'backupCode', 'meta')
+  const newer = demoDoc()
+  newer.periods.push({ start: '2026-12-09' })
+  await put(page, { doc: newer })
+  // Every page starts with storage that fails, until the test mends it.
+  await page.addInitScript(() => {
+    const real = IDBDatabase.prototype.transaction
+    const w = window as { mended?: boolean }
+    IDBDatabase.prototype.transaction = function (...args) {
+      if (!w.mended) throw new DOMException('made up', 'UnknownError')
+      return real.apply(this, args)
+    }
+  })
+  const mend = () => page.evaluate(() => void ((window as { mended?: boolean }).mended = true))
+  const untouched = async () => {
+    await page.locator('.grid, main h1').first().waitFor()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    expect(await stored(page)).toEqual(newer)
+    expect(await stored(page, 'previous')).toBeUndefined()
+  }
+
+  // Mended between the preview and the tap on Restore.
+  await page.goto('/')
+  await page.getByLabel('Recovery code').fill(code)
+  await button(page, 'Find backups').click()
+  await button(page, 'Restore').waitFor()
+  await mend()
+  await button(page, 'Restore').click()
+  await untouched()
+
+  // Mended before she looks for a backup.
+  await page.goto('/')
+  await page.getByLabel('Recovery code').fill(code)
+  await mend()
+  await button(page, 'Find backups').click()
+  await untouched()
+
+  // And before she picks a file.
+  await page.goto('/')
+  await page.getByLabel('Recovery code').fill(code)
+  await mend()
+  await page.locator('input[type=file]').setInputFiles({ name: 'b.ovary-backup', mimeType: 'application/json', buffer: Buffer.from('x') })
+  await untouched()
 })
