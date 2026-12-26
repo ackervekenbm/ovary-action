@@ -75,7 +75,7 @@
 <div class="frame">
   {#if app.loadError}
     <main>
-      <UpdateBar shown />
+      <UpdateBar />
       <h1>{m.errors.cantOpen}</h1>
       <p role="alert">{app.loadError instanceof NewerDataError ? m.errors.newerData : m.errors.loadFailed}</p>
       <!-- Nothing is written until a restore succeeds, and that keeps the unreadable entries as `previous`. -->
@@ -92,7 +92,7 @@
           <button type="button" class="ghost" onclick={() => ((backups.removed = false), void finished())}>{m.common.close}</button>
         </div>
       {/if}
-      <UpdateBar shown={!gate.step} />
+      <UpdateBar starting={!!gate.step} />
       {@render children()}
     </main>
     {#if !withoutNav}<Nav />{/if}
