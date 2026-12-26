@@ -216,7 +216,7 @@ export const en = {
       emergencyPill: 'The emergency pill can shift this cycle.',
       // https://www.nhs.uk/contraception/methods-of-contraception/combined-pill/what-is-it/
       hormonal: 'Hormonal birth control can change ovulation, so this can’t be estimated.',
-      startShifts: 'The start of that cycle can still shift, so this day may be fertile.',
+      startShifts: 'A coming period can start earlier or later, so this day may be fertile.',
       paused: 'Predictions are paused.',
       other: 'There is not enough to go on for this day.',
     },

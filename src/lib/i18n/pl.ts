@@ -216,7 +216,7 @@ export const pl = {
       emergencyPill: 'Tabletka „dzień po” może zmienić przebieg tego cyklu.',
       // https://www.nhs.uk/contraception/methods-of-contraception/combined-pill/what-is-it/
       hormonal: 'Antykoncepcja hormonalna może zmieniać owulację, więc nie da się tego oszacować.',
-      startShifts: 'Początek tamtego cyklu może się jeszcze przesunąć, więc ten dzień może być płodny.',
+      startShifts: 'Nadchodzący okres może zacząć się wcześniej lub później, więc ten dzień może być płodny.',
       paused: 'Prognozy są wstrzymane.',
       other: 'Za mało danych, żeby ocenić ten dzień.',
     },
