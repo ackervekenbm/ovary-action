@@ -102,3 +102,11 @@ test('a pause can be added, changed, ended and removed', async ({ page }) => {
   await button(page, 'Remove').click()
   await expect.poll(pauses).toEqual([])
 })
+
+test('the page title says nothing about the day being viewed', async ({ page }) => {
+  await seed(page, demoDoc())
+  await page.locator('[data-date="2026-12-01"]').click()
+  await page.locator('.cards > a').first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('1 Dec')
+  await expect(page).toHaveTitle('Day · Ovary Action')
+})

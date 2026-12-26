@@ -224,6 +224,7 @@ export const pl = {
   },
 
   day: {
+    title: 'Dzień',
     calendar: 'Kalendarz',
     editLog: 'Edytuj wpis',
     cycleDay: (day: number) => `Dzień ${day}`,

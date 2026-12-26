@@ -62,7 +62,7 @@
   }
 </script>
 
-<svelte:head><title>{fmtDate(date, 'dayMonth')} · {m.common.appName}</title></svelte:head>
+<svelte:head><title>{m.day.title} · {m.common.appName}</title></svelte:head>
 
 <nav>
   <a href={resolve('/')}>← {m.day.calendar}</a>
