@@ -122,7 +122,7 @@ test('import and undo move to the heading, and the chosen file stays named', asy
   const file = page.locator('input[type=file]')
   await file.setInputFiles(csv)
   await expect(button(page, 'Import 1 period')).toBeVisible()
-  expect(await file.evaluate((f: HTMLInputElement) => f.files?.[0]?.name)).toBe('periods.csv')
+  await expect(page.getByText('periods.csv', { exact: true })).toBeVisible()
   await press(button(page, 'Import 1 period'))
   await expect(page.getByText('Imported: 1 period.')).toBeVisible()
   await expect(heading(page)).toBeFocused()

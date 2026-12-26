@@ -11,6 +11,7 @@
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
   import Choice from './Choice.svelte'
+  import FilePicker from './FilePicker.svelte'
   import SaveError from './SaveError.svelte'
 
   let text = $state.raw<string>()
@@ -46,9 +47,7 @@
       ? `${fmtRange(p.start, p.end, 'full')} · ${m.common.days(daysBetween(p.start, p.end) + 1)}`
       : `${fmtDate(p.start, 'full')} · ${m.periodEditor.noEnd}`
 
-  async function choose(input: HTMLInputElement) {
-    const file = input.files?.[0]
-    if (!file) return
+  async function choose(file: File) {
     text = order = done = undefined
     confirmed = []
     skip = undone = failed = false
@@ -94,11 +93,7 @@
     <summary>{m.import.more}</summary>
     <p class="hint">{m.import.columns(headerNames.start.join(', '), headerNames.end.join(', '))}</p>
   </details>
-  <label>
-    {m.import.choose}
-    <!-- Emptied before choosing, not after: the name stays on screen, and the same file can be chosen again. -->
-    <input type="file" onclick={(e) => (e.currentTarget.value = '')} onchange={(e) => choose(e.currentTarget)} />
-  </label>
+  <FilePicker label={m.import.choose} onpick={choose} />
   {#if problem || parsed?.unreadable || parsed?.tooMany}
     <p class="wrong" role="alert">
       {problem === 'tooBig' ? m.import.tooBig : parsed?.tooMany ? m.import.tooMany : m.import.unreadable}

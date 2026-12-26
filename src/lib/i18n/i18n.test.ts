@@ -1,10 +1,11 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync } from 'node:fs'
+import { basename } from 'node:path'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from './en.ts'
-import { detectLanguage, fmtDate, fmtRange, language, m, setLanguage, weekdays } from './index.svelte.ts'
+import { detectLanguage, fmtDate, fmtRange, language, m, phoneTexts, setLanguage, weekdays } from './index.svelte.ts'
 import { pl } from './pl.ts'
 
 // Every text by its path; functions are called with made-up values.
@@ -98,6 +99,7 @@ describe('dates', () => {
     expect(fmtDate('2026-12-27', 'short')).toBe('27 gru')
     // May alone comes out of Intl in the wrong case.
     expect(fmtDate('2026-05-03', 'short')).toBe('3 maja')
+    expect(fmtDate('2026-05-03', 'shortYear')).toBe('3 maja 2026')
     expect(plain(fmtRange('2026-05-01', '2026-05-05', 'short'))).toBe('1–5 maja')
     expect(plain(fmtRange('2026-12-23', '2026-12-27', 'short'))).toBe('23–27 gru')
   })
@@ -108,6 +110,27 @@ describe('dates', () => {
     setLanguage('pl')
     expect(weekdays(0)).toEqual(['niedz.', 'pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.'])
   })
+})
+
+// The browser draws these itself, with words in the phone's language.
+it.each<[RegExp, string?]>([
+  [/type="file"/, 'FilePicker.svelte'],
+  [/type="(date|month|week|time|datetime-local)"/, 'DateField.svelte'],
+  [/\s(required|pattern=|minlength=)/],
+  [/(?<![.\w])(window\.)?(alert|confirm|prompt)\(/],
+])('leaves no words to the browser: %s', (drawn, except) => {
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.svelte'))
+  const found = files.filter((f) => drawn.test(readFileSync(`src/${f}`, 'utf8')))
+  expect(found.map((f) => basename(f))).toEqual(except ? [except] : [])
+})
+
+it('names the menus of the phone in its own language', () => {
+  vi.stubGlobal('navigator', { language: 'pl-PL' })
+  expect(phoneTexts()).toBe(pl)
+  // A phone in a language the app does not speak: the one on screen.
+  vi.stubGlobal('navigator', { language: 'nl-BE' })
+  expect(phoneTexts()).toBe(en)
+  vi.unstubAllGlobals()
 })
 
 describe('detectLanguage', () => {

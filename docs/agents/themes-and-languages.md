@@ -36,6 +36,20 @@ Don't rename an `id`.
    percentages, 112 in urgent advice) need the new language's words.
 8. The README.
 
+## The phone's own words
+
+The app's language can differ from the phone's, and what the browser draws
+follows the phone. So:
+
+- Choose files with `FilePicker.svelte` and dates with `DateField.svelte`.
+- Say what is wrong with an entry yourself: `novalidate`, never `required`.
+- Ask in a `Dialog`, never with `confirm()`.
+- Name a menu of the phone with `phoneTexts()`, so it reads as it does there.
+
+`i18n.test.ts` checks the first three. The calendar that opens from a date
+field, the share sheet and the print screen stay in the phone's language, and so
+does the browser's question when unsaved text would be lost on closing.
+
 ## Health texts
 
 Each carries its source as a comment in the message file. Reopen the source

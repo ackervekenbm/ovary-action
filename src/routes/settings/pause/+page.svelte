@@ -3,6 +3,7 @@
 
 <script lang="ts">
   import { tick } from 'svelte'
+  import DateField from '#lib/components/DateField.svelte'
   import SaveError from '#lib/components/SaveError.svelte'
   import SettingsPage from '#lib/components/SettingsPage.svelte'
   import type { Pause, PauseReason } from '#lib/cycle/types.ts'
@@ -142,11 +143,11 @@
       <p class="hint" role="status">{effect(reason)}</p>
       <label>
         {m.pause.from}
-        <input class="field" type="date" max={app.today} bind:value={from} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} />
+        <DateField max={app.today} bind:value={from} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} />
       </label>
       <label>
         {m.pause.to}
-        <input class="field" type="date" min={from} bind:value={to} bind:this={lastInput} aria-invalid={!!wrong} />
+        <DateField min={from} bind:value={to} bind:element={lastInput} aria-invalid={!!wrong} />
       </label>
       {#if to}<button type="button" class="ghost" onclick={clearLast}>{m.pause.noEnd}</button>{/if}
       {#if wrong}<p {id} class="wrong" role="alert">{wrong}</p>{/if}

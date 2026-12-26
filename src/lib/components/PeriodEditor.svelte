@@ -9,6 +9,7 @@
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
   import { focusCircle } from '#lib/press.ts'
+  import DateField from './DateField.svelte'
   import Dialog from './Dialog.svelte'
   import SaveError from './SaveError.svelte'
 
@@ -142,11 +143,11 @@
     <form onsubmit={save} novalidate>
       <label>
         {m.periodEditor.firstDay}
-        <input type="date" max={app.today} bind:value={first} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} />
+        <DateField max={app.today} bind:value={first} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} />
       </label>
       <label>
         {m.periodEditor.lastDay}
-        <input type="date" max={app.today} bind:value={last} bind:this={lastInput} aria-invalid={!!wrong} />
+        <DateField max={app.today} bind:value={last} bind:element={lastInput} aria-invalid={!!wrong} />
       </label>
       {#if last}
         <button type="button" class="ghost" onclick={clearLast}>{m.periodEditor.noEnd}</button>
@@ -205,18 +206,6 @@
     width: 100%;
     gap: 0.25rem;
     font-weight: 600;
-  }
-  input {
-    width: 100%;
-    min-width: 0;
-    min-height: 2.75rem;
-    padding: 0 0.75rem;
-    border: 1.5px solid var(--muted);
-    border-radius: 0.75rem;
-    background: var(--bg);
-    color: inherit;
-    font: inherit;
-    font-size: max(1rem, 16px);
   }
   p {
     margin: 0;

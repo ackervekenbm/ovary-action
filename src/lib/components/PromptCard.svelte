@@ -9,6 +9,7 @@
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
   import { focusCircle, once } from '#lib/press.ts'
+  import DateField from './DateField.svelte'
   import SaveError from './SaveError.svelte'
 
   let { onperiods }: { onperiods: (target: string, from: EventTarget | null) => void } = $props()
@@ -27,7 +28,12 @@
     void asked
     return ''
   })
+  let wrong = $derived.by(() => {
+    void asked
+    return ''
+  })
   let failed = $state(false)
+  const id = $props.id()
 
   function answer(change: Partial<Period>) {
     const { start } = prompt!
@@ -47,7 +53,13 @@
 
   function end(event: SubmitEvent) {
     event.preventDefault()
-    if (lastDay && lastDay >= prompt!.start && lastDay <= app.today) void answer({ end: lastDay, runningOn: undefined })
+    if (!lastDay) wrong = m.errors.invalid
+    else if (lastDay > app.today) wrong = m.periodEditor.inFuture
+    else if (lastDay < prompt!.start) wrong = m.periodEditor.endBeforeStart
+    else {
+      wrong = ''
+      void answer({ end: lastDay, runningOn: undefined })
+    }
   }
 </script>
 
@@ -55,13 +67,14 @@
   <section aria-labelledby="prompt">
     <p id="prompt">{m.prompts[prompt.kind](when!)}</p>
     {#if prompt.kind === 'periodEnd'}
-      <form onsubmit={end}>
+      <form onsubmit={end} novalidate>
         <label>
           {m.prompts.pickEnd}
-          <input type="date" min={prompt.start} max={app.today} required bind:value={lastDay} />
+          <DateField min={prompt.start} max={app.today} bind:value={lastDay} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} />
         </label>
         <button class="pill">{m.common.save}</button>
       </form>
+      {#if wrong}<p {id} class="wrong" role="alert">{wrong}</p>{/if}
       {#if latest}
         <button type="button" class="ghost" onclick={() => answer({ runningOn: app.today })}>
           {m.prompts.stillGoing}
@@ -110,17 +123,5 @@
     flex-direction: column;
     max-width: 100%;
     font-size: 0.85rem;
-  }
-  input {
-    min-width: 0;
-    max-width: 100%;
-    min-height: 2.75rem;
-    padding: 0 0.5rem;
-    border: 1.5px solid var(--muted);
-    border-radius: 0.75rem;
-    background: var(--bg);
-    color: inherit;
-    font: inherit;
-    font-size: max(1rem, 16px);
   }
 </style>

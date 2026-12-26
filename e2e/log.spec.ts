@@ -63,13 +63,10 @@ test('a refused write is shown, keeps what was typed, and asks before leaving', 
   })
   await note(page).pressSequentially('keep me')
   await expect(page.getByRole('alert')).toContainText(/Not saved.*full/s)
-  const asked: string[] = []
-  page.on('dialog', (dialog) => {
-    asked.push(dialog.type())
-    void dialog.dismiss()
-  })
   await link(page, 'Done').click()
-  await expect.poll(() => asked).toEqual(['confirm'])
+  await expect(page.getByRole('dialog', { name: 'This is not saved. Leave anyway and lose it?' })).toBeVisible()
+  await button(page, 'Stay here').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(path(page)).toBe('/log')
   await expect(note(page)).toHaveValue('keep me')
 
@@ -77,6 +74,28 @@ test('a refused write is shown, keeps what was typed, and asks before leaving', 
   await link(page, 'Done').click()
   await expect.poll(async () => (await today(page))?.note).toBe('keep me')
   await expect.poll(() => path(page)).toBe('/')
+})
+
+test('what cannot be stored is left behind only when asked', async ({ page }) => {
+  await seed(page, blank())
+  await openLog(page)
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('full', 'QuotaExceededError')
+    }
+  })
+  await note(page).pressSequentially('lose me')
+  await expect(page.getByRole('alert')).toContainText(/Not saved.*full/s)
+  // Closing the question is staying.
+  await link(page, 'Done').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(path(page)).toBe('/log')
+  await link(page, 'Done').click()
+  await button(page, 'Leave without saving').click()
+  await expect.poll(() => path(page)).toBe('/')
+  expect((await today(page))?.note).toBeUndefined()
 })
 
 test('an edit in two tabs keeps both', async ({ page, context }) => {

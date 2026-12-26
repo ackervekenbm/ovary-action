@@ -91,8 +91,7 @@ button:disabled {
 }
 /* The two kinds of action button. */
 .pill,
-.ghost,
-::file-selector-button {
+.ghost {
   min-height: 2.75rem;
   padding: 0.4rem min(1.25rem, 5vw);
   border-radius: 1.5rem;
@@ -103,26 +102,9 @@ button:disabled {
   background: var(--accent);
   color: var(--onAccent);
 }
-.ghost,
-::file-selector-button {
+.ghost {
   border: 2px solid var(--accent);
   color: var(--accent);
-}
-/* A file picker's button looks like the others; the browser puts the chosen file's name beside it. */
-input[type='file'] {
-  min-height: 2.75rem;
-  max-width: 100%;
-  font: inherit;
-  font-weight: 400;
-  /* Larger text stops where the chosen file's name would no longer fit beside the button. */
-  font-size: min(1em, 5vw);
-}
-::file-selector-button {
-  margin-right: 0.75rem;
-  background: none;
-  font-family: inherit;
-  font-size: inherit;
-  cursor: pointer;
 }
 ::placeholder {
   color: var(--muted);

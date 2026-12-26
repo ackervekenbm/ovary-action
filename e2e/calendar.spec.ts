@@ -70,6 +70,9 @@ test('with fertile days off, no day looks or reads differently', async ({ page }
 
 test('answering the question about a last day stores it', async ({ page }) => {
   await seed(page, demoOpen())
+  // Said by the app, in its own language, not by the browser.
+  await button(page, 'Save').click()
+  await expect(page.getByRole('alert')).toHaveText('That entry doesn’t look right. Check the dates.')
   await page.getByLabel('Choose the last day').fill('2026-12-02')
   await button(page, 'Save').click()
   await expect.poll(async () => (await starts(page)).at(-1)).toEqual({ start: '2026-11-27', end: '2026-12-02' })
