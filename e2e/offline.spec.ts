@@ -4,7 +4,7 @@
 import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { demoDoc } from '../src/lib/data/demo.ts'
-import { button, cached, expect, expectNothingOfHers, installed, seed, stored, TODAY, test } from './fixtures.ts'
+import { button, cached, expect, expectNothingOfHers, installed, seed, statics, stored, TODAY, test } from './fixtures.ts'
 
 const files = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -45,7 +45,7 @@ test('with the home server gone, the app starts, saves and opens every screen', 
   // Everything the build made is on the phone, and nothing from the server's own answers.
   const kept = Object.values(await cached(again)).flat()
   const built = files('build/client').filter((f) => f.startsWith('/_app/immutable/') && !/\.(br|gz)$/.test(f))
-  expect(built.filter((f) => !kept.includes(f))).toEqual([])
+  expect([...built, ...statics].filter((f) => !kept.includes(f))).toEqual([])
   await expectNothingOfHers(again)
   for (const path of ['/healthz', '/api/backup'])
     expect(await again.evaluate((p) => fetch(p).then(() => 'answered', () => 'unreachable'), path)).toBe('unreachable')

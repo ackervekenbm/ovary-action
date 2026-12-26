@@ -3,6 +3,8 @@
 
 // Every test gets a server of its own, a fixed day and an installed app. Afterwards it fails on any error in the
 // console, which is where a broken content policy shows, and on any request to another origin. Made-up data only.
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { type BrowserContext, expect, type Page, test as base } from '@playwright/test'
 import type { Doc } from '../src/lib/cycle/types.ts'
 import { startServer } from './server.ts'
@@ -119,9 +121,14 @@ export const cached = (page: Page) =>
     return out
   })
 
+// Icons and the manifest: they come along under their own names.
+export const statics = readdirSync('static', { recursive: true, withFileTypes: true })
+  .filter((f) => f.isFile())
+  .map((f) => join(f.parentPath, f.name).slice('static'.length))
+
 // Nothing but what the build made and what the worker remembers about versions.
 export async function expectNothingOfHers(page: Page) {
   const paths = Object.values(await cached(page)).flat()
-  const own = ['/', '/files', '/chosen', '/failed', '/stuck']
+  const own = ['/', '/files', '/chosen', '/failed', '/stuck', ...statics]
   expect(paths.filter((p) => !own.includes(p) && !p.startsWith('/_app/immutable/'))).toEqual([])
 }
