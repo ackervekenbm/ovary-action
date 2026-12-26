@@ -7,6 +7,7 @@
   import type { Period } from '#lib/cycle/types.ts'
   import { headerNames, importPeriods, MAX_BYTES, mayConfirm, parseCsv, undoImport, type Order } from '#lib/data/csv.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
   import Choice from './Choice.svelte'
@@ -53,8 +54,6 @@
     skip = undone = failed = false
     problem = file.size > MAX_BYTES ? 'tooBig' : ''
     const reading = problem ? undefined : file.text()
-    // So that the same file can be chosen again.
-    input.value = ''
     try {
       text = await reading
     } catch {
@@ -71,6 +70,7 @@
       if (failed) return false
       done = { added, before }
       text = undefined
+      await finished()
       return true
     })
 
@@ -81,6 +81,7 @@
       if (failed) return false
       done = undefined
       undone = true
+      await finished()
       return true
     }, true)
 </script>
@@ -95,7 +96,8 @@
   </details>
   <label>
     {m.import.choose}
-    <input type="file" onchange={(e) => choose(e.currentTarget)} />
+    <!-- Emptied before choosing, not after: the name stays on screen, and the same file can be chosen again. -->
+    <input type="file" onclick={(e) => (e.currentTarget.value = '')} onchange={(e) => choose(e.currentTarget)} />
   </label>
   {#if problem || parsed?.unreadable || parsed?.tooMany}
     <p class="wrong" role="alert">
@@ -155,11 +157,6 @@
 </div>
 
 <style>
-  input[type='file'] {
-    min-height: 2.75rem;
-    max-width: 100%;
-    font: inherit;
-  }
   pre {
     margin: 0;
     overflow-x: auto;

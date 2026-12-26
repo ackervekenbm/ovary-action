@@ -2,6 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <script lang="ts">
+  import { tick } from 'svelte'
   import { backupFile, backupNow, changeCode, setUpBackup, type BackupResult } from '#lib/backup/client.ts'
   import { backups } from '#lib/backup/status.svelte.ts'
   import Conflict from '#lib/components/Conflict.svelte'
@@ -9,6 +10,7 @@
   import Restore from '#lib/components/Restore.svelte'
   import SettingsPage from '#lib/components/SettingsPage.svelte'
   import { app } from '#lib/data/store.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
   import { shareFile } from '#lib/share.ts'
 
@@ -23,6 +25,7 @@
   let shown = $state(false)
   let asked = $state(false)
   let fileFailed = $state(false)
+  let hint = $state<HTMLElement>()
 
   async function now() {
     busy = 'now'
@@ -30,6 +33,7 @@
     result = await backupNow(true)
     await backups.refresh()
     busy = ''
+    await finished()
   }
 
   // One more tap than opening the page: the code is not on screen for whoever looks over.
@@ -39,6 +43,7 @@
       await setUpBackup()
       await backups.refresh()
       shown = true
+      await finished(m.recovery.shown)
     } catch {
       codeResult = m.recovery.checkFailed
     }
@@ -55,6 +60,19 @@
       shown = true
       codeResult = m.recovery.newCodeDone
     } else codeResult = m.backup.result[done]
+    await finished()
+  }
+
+  // The button she used has gone: what it asks about is read, with the answer just below.
+  async function ask() {
+    asked = true
+    await tick()
+    hint?.focus()
+  }
+
+  function cancel() {
+    asked = false
+    void finished()
   }
 
   async function saveFile() {
@@ -92,16 +110,16 @@
     <button type="button" class="ghost" onclick={show}>{m.recovery.show}</button>
   {/if}
   {#if status?.code}
-    <p class="hint">{m.recovery.newCodeHint}</p>
+    <p class="hint" tabindex="-1" bind:this={hint}>{m.recovery.newCodeHint}</p>
     {#if busy === 'code'}
       <p>{m.recovery.making}</p>
     {:else if asked}
       <div class="buttons">
         <button type="button" class="pill" onclick={newCode}>{m.recovery.newCodeAsk}</button>
-        <button type="button" class="ghost" onclick={() => (asked = false)}>{m.common.cancel}</button>
+        <button type="button" class="ghost" onclick={cancel}>{m.common.cancel}</button>
       </div>
     {:else}
-      <button type="button" class="ghost" disabled={!!busy} onclick={() => (asked = true)}>{m.recovery.newCode}</button>
+      <button type="button" class="ghost" disabled={!!busy} onclick={ask}>{m.recovery.newCode}</button>
     {/if}
   {/if}
   <p role="status">{codeResult}</p>

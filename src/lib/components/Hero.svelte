@@ -270,6 +270,7 @@
     color: var(--muted);
     font-size: 0.78rem;
     line-height: 1.2;
+    text-wrap: balance;
   }
   .pill {
     max-width: 100%;

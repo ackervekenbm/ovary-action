@@ -52,6 +52,8 @@ e2e/  scripts/         browser tests; icons, banner, screenshots, header check
 - Logged and predicted marks differ by shape as well as colour. Text contrast at
   least 4.5, targets at least 44 px, motion only under
   `prefers-reduced-motion: no-preference`.
+- After an action that removes or disables the control used, call `finished()`
+  (`#lib/finished.svelte.ts`): it moves a lost focus to the heading and reads the result out.
 - Dates are local `YYYY-MM-DD` strings, never timestamps; today is the phone's.
 - **Stored data and backups outlive releases.** Read
   [data.md](docs/agents/data.md) before touching the schema or `crypto.ts`.

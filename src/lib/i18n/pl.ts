@@ -376,6 +376,7 @@ export const pl = {
   },
 
   doctor: {
+    table: 'Miesiączki i cykle',
     title: 'Podsumowanie dla lekarza',
     threeMonths: '3 miesiące',
     sixMonths: '6 miesięcy',
@@ -599,6 +600,7 @@ export const pl = {
   },
 
   recovery: {
+    shown: 'Kod odzyskiwania jest teraz widoczny.',
     check: 'Sprawdź',
     checking: 'Sprawdzanie…',
     checkFailed: 'Nie udało się tego zapisać. Spróbuj ponownie.',
@@ -734,6 +736,7 @@ export const pl = {
   },
 
   errors: {
+    cantOpen: 'Nie można otworzyć wpisów',
     notSaved: 'Nie zapisano. To, co zostało wpisane, nadal tu jest; spróbuj ponownie.',
     storageFull: 'Możliwe, że w telefonie brakuje miejsca.',
     loadFailed: 'Nie można teraz otworzyć wpisów. Zamknij aplikację i otwórz ją ponownie.',

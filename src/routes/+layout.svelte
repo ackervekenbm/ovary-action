@@ -3,7 +3,7 @@
 
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity'
-  import { goto } from '$app/navigation'
+  import { afterNavigate, goto } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { page } from '$app/state'
   import { backups } from '#lib/backup/status.svelte.ts'
@@ -12,8 +12,10 @@
   import UpdateBar from '#lib/components/UpdateBar.svelte'
   import { NewerDataError } from '#lib/data/migrate.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { announced, finished, forget } from '#lib/finished.svelte.ts'
   import { gate } from '#lib/gate.svelte.ts'
   import { detectLanguage, m, setLanguage } from '#lib/i18n/index.svelte.ts'
+  import { followTextSize } from '#lib/text-size.ts'
   import { themeFor } from '#lib/themes/index.ts'
   import { onWiped } from '#lib/wiped.ts'
   import type { LayoutProps } from './$types'
@@ -40,10 +42,15 @@
   $effect(() => {
     if (gate.step && !free) void goto(resolve('/start'), { replaceState: true })
   })
+  // Before anything is on screen, so nothing jumps.
+  followTextSize()
   // A phone keeps the app open for days, so coming back to it is opening it too.
   const reopened = () => {
-    if (app.ready && document.visibilityState === 'visible') void backups.open()
+    if (document.visibilityState !== 'visible') return
+    followTextSize()
+    if (app.ready) void backups.open()
   }
+  afterNavigate(forget)
   // Another tab deleted everything: start over, holding nothing.
   onWiped(() => location.replace(resolve('/start')))
 
@@ -69,6 +76,7 @@
   {#if app.loadError}
     <main>
       <UpdateBar shown />
+      <h1>{m.errors.cantOpen}</h1>
       <p role="alert">{app.loadError instanceof NewerDataError ? m.errors.newerData : m.errors.loadFailed}</p>
       <!-- Nothing is written until a restore succeeds, and that keeps the unreadable entries as `previous`. -->
       {#if !(app.loadError instanceof NewerDataError)}
@@ -81,7 +89,7 @@
       {#if backups.removed}
         <div role="status" class="card removed">
           {m.delete.finished}
-          <button type="button" class="ghost" onclick={() => (backups.removed = false)}>{m.common.close}</button>
+          <button type="button" class="ghost" onclick={() => ((backups.removed = false), void finished())}>{m.common.close}</button>
         </div>
       {/if}
       <UpdateBar shown={!gate.step} />
@@ -89,6 +97,7 @@
     </main>
     {#if !withoutNav}<Nav />{/if}
   {/if}
+  <p class="sr" role="status" id="announced">{announced()}</p>
 </div>
 
 <style>

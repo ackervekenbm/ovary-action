@@ -92,6 +92,28 @@
     width: 18px;
     border-bottom: 3px dotted var(--periodLine);
   }
+  /* Clear of the fertile outline, which the dots would otherwise only thicken. */
+  .coming ~ .may {
+    bottom: 7px;
+  }
+  /* A likeliest day's dot moves up with them. */
+  .coming ~ .may ~ .dot {
+    bottom: 11px;
+  }
+  /* The fill alone is pale: with more contrast asked for, logged days get a line too. */
+  @media (prefers-contrast: more) {
+    .logged {
+      border-width: 2px 0;
+      border-style: solid;
+      border-color: var(--periodLine);
+    }
+    .logged.starts {
+      border-left-width: 2px;
+    }
+    .logged.ends {
+      border-right-width: 2px;
+    }
+  }
   .n {
     position: relative;
     display: grid;

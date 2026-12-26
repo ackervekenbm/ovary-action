@@ -12,6 +12,7 @@
   import { page } from '$app/state'
   import { copyBeforeUpdate } from '#lib/data/db.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { m } from '#lib/i18n/index.svelte.ts'
   import { flushText } from '#lib/unsaved.ts'
   import SaveError from './SaveError.svelte'
@@ -127,7 +128,7 @@
         <button type="button" class="pill" disabled={busy} onclick={() => update(problem === 'copy')}>
           {problem === 'copy' ? m.update.anyway : m.update.now}
         </button>
-        <button type="button" class="ghost" onclick={() => (later = offered)}>{m.update.later}</button>
+        <button type="button" class="ghost" onclick={() => ((later = offered), void finished())}>{m.update.later}</button>
       </div>
     </div>
   {/if}

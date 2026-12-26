@@ -3,12 +3,14 @@
 
 <!-- A newer backup from another phone: both sides, then her choice. -->
 <script lang="ts">
+  import { tick } from 'svelte'
   import { CodeNotStoredError, keepPhone, listBackups, takeBackup, UnreachableError, type Found } from '#lib/backup/client.ts'
   import { restoreMessage } from '#lib/backup/message.ts'
   import { backups } from '#lib/backup/status.svelte.ts'
   import { undoReplace } from '#lib/data/db.ts'
   import { overview } from '#lib/data/forms.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { fmtDate, fmtTime, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
 
@@ -19,6 +21,7 @@
   let blind = $state(false)
   let message = $state('')
   let restored = $state(false)
+  let warning = $state<HTMLElement>()
 
   const conflict = $derived(!!backups.status?.conflict)
 
@@ -35,6 +38,19 @@
       const text = restoreMessage(e)
       message = text === m.restore.failed ? m.backup.readFailed : text
     }
+  }
+  async function retry() {
+    await look()
+    await finished()
+  }
+  async function askBlind() {
+    blind = true
+    await tick()
+    warning?.focus()
+  }
+  function cancelBlind() {
+    blind = false
+    void finished()
   }
   $effect(() => {
     if (conflict && !looked) {
@@ -56,6 +72,7 @@
       message = m.backup.result[result]
       if (result === 'done') [newer, looked] = [undefined, false]
       await backups.refresh()
+      await finished()
       return result === 'done'
     })
 
@@ -73,6 +90,7 @@
       await backups.refresh()
       restored = true
       message ||= m.restore.restored
+      await finished()
       return true
     })
 
@@ -87,6 +105,7 @@
       await app.reload()
       restored = false
       message = m.restore.undone
+      await finished()
       return true
     }, true)
 </script>
@@ -98,7 +117,7 @@
     {#if sides}
       {#each sides as side, i (i)}
         <div>
-          <h3>{side.title}</h3>
+          <h2>{side.title}</h2>
           <p>{m.restore.preview(side.periods, side.entries)}</p>
           {#if side.from}<p>{m.restore.range(fmtDate(side.from, 'full'), fmtDate(side.to!, 'full'))}</p>{/if}
         </div>
@@ -107,13 +126,13 @@
       <button type="button" class="ghost" onclick={keep}>{m.backup.keepPhone}</button>
       <button type="button" class="ghost" onclick={take}>{m.backup.takeBackup}</button>
     {:else if message}
-      <button type="button" class="ghost" onclick={look}>{m.errors.retry}</button>
+      <button type="button" class="ghost" onclick={retry}>{m.errors.retry}</button>
       {#if unreadable && !blind}
-        <button type="button" class="ghost" onclick={() => (blind = true)}>{m.backup.otherChoice}</button>
+        <button type="button" class="ghost" onclick={askBlind}>{m.backup.otherChoice}</button>
       {:else if blind}
-        <p>{m.backup.keepBlind}</p>
+        <p tabindex="-1" bind:this={warning}>{m.backup.keepBlind}</p>
         <button type="button" class="ghost" onclick={keep}>{m.backup.keepPhone}</button>
-        <button type="button" class="ghost" onclick={() => (blind = false)}>{m.common.cancel}</button>
+        <button type="button" class="ghost" onclick={cancelBlind}>{m.common.cancel}</button>
       {/if}
     {/if}
   </div>
@@ -123,6 +142,9 @@
 <style>
   .card p {
     margin: 0;
+  }
+  h2 {
+    font-size: 1.05rem;
   }
   p:empty {
     display: none;

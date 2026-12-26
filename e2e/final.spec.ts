@@ -122,10 +122,12 @@ test('the summary says that sex and the pill are left out, whatever is logged', 
     await page.goto('/doctor')
     await expect(line).toHaveText([left])
   }
-  // One A4 page, as she would save it. Only Chromium can print here.
+  // One A4 page, as she would save it, also with the phone's largest text. Only Chromium can print here.
   if (browserName === 'chromium') {
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'))
     const pdf = await page.pdf({ format: 'A4', margin: { top: '1cm', bottom: '1cm', left: '1cm', right: '1cm' } })
     expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1)
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''))
   }
   // She can put both in.
   await page.getByRole('switch', { name: 'Include unprotected sex and the emergency pill' }).check()

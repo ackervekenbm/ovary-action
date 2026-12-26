@@ -106,7 +106,8 @@
 
     {#if s.rows.length}
       <!-- Scrolls only when very large text does not fit. -->
-      <div class="scroll">
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (so that the keyboard can scroll it) -->
+      <div class="scroll" role="region" aria-label={m.doctor.table} tabindex="0">
         <table>
           <thead>
             <tr>
@@ -228,7 +229,8 @@
     font-weight: 600;
   }
   .dates input {
-    display: block;
+    /* Not block: that switches off WebKit's own centring of the date. */
+    display: flex;
     width: 100%;
     min-width: 0;
     min-height: 2.75rem;

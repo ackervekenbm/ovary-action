@@ -12,6 +12,7 @@
   import Dialog from './Dialog.svelte'
   import SaveError from './SaveError.svelte'
 
+  const id = $props.id()
   let open = $state(false)
   let dialog: Dialog
   let lastInput = $state<HTMLInputElement>()
@@ -139,14 +140,20 @@
     </ul>
   {:else}
     <form onsubmit={save} novalidate>
-      <label>{m.periodEditor.firstDay}<input type="date" max={app.today} bind:value={first} /></label>
-      <label>{m.periodEditor.lastDay}<input type="date" max={app.today} bind:value={last} bind:this={lastInput} /></label>
+      <label>
+        {m.periodEditor.firstDay}
+        <input type="date" max={app.today} bind:value={first} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} />
+      </label>
+      <label>
+        {m.periodEditor.lastDay}
+        <input type="date" max={app.today} bind:value={last} bind:this={lastInput} aria-invalid={!!wrong} />
+      </label>
       {#if last}
         <button type="button" class="ghost" onclick={clearLast}>{m.periodEditor.noEnd}</button>
       {:else}
         <p>{m.periodEditor.noEnd}</p>
       {/if}
-      {#if wrong}<p class="wrong" role="alert">{wrong}</p>{/if}
+      {#if wrong}<p {id} class="wrong" role="alert">{wrong}</p>{/if}
       {#if failed}<SaveError />{/if}
       <div>
         <button class="pill">{m.common.save}</button>
@@ -196,6 +203,7 @@
     display: flex;
     flex-direction: column;
     width: 100%;
+    gap: 0.25rem;
     font-weight: 600;
   }
   input {
