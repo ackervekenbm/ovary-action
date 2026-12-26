@@ -173,9 +173,13 @@
         )
         .join('; '),
     )}
-    <!-- The pill follows sex: hidden with it unless she ticks it in. -->
-    {#if app.doc.settings.showSex || sex}{@render fact(m.doctor.emergencyPill, dates(s.pills))}{/if}
-    {#if s.sex}{@render fact(m.doctor.sex, dates(s.sex))}{/if}
+    <!-- Left out, it says so whatever is logged: that reveals nothing, and a doctor can ask. -->
+    {#if s.sex}
+      {@render fact(m.doctor.emergencyPill, dates(s.pills))}
+      {@render fact(m.doctor.sex, dates(s.sex))}
+    {:else}
+      <p>{m.doctor.sexLeftOut}</p>
+    {/if}
     {#if s.notes}
       <p><b>{m.doctor.notes}:</b> {s.notes.length ? '' : m.doctor.noneLogged}</p>
       <ul>
