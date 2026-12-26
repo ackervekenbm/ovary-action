@@ -92,7 +92,7 @@ leave `.env` as it is and open `http://localhost:8187`.
 - Logged and predicted days differ by shape as well as colour. The **i** button explains the marks.
 - With no full cycle yet there is no prediction, unless you enter your usual cycle length. Fertile days need 3 full cycles.
 - The chance of pregnancy is given as a word, never a number: higher, possible, "lower, not zero" or "can't estimate". **No day is ever called safe.**
-- **Pause** predictions for hormonal birth control, pregnancy, after a birth, breastfeeding, a miscarriage, or for no stated reason.
+- **Pause** predictions for hormonal birth control, pregnancy, after a birth, breastfeeding, a miscarriage, or for no stated reason. With hormonal birth control and no pause, no fertile days are estimated.
 - The app asks when dates look wrong (overlapping periods, a long gap). It never throws an entry away by itself.
 
 </details>

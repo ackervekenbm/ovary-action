@@ -11,6 +11,7 @@ Part of the [deployment guides](README.md). Where to find the logs:
 | The app does not open away from home | It needs [HTTPS](https.md) with a certificate the phone trusts, and one opening at home after installing or clearing data. With a private authority, check the root certificate is switched on |
 | A certificate warning | The phone doesn't trust your authority yet: [https.md](https.md#two-ways-to-a-certificate) |
 | The app is empty at a new address | Entries stay with the address. Set `ORIGIN` back to the old one and [move from there](phone.md#moving-to-a-new-phone-or-address); if that is gone, restore with your recovery code |
+| "Your entries can't be opened right now" on every opening | **Don't delete the app**: the entries are still on the phone. Update the app if an update is offered. Or restore a backup on that same screen; what can't be read is set aside until the next restore |
 | A blank screen | Open it, wait at least 5 seconds, close it, twice, with the server reachable. **Don't delete the app**: that deletes the entries. See [a broken release](../agents/service-worker.md#a-broken-release) |
 
 ## Backups
@@ -18,6 +19,7 @@ Part of the [deployment guides](README.md). Where to find the logs:
 | What you see or find in a log | Cause and fix |
 |---|---|
 | "Your home server can't be reached" | You are away, the server is stopped, or the phone doesn't trust the certificate. It tries again at the next opening |
+| "The backup failed" on the calendar | The server was reached and did not accept the backup. It goes once a backup works; the server log says why |
 | "The backup failed" on every try, and the address starts with `http://` | No encryption functions without [HTTPS](https.md); the app says so on the backup page. The recovery code alone does not mean there is a backup |
 | **401** | The request arrived without its access token: a proxy strips `Authorization`, or has a sign-in of its own |
 | **404** on restore: "No backup was found for this code" | A typing mistake in the code, another server, or the set was deleted. A 404 on the daily backup is normal for a new set |

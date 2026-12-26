@@ -57,12 +57,23 @@ This replaces the server's backups with your copy. **Never delete the only copy:
 each way below first keeps the folder as it is now. Older copies also bring back
 sets you removed or set aside since.
 
-Docker Compose with the named volume (`down -v` deletes the volume, so check the
-fresh copy is there before you run it):
+Docker Compose with the named volume takes two steps. First copy what the server
+holds now and look at the copy. Use a folder name that does not exist yet: in an
+existing folder, the copy lands one level deeper.
 
 ```bash
 docker compose stop
-docker compose cp ovary-action:/app/data ./ovary-action-before-restore
+docker compose cp ovary-action:/app/data ./ovary-action-before-restore &&
+  ls ./ovary-action-before-restore/vaults
+```
+
+Go on only if the list shows your backup sets. If the copy failed or the list is
+not what you expect, run `docker compose start` and nothing has changed.
+
+The second step **deletes the server's volume** and fills a new one from your
+copy:
+
+```bash
 docker compose down -v
 docker compose create
 docker compose cp ./ovary-action-backup/. ovary-action:/app/data
@@ -70,8 +81,13 @@ docker compose start
 ```
 
 With the Caddy service from [https.md](https.md#examples) in the same file,
-`down -v` would delete its authority too: use `docker compose rm -sf ovary-action`
-and `docker volume rm ovary-action_ovary-action-data` instead of `down -v`.
+`down -v` would delete its authority too. The first step is the same; in the
+second, replace `docker compose down -v` with these two lines:
+
+```bash
+docker compose rm -sf ovary-action
+docker volume rm ovary-action_ovary-action-data
+```
 
 OpenMediaVault, or any bind-mounted folder: **Down** the stack, rename
 `ovary-action-data` to `ovary-action-data-before-restore`, put your copy in its
@@ -103,9 +119,8 @@ removed, or a new code is never typed back.
 
 **How it shows** when all 10 are taken: a phone that already has a set carries
 on. A new phone, or a new code, gets **"The backup failed. Your entries are
-still on this phone."**, the server log says
-`backup: all 10 backup places are taken`, and after 14 days the calendar says
-there has been no backup.
+still on this phone."**, on the backup page and on the calendar, and the server
+log says `backup: all 10 backup places are taken`.
 
 **Freeing one.** The server can't tell whose set is whose. Go by when each was
 last written: a set in use is written on every day its app is opened at home.
