@@ -94,6 +94,8 @@
   let cameFrom = false
   afterNavigate(({ from }) => (cameFrom = !!from?.route.id))
   function back(event: MouseEvent) {
+    // The second tap of a double tap would land on "Edit log", which takes this link's place.
+    void once(async () => true)
     if (!cameFrom && !waiting) return
     event.preventDefault()
     if (going || waiting) return

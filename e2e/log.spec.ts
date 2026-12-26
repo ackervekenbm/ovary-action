@@ -30,21 +30,25 @@ for (const [how, leave] of leaves)
     await expect.poll(async () => (await today(page))?.note).toBe('kept')
   })
 
-test('Done twice goes back one step', async ({ page }) => {
+test('a double tap on Done goes back one step and does not reopen the log', async ({ page }) => {
   await seed(page, blank())
   await page.locator('.cards a').first().click()
   await link(page, 'Edit log').click()
   await note(page).pressSequentially('n')
-  // Both on Done itself: a real second tap may land on whatever the day's screen has in that place.
+  // Both on Done itself, as when the save is slow.
   await link(page, 'Done').evaluate((done: HTMLElement) => {
     done.click()
     done.click()
   })
-  await expect.poll(async () => (await today(page))?.note).toBe('n')
   await page.waitForURL('**/day')
-  // A second step back would arrive within this.
-  await page.waitForTimeout(500)
+  // The second tap when the save is quick: it lands on "Edit log", which has taken Done's place.
+  await link(page, 'Edit log').click()
+  // A second step either way would arrive within this.
+  await page.waitForTimeout(700)
   expect(path(page)).toBe('/day')
+  await expect.poll(async () => (await today(page))?.note).toBe('n')
+  await link(page, 'Edit log').click()
+  await page.waitForURL('**/log')
 })
 
 test('a refused write is shown, keeps what she typed, and asks before she leaves', async ({ page }) => {

@@ -3,6 +3,7 @@
 
 <!-- The details of `app.selected`: what is typical for such a day, and apart from it what she logged. -->
 <script lang="ts">
+  import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { shownDay, whyUnknown } from '#lib/calendar.ts'
   import ChanceMeter from '#lib/components/ChanceMeter.svelte'
@@ -13,6 +14,7 @@
   import { fmtDate, language, m } from '#lib/i18n/index.svelte.ts'
   import { curvePosition, fertileBand } from '#lib/hormones.ts'
   import { loggedRows } from '#lib/logged.ts'
+  import { once } from '#lib/press.ts'
 
   const date = $derived(app.selected)
   const a = $derived(app.analysis)
@@ -43,13 +45,22 @@
   const logged = $derived(loggedRows(entry, app.doc.settings.showSex))
 
   const title = $derived(fmtDate(date, date.slice(0, 4) === app.today.slice(0, 4) ? 'weekdayDayMonth' : 'full'))
+
+  // Ignored just after "Done" on the log, like the second tap on any button.
+  function editLog(event: MouseEvent) {
+    event.preventDefault()
+    void once(async () => {
+      await goto(resolve('/log'))
+      return false
+    })
+  }
 </script>
 
 <svelte:head><title>{fmtDate(date, 'dayMonth')} · {m.common.appName}</title></svelte:head>
 
 <nav>
   <a href={resolve('/')}>← {m.day.calendar}</a>
-  {#if date <= app.today}<a href={resolve('/log')}>{m.day.editLog}</a>{/if}
+  {#if date <= app.today}<a href={resolve('/log')} onclick={editLog}>{m.day.editLog}</a>{/if}
 </nav>
 
 <h1>{title}</h1>
