@@ -613,6 +613,10 @@ export const en = {
     keepPhone: 'Keep what is on this phone',
     takeBackup: 'Restore the newer backup',
     old: (n: number) => `No backup for ${days(n)}.`,
+    list: (n: number) => `Backups on your home server: ${n}`,
+    listAll: 'Show all',
+    listFewer: 'Show fewer',
+    listFailed: "The list of backups can't be loaded right now.",
     saveFile: 'Save the locked file elsewhere',
   },
 

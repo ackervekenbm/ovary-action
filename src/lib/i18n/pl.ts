@@ -601,6 +601,10 @@ export const pl = {
     keepPhone: 'Zostaw dane z tego telefonu',
     takeBackup: 'Przywróć nowszą kopię',
     old: (n: number) => `Ostatnia kopia: ${days(n)} temu.`,
+    list: (n: number) => `Kopie na domowym serwerze: ${n}`,
+    listAll: 'Pokaż wszystkie',
+    listFewer: 'Pokaż mniej',
+    listFailed: 'Nie można teraz wczytać listy kopii.',
     saveFile: 'Zapisz zaszyfrowany plik gdzie indziej',
   },
 

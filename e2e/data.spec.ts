@@ -265,3 +265,27 @@ test('an older version can be restored', async ({ page }) => {
   await expect(page.getByText('Restored.', { exact: true })).toBeVisible()
   expect((await stored(page)).periods).toHaveLength(6)
 })
+
+test('the backup page lists the backups on the server, and says when it cannot', async ({ page, server }) => {
+  await seed(page, demoDoc())
+  await backUp(page)
+  const list = page.locator('#backups li')
+  await expect(page.getByRole('heading', { name: 'Backups on your home server: 1' })).toBeVisible()
+  for (let n = 2; n <= 6; n++) {
+    await put(page, { doc: { ...demoDoc(), periods: demoDoc().periods.slice(0, n - 1) } })
+    await page.reload()
+    await button(page, 'Back up now').click()
+    await expect(page.getByRole('heading', { name: `Backups on your home server: ${n}` })).toBeVisible()
+  }
+  await expect(list).toHaveCount(5)
+  await button(page, 'Show all').click()
+  await expect(list).toHaveCount(6)
+  await button(page, 'Show fewer').click()
+  await expect(list).toHaveCount(5)
+
+  server.down()
+  await page.reload()
+  await expect(page.getByText("The list of backups can't be loaded right now.")).toBeVisible()
+  await expect(list).toHaveCount(0)
+  await expect(button(page, 'Back up now')).toBeEnabled()
+})
