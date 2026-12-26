@@ -13,7 +13,7 @@ browser tests.
    the served version's. Files are fetched with `no-cache` and refused if not
    ok, redirected, empty or HTML.
 3. Which version is shown is the record `chosen`, never which worker is active.
-   It changes on **Update**, at the next opening during first start, by rule 5,
+   It changes on **Update**, by itself at an opening during first start, by rule 5,
    or when its cache is missing or incomplete (`install()`, `started()`).
 4. The worker answers `/_app/version.json` with the served version, so
    SvelteKit never reloads by itself.

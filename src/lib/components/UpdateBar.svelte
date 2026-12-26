@@ -2,9 +2,8 @@
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!-- Offers a new version once all of it is on the phone, and reports to the worker that the app started. Always
-     mounted, so that every open tab reloads on an update in one; `shown` says whether the offer may be on
-     screen, which it may not during first start. There an opening takes the new version by itself, so that a
-     phone stuck in first start still gets the fix. -->
+     mounted, so that every open tab reloads on an update in one. During first start (`starting`) an opening takes
+     the new version by itself, so that a phone stuck there still gets the fix. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { version } from '$app/env'
@@ -17,12 +16,14 @@
   import { flushText } from '#lib/unsaved.ts'
   import SaveError from './SaveError.svelte'
 
-  let { shown }: { shown: boolean } = $props()
+  let { starting = false }: { starting?: boolean } = $props()
 
   // A version other than this page's, ready to use.
   let offered = $state<string>()
   let later = $state<string>()
   let busy = $state(false)
+  // An opening that updates by itself offers nothing, unless that fails.
+  let quiet = $state(false)
   let problem = $state<'save' | 'copy' | 'update'>()
   let worker: ServiceWorker | null | undefined
 
@@ -101,6 +102,7 @@
   onMount(() => {
     void started()
     if (!sw) return
+    quiet = starting
     const message = (event: MessageEvent) => void (event.data === 'reload' && reload())
     sw.addEventListener('message', message)
     sw.startMessages()
@@ -110,7 +112,8 @@
       watch(registration.installing)
       await look()
       // Only on opening, never while the app is in use.
-      if (!shown && offered) void update()
+      if (quiet && offered) await update()
+      quiet = busy
     })
     return () => sw.removeEventListener('message', message)
   })
@@ -120,7 +123,7 @@
 
 <!-- In the flow of the page, so it covers nothing. -->
 <div role="status">
-  {#if (shown || problem === 'copy') && offered && offered !== later}
+  {#if (!quiet || problem) && offered && offered !== later}
     <div class="card">
       <p>{problem === 'copy' ? m.update.noCopy : m.update.ready}</p>
       {#if problem === 'update'}<p class="wrong">{m.update.failed}</p>{/if}
