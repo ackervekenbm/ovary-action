@@ -59,6 +59,11 @@ logged since then is only on the old app until you back up again.
 - **Delete everything** wipes the phone first, then removes the backups. If the
   server can't be reached, they are removed the next time you open the app at
   home, so don't remove the app before that.
+- **The phone's own backups** (iCloud or a computer) may hold a copy of the
+  app's data; we found no Apple documentation that says whether they do. The app
+  can't see or remove such a copy, also not with **Delete everything**. Apple's
+  [Advanced Data Protection](https://support.apple.com/en-us/102651) encrypts
+  iCloud backups end to end. To restore, rely on the app's own backups only.
 - **One phone at a time.** Two phones are not kept in step. If another phone
   saved a newer backup, the app stops and asks which one to keep.
 - **A new phone or a new address:** follow

@@ -722,12 +722,16 @@ export const en = {
       'This phone is wiped. The locked backups still exist; they will be removed the next time you open the app at home.',
     finished: 'The old backups are now removed.',
     serverCopies: 'Encrypted copies may stay in the home server’s own backups until those expire.',
+    // Apple documents neither way whether its backups hold a home screen app's data.
+    phoneCopies:
+      'Your phone’s own backups (iCloud or a computer) may hold a copy of the app’s data. The app can’t see or remove it. To restore, use only the app’s own backups.',
+    encryption: 'Apple’s Advanced Data Protection encrypts iCloud backups end to end.',
   },
 
   about: {
     development: 'Development build',
     serverSees:
-      "The server can't read your backups. It can see on which days the app was opened and roughly how much data there is.",
+      "The server can't read your backups. It can see when the app is opened at home, and roughly how much data there is.",
     title: 'About',
     version: (sha: string) => `Version ${sha}`,
     built: (when: string) => `Built ${when}`,

@@ -36,7 +36,7 @@
         // This tab does not hear its own wipe: forget the entries here too.
         void app.reload()
       })
-      said = [texts.done, ...(result === 'pending' ? [texts.offline] : []), texts.serverCopies, texts.startAgain]
+      said = [texts.done, ...(result === 'pending' ? [texts.offline] : []), texts.serverCopies, texts.phoneCopies, texts.startAgain]
       queueMicrotask(() => heading?.focus())
     } catch {
       failed = true
@@ -61,6 +61,10 @@
   {:else}
     <p>{m.delete.explain}</p>
     <p class="hint">{m.delete.serverCopies}</p>
+    <p class="hint">
+      {m.delete.phoneCopies}
+      <a href="https://support.apple.com/en-us/102651" rel="external noreferrer">{m.delete.encryption}</a>
+    </p>
     <p class="hint">{m.delete.copies}</p>
     <form class="stack" onsubmit={remove}>
       <label>
