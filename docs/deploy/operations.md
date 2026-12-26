@@ -51,14 +51,40 @@ docker compose start
 Use a folder name that does not exist yet. On OMV, a scheduled *Backup* job does
 this. For bare Node, stop the service and copy `/var/lib/ovary-action`.
 
-**Restoring** replaces everything with the copy. `down -v` **deletes the current
-backups**, so be sure the copy is there first:
+### Restoring
+
+This replaces the server's backups with your copy. **Never delete the only copy:**
+each way below first keeps the folder as it is now. Older copies also bring back
+sets you removed or set aside since.
+
+Docker Compose with the named volume (`down -v` deletes the volume, so check the
+fresh copy is there before you run it):
 
 ```bash
+docker compose stop
+docker compose cp ovary-action:/app/data ./ovary-action-before-restore
 docker compose down -v
 docker compose create
 docker compose cp ./ovary-action-backup/. ovary-action:/app/data
 docker compose start
+```
+
+With the Caddy service from [https.md](https.md#examples) in the same file,
+`down -v` would delete its authority too: use `docker compose rm -sf ovary-action`
+and `docker volume rm ovary-action_ovary-action-data` instead of `down -v`.
+
+OpenMediaVault, or any bind-mounted folder: **Down** the stack, rename
+`ovary-action-data` to `ovary-action-data-before-restore`, put your copy in its
+place under the old name, then **Up**. The container takes over ownership.
+
+Bare Node:
+
+```bash
+sudo systemctl stop ovary-action
+sudo mv /var/lib/ovary-action /var/lib/ovary-action-before-restore
+sudo cp -a ./ovary-action-backup /var/lib/ovary-action
+sudo chown -R ovary-action:ovary-action /var/lib/ovary-action
+sudo systemctl start ovary-action
 ```
 
 After restoring an older copy, the phone may say there is a newer backup from
@@ -95,6 +121,10 @@ list), which frees the place and can be undone by moving it back:
 ```bash
 docker compose exec -u node ovary-action sh -c 'mkdir -p /app/data/set-aside && mv /app/data/vaults/<name> /app/data/set-aside/'
 ```
+
+**Delete everything** and a new code on a phone can't remove a set that was set
+aside: delete it yourself. An older copy of the data folder brings removed sets
+back.
 
 Delete it for good once you are sure nobody needs it. A set whose code is lost
 can't be opened by anyone.

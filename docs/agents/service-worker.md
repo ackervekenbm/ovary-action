@@ -13,8 +13,8 @@ browser tests.
    the served version's. Files are fetched with `no-cache` and refused if not
    ok, redirected, empty or HTML.
 3. Which version is shown is the record `chosen`, never which worker is active.
-   It changes on **Update**, at the next opening during first start, or by
-   rule 5.
+   It changes on **Update**, at the next opening during first start, by rule 5,
+   or when its cache is missing or incomplete (`install()`, `started()`).
 4. The worker answers `/_app/version.json` with the served version, so
    SvelteKit never reloads by itself.
 5. `app.html` reports `stuck` after 5 s on screen without the app. The second in
@@ -52,18 +52,24 @@ the end of `install()`:
 
 ```ts
 // Rescue release only: take over without a tap. Remove in the next release.
+await write('stuck', 0)
 await write('chosen', OWN)
 await self.skipWaiting()
 ```
 
+The count is reset because a blank page on screen may report `stuck` to the
+new worker: without that, one blank opening before it can put the rescue release
+on the `failed` list and choose the broken one again.
+
 It skips the copy of the data that **Update** makes, so never combine it with a
 migration. Publish it, have the app opened while the server is reachable, closed
-and opened again, then take the two lines out in the next release. **Never
+and opened again, then take the three lines out in the next release. **Never
 delete the app from the phone to fix it:** that deletes the entries. Check the
 recovery code and the last backup first if the app opens far enough to show
 them.
 
-No automated test builds a rescue release. The two lines have been tried by hand
-once, in Chromium, over a release that worked. Before publishing one, try it
-over the broken release, in both browsers: build both and switch a test server
-between them as `e2e/release.spec.ts` does.
+No automated test builds a rescue release. The three lines have been tried by
+hand in Chromium and WebKit, over the `broken` test release with one blank
+opening before the rescue arrived. Before publishing one, try it over your
+broken release in both browsers: build both and switch a test server between
+them as `e2e/release.spec.ts` does.

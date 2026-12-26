@@ -4,8 +4,8 @@ Part of the [deployment guides](README.md).
 
 **Needed for a phone.** Browsers give a page over plain `http` (anywhere but
 `localhost`) no service worker and no encryption functions. So without HTTPS:
-no offline use, no backups, and no proper installation. The app may still look
-as if it works.
+no offline use, no backups, and no proper installation. The app says so at first
+start and on the backup page, but otherwise looks as if it works.
 
 The address must be **final** before you install: the entries stay with it.
 
@@ -17,6 +17,14 @@ ORIGIN=https://cycle.example.home
 
 Then `docker compose up -d`. Its host name is the only name the app answers to,
 besides `localhost` and IP addresses; any other gets a `403`.
+
+## Make the name resolve
+
+The phone must be able to find the name. In your router or home DNS server, add
+a record pointing it to the home address of the machine that runs the proxy (for
+a domain you own, a public DNS record with that address also works, unless your
+router blocks private addresses in answers). Check from the phone, on your home
+Wi-Fi: `https://cycle.example.home/healthz` shows `ok` once the proxy is set up.
 
 ## Two ways to a certificate
 
@@ -49,8 +57,25 @@ phone.
 
 ## Examples
 
-Example names only. Caddy, in a container on the same Docker network as
-`ovary-action`, with its own private authority:
+Example names only. Caddy with its own private authority, in the same
+`docker-compose.yml` as the app, which puts both on one network. Add under
+`services:`
+
+```yaml
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    restart: unless-stopped
+```
+
+and under `volumes:` the line `caddy-data:`. **Keep that volume:** it holds the
+authority. If it is lost, Caddy makes a new one and the phone stops trusting the
+site until you install the new root certificate. Then, in a file named
+`Caddyfile` next to it:
 
 ```
 cycle.example.home {
@@ -59,8 +84,9 @@ cycle.example.home {
 }
 ```
 
-Its root certificate is `pki/authorities/local/root.crt` in Caddy's data folder
-(`/data/caddy` in the official image). For a public name with a real
+Its root certificate is `pki/authorities/local/root.crt` in Caddy's data folder;
+copy it out with
+`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt .`. For a public name with a real
 certificate, leave out `tls internal` and set up the challenge as Caddy's
 documentation describes.
 

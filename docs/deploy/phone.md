@@ -37,15 +37,32 @@ entries first:
 
 If one of these fails, don't enter real data yet;
 [tell me](https://github.com/ackervekenbm/ovary-action/issues). If all work, use
-**Settings → Delete everything**, close the app, open it and start for real with
-a new code.
+**Settings → Delete everything** while still at home, close the app, open it and
+start for real with a new code.
+
+## Moving to a new phone or address
+
+A backup is made once a day, when the app is opened, not when you save. What was
+logged since then is only on the old app until you back up again.
+
+1. **On the old one, at home:** **Settings → Backup → Back up now**, and wait for
+   **Backup saved and checked**.
+2. **A new address:** only now change `ORIGIN`. Afterwards the old address is
+   refused and can't back up any more.
+3. Install the app on the new phone or at the new address, and choose
+   **Restore with a recovery code**.
+4. **Compare:** look through the latest days and periods on the new one.
+5. Only then delete the old app.
 
 ## Good to know
 
+- **Delete everything** wipes the phone first, then removes the backups. If the
+  server can't be reached, they are removed the next time you open the app at
+  home, so don't remove the app before that.
 - **One phone at a time.** Two phones are not kept in step. If another phone
   saved a newer backup, the app stops and asks which one to keep.
-- **A new phone:** install it there, choose **Restore with a recovery code**,
-  then delete the app from the old phone.
+- **A new phone or a new address:** follow
+  [Moving](#moving-to-a-new-phone-or-address), in that order.
 - **An old phone can bring a deleted backup back.** After **Delete everything**
   or a new code on one phone, an old phone that still has the app saves its set
   again the next time it is opened. Delete the app there.

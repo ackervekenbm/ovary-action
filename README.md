@@ -76,7 +76,9 @@ example `https://cycle.example.home`. Then:
 docker compose up -d
 ```
 
-Point your reverse proxy at port 8187, and on the phone follow
+Point your reverse proxy at port 8187,
+[make the name resolve to it](docs/deploy/https.md#make-the-name-resolve), and
+on the phone follow
 [Installing on a phone](docs/deploy/phone.md), **including the check to do
 before you enter real data**. To only look around on the computer it runs on,
 leave `.env` as it is and open `http://localhost:8187`.
@@ -100,7 +102,7 @@ leave `.env` as it is and open `http://localhost:8187`.
 
 - Add past periods by hand, or import a CSV file with a start and an end date on each line. You see everything before it is saved.
 - **Export everything** as JSON or CSV. These files are **not encrypted**.
-- **Delete everything** removes the backups, then everything on the phone.
+- **Delete everything** wipes the phone, then removes the backups. If the server can't be reached, they are removed the next time you open the app at home, so don't remove the app before that.
 
 </details>
 
@@ -110,7 +112,7 @@ leave `.env` as it is and open `http://localhost:8187`.
 - At first start you get a recovery code of 25 letters and digits, and type it back. Keep it somewhere other than the phone.
 - Once a day, when you open the app and the server can be reached, it saves a locked copy there and reads it back.
 - 30 daily and 24 monthly versions are kept. You can also save the locked file anywhere else.
-- A new phone restores with the code.
+- A new phone restores with the code. [Back up on the old one first](docs/deploy/phone.md#moving-to-a-new-phone-or-address).
 - **Lose both the phone and the code and your data is gone.** Nobody can bring it back.
 - One phone at a time: two phones are not kept in step.
 
@@ -130,7 +132,7 @@ you can change it in Settings.
 
 - Your entries live **on your phone**. They are not encrypted there by the app; the phone's own lock protects them, and the recovery code is kept there too.
 - Backups are **locked on the phone** before they leave it. The server can't read them.
-- The server can still see **on which days the app was opened**, **roughly how much data there is**, and IP addresses as far as your proxy logs them.
+- The server can still see **when the app was opened**, **roughly how much data there is**, and IP addresses as far as your proxy logs them.
 - No account, ads, analytics or telemetry. The app talks to **your server only**.
 - **The limit:** your server sends the app to your phone. Whoever controls that server could send a version that reads your data.
 - There is **no login**. Keep it on your home network or a private VPN.

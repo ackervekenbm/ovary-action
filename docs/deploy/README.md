@@ -26,7 +26,8 @@ Whichever route you pick:
 `ORIGIN` is **the exact address you type on the phone**, such as
 `https://cycle.example.home`. **Make it final before you install the app:** the
 phone keeps the entries with the address. Under another address the app starts
-empty, and you have to restore from a backup with the recovery code.
+empty. To move anyway, [back up first](phone.md#moving-to-a-new-phone-or-address),
+then change the address.
 
 ## Keep it on your home network
 

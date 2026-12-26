@@ -23,8 +23,9 @@ impact.
 
 ### What the server can see
 
-- On which days the app was opened (a backup is saved once a day on opening,
-  changed or not), and when "Back up now" or a new code was used.
+- The date and time of each backup, which is when the app was opened (one is
+  saved once a day on opening, changed or not), or when "Back up now" or a new
+  code was used.
 - Roughly how much data there is: a backup is padded, so its size moves in steps
   of 64 KiB.
 - How many backup sets there are, and when each was last written.
@@ -49,15 +50,14 @@ keeps only a hash of that token.
 - **No login.** Anyone who can reach the server can't read your backups without
   your code, but can create backup sets of their own and use up all 10 places,
   which blocks a new phone or a new code. Keep it on a home network or private
-  VPN; never expose it to the internet unless a proxy in front of it adds
-  authentication.
+  VPN only; never expose it to the internet.
 - **Known host names only.** It answers to `localhost`, IP addresses and the
   host name in `ORIGIN`, which closes DNS rebinding. A reverse proxy must pass
   the original `Host` on.
 - **No outside requests.** The content policy allows the app's own origin only:
   no third-party fonts, scripts or analytics.
 
-Reports about exposing the app to the internet without authentication are
+Reports about what happens when the app is exposed to the internet are
 expected behaviour, not vulnerabilities. Reports about reading or changing a
 backup without its code, entries or a code showing up on the server or in a log,
 script running from typed or imported text, or the phone contacting anything but
