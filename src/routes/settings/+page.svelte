@@ -171,7 +171,7 @@
   {#each [['birthYear', m.settings.birthYear, m.settings.birthYearHint, m.settings.birthYearBad], ['typicalCycle', m.settings.typicalCycle, m.settings.typicalCycleHint, m.settings.typicalCycleBad]] as const as [key, label, hint, reason] (key)}
     <li>
       <label class="row">
-        <span>{label}<br /><span class="hint">{hint}</span></span>
+        <span class="words">{label}<br /><span class="hint">{hint}</span></span>
         <input
           class="field number"
           type="number"
@@ -238,8 +238,11 @@
 <p class="hint">{m.settings.footer}</p>
 
 <style>
+  .words {
+    flex: 1 1 9rem;
+  }
   .number {
-    width: 8.5rem;
+    width: 8rem;
     margin-left: auto;
   }
   p.wrong {

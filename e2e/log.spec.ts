@@ -33,7 +33,7 @@ for (const [how, leave] of leaves)
 test('a double tap on Done goes back one step and does not reopen the log', async ({ page }) => {
   await seed(page, blank())
   await page.locator('.cards a').first().click()
-  await link(page, 'Edit log').click()
+  await link(page, 'Edit day').click()
   await note(page).pressSequentially('n')
   // Both on Done itself, as when the save is slow.
   await link(page, 'Done').evaluate((done: HTMLElement) => {
@@ -41,13 +41,13 @@ test('a double tap on Done goes back one step and does not reopen the log', asyn
     done.click()
   })
   await page.waitForURL('**/day')
-  // The second tap when the save is quick: it lands on "Edit log", which has taken Done's place.
-  await link(page, 'Edit log').click()
+  // The second tap when the save is quick: it lands on "Edit day", which has taken Done's place.
+  await link(page, 'Edit day').click()
   // A second step either way would arrive within this.
   await page.waitForTimeout(700)
   expect(path(page)).toBe('/day')
   await expect.poll(async () => (await today(page))?.note).toBe('n')
-  await link(page, 'Edit log').click()
+  await link(page, 'Edit day').click()
   await page.waitForURL('**/log')
 })
 

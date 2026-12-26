@@ -96,6 +96,15 @@
   .coming ~ .may {
     bottom: 7px;
   }
+  /* Inside the circle of today and of the selected day, which would hide them. */
+  .today .may,
+  .selected .may {
+    z-index: 1;
+    bottom: 7px;
+  }
+  .today .may {
+    border-color: var(--onToday);
+  }
   /* A likeliest day's dot moves up with them. */
   .coming ~ .may ~ .dot {
     bottom: 11px;
@@ -150,6 +159,9 @@
   .today .dot {
     bottom: 8px;
     background: var(--onToday);
+  }
+  :is(.today, .selected) .may ~ .dot {
+    bottom: 11px;
   }
   svg {
     position: absolute;

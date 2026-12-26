@@ -111,7 +111,6 @@
     width: 100%;
     max-width: 30rem;
     margin: 0 auto;
-    /* The bottom leaves room for the round button. */
     padding: calc(env(safe-area-inset-top) + 1rem) max(1.25rem, env(safe-area-inset-right)) 2.25rem
       max(1.25rem, env(safe-area-inset-left));
   }
