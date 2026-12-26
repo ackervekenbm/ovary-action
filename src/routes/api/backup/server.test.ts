@@ -268,7 +268,7 @@ it.each([
   file().replace('"v":1', '"v":2'),
   file('not base64!'),
   file(''),
-  file().replace('}', ',"periods":[]}'),
+  JSON.stringify({ ...JSON.parse(file()), periods: [] }),
 ])('stores nothing but a sealed file: %s', async (body) => {
   expect((await create(TOKEN, body)).status).toBe(400)
   expect((await call('GET')).status).toBe(404)

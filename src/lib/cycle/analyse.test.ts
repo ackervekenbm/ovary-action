@@ -205,14 +205,18 @@ describe('regularity', () => {
     expect(ahead.some((i) => i.fertile === 'possible')).toBe(true)
   })
 
+  // Born in 2026 minus the age. Both sides of 18, 25, 42 and 45, where the allowed spread or the label changes.
   it.each([
-    [1990, 'irregular'],
-    [2003, 'regular'],
-    [1983, 'regular'],
-    [2012, 'unlabelled'],
-    [1975, 'unlabelled'],
-  ])('spread of 8 days, born %i: %s', (birthYear, regularity) => {
-    expect(of([27, 35, 28], { birthYear }).regularity).toBe(regularity)
+    [17, 7, 'unlabelled'],
+    [18, 9, 'regular'],
+    [25, 9, 'regular'],
+    [26, 7, 'irregular'],
+    [41, 7, 'irregular'],
+    [42, 9, 'regular'],
+    [45, 9, 'regular'],
+    [46, 7, 'unlabelled'],
+  ])('spread of 8 days at %i: limit %i, %s', (age, limit, regularity) => {
+    expect(of([27, 35, 28], { birthYear: 2026 - age })).toMatchObject({ limit, regularity })
   })
 
   it('treats an unlabelled history as irregular for fertile days', () => {
