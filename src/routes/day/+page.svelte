@@ -35,12 +35,12 @@
 
   const position = $derived(curvePosition(info, a))
   const fertile = $derived(fertileBand(info))
-  // Sperm can live 7 days, so the fertile days begin that long before the first day ovulation can fall on.
+  // The fertile days begin 8 days before the first day ovulation can fall on: 7 for sperm, one to be careful.
   const ovulation = $derived.by(() => {
     const { fertileDays: days, cycleDay } = info
     if (!info.ovulation || !days) return ''
     const on = (day: number) => fmtDate(addDays(date, day - cycleDay!), 'dayMonth')
-    return m.chance.ovulation(on(Math.max(days.from + 7, 1)), on(days.to))
+    return m.chance.ovulation(on(Math.max(days.from + 8, 1)), on(days.to))
   })
   const own = $derived(phase && phase !== 'overdue' ? patternsFor(patterns(app.doc, a), info) : null)
 
