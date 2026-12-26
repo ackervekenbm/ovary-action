@@ -1,0 +1,159 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// First start, backup and restore, delete, import, and two phones on one code.
+import type { Page } from '@playwright/test'
+import { demoDoc } from '../src/lib/data/demo.ts'
+import { button, expect, expectNothingOfHers, installed, link, put, seed, stored, test } from './fixtures.ts'
+
+const meta = <T = string>(page: Page, key: string) => stored<T>(page, key, 'meta')
+const csv = (text: string) => ({ name: 'periods.csv', mimeType: 'text/csv', buffer: Buffer.from(text) })
+// Through the app's own links, which work with or without the server.
+async function settings(page: Page, row: string) {
+  await page.locator('nav a[href$="/settings"]').click()
+  await page.locator('a.row', { hasText: row }).first().click()
+}
+async function backUp(page: Page) {
+  await settings(page, 'Backup')
+  await button(page, 'Show the code').click()
+  await page.locator('.code').waitFor()
+  await button(page, 'Back up now').click()
+  await expect(page.getByText('Backup saved and checked.')).toBeVisible()
+  return meta(page, 'backupCode')
+}
+async function deleteEverything(page: Page) {
+  await settings(page, 'Delete everything')
+  await page.getByLabel('Type DELETE to confirm').fill('delete')
+  await button(page, 'Delete everything').click()
+  await expect(page.getByText('Everything is deleted.')).toBeVisible()
+  expect(await stored(page)).toBeUndefined()
+  expect(await stored(page, 'beforeUpdate')).toBeUndefined()
+  expect(await meta(page, 'backupCode')).toBeUndefined()
+}
+
+test('first start to the end, then wipe and restore with the code', async ({ page, server }) => {
+  await page.goto('/')
+  await button(page, 'English').click()
+  await button(page, 'Start new').click()
+  await button(page, 'Add them by hand').click()
+  await page.getByLabel('First day').fill('2026-11-27')
+  await page.getByLabel('Last day').fill('2026-12-01')
+  await button(page, 'Save').click()
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  // Halfway: a reload lands on the same step.
+  await page.reload()
+  await page.getByRole('heading', { name: 'Your past periods' }).waitFor()
+  await button(page, 'Next').click()
+  await page.locator('.code').waitFor()
+  const code = await meta(page, 'backupCode')
+  await expect(button(page, 'Open the calendar')).toHaveCount(0)
+  await page.getByLabel('Type the code to check you have it').fill(code.toLowerCase().replaceAll('-', ' '))
+  await button(page, 'Check').click()
+  await button(page, 'Open the calendar').click()
+  await page.locator('.grid').waitFor()
+  expect(server.sets()).toBe(1)
+  const periods = (await stored(page)).periods
+
+  await installed(page)
+  await deleteEverything(page)
+  expect(server.sets()).toBe(0)
+  await expectNothingOfHers(page)
+
+  // Another backup of the same code is what a lost phone leaves behind: put one back, then restore it.
+  await button(page, 'Start again').click()
+  await button(page, 'English').click()
+  await button(page, 'Start new').click()
+  await put(page, { doc: { ...demoDoc(), periods }, meta: { backupCode: code } })
+  await page.goto('/settings/backup')
+  await expect.poll(() => server.sets()).toBe(1)
+  await page.evaluate(() => indexedDB.deleteDatabase('ovary-action'))
+  await page.goto('/')
+  await button(page, 'English').click()
+  await button(page, 'Restore with a recovery code').click()
+  await page.getByLabel('Recovery code').fill(code)
+  await button(page, 'Find backups').click()
+  await button(page, 'Restore').click()
+  await page.locator('.grid').waitFor()
+  expect((await stored(page)).periods).toEqual(periods)
+})
+
+test('restore from a saved file, then undo', async ({ page }) => {
+  await seed(page, demoDoc())
+  const code = await backUp(page)
+  const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Save the locked file elsewhere').click()])
+  const file = await download.path()
+  await put(page, { doc: { ...demoDoc(), periods: demoDoc().periods.slice(0, 2) } })
+  await page.reload()
+  await page.getByLabel('Recovery code').fill(code)
+  await page.locator('input[type=file]').setInputFiles(file)
+  await button(page, 'Restore').click()
+  await expect(page.getByText('Restored.', { exact: true })).toBeVisible()
+  expect((await stored(page)).periods).toHaveLength(6)
+  await button(page, 'Undo restore').click()
+  await expect(page.getByText('Undone.')).toBeVisible()
+  expect((await stored(page)).periods).toHaveLength(2)
+})
+
+test('delete with the server gone wipes at once and finishes when it is back', async ({ page, context, server }) => {
+  await seed(page, demoDoc())
+  await backUp(page)
+  await installed(page)
+  server.down()
+  await deleteEverything(page)
+  expect(await meta<string[]>(page, 'deleteTokens')).toHaveLength(1)
+  await expectNothingOfHers(page)
+  expect(server.sets()).toBe(1)
+
+  server.set()
+  await page.close()
+  const again = await context.newPage()
+  await again.goto('/')
+  await expect(again.getByText('The old backups are now removed.')).toBeVisible()
+  expect(server.sets()).toBe(0)
+})
+
+test('delete also empties a second tab', async ({ page, context }) => {
+  await seed(page, demoDoc())
+  const other = await context.newPage()
+  await other.goto('/log')
+  await other.locator('textarea').pressSequentially('gone')
+  await deleteEverything(page)
+  await other.waitForURL('**/start')
+  expect(await stored(page)).toBeUndefined()
+})
+
+test('an import says what it cannot read, and can be undone', async ({ page }) => {
+  await seed(page, demoDoc())
+  const had = (await stored(page)).periods
+  await settings(page, 'Import past dates')
+  await page
+    .locator('input[type=file]')
+    .setInputFiles(csv('\uFEFFPoczątek;Koniec\r\n02/03/2026;06/03/2026\r\n30/03/2026;\r\nnope;\r\n01/01/2027;\r\n'))
+  await page.getByRole('radio', { name: 'Day, then month' }).check()
+  await expect(page.getByText('Line 4:')).toBeVisible()
+  await expect(button(page, 'Import 2 periods')).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Leave these lines out' }).check()
+  await button(page, 'Import 2 periods').click()
+  await expect(page.getByText('Imported: 2 periods.')).toBeVisible()
+  expect((await stored(page)).periods).toHaveLength(had.length + 2)
+  await button(page, 'Undo').click()
+  await expect(page.getByText('Import undone.')).toBeVisible()
+  expect((await stored(page)).periods).toEqual(had)
+})
+
+test('a newer backup from another phone stops the upload and can be taken', async ({ page, browser, watch }, info) => {
+  await seed(page, demoDoc())
+  const code = await backUp(page)
+  const context = await browser.newContext(info.project.use)
+  await watch(context)
+  const second = await context.newPage()
+  await seed(second, { ...demoDoc(), periods: demoDoc().periods.slice(0, 3), days: {} })
+  await put(second, { meta: { backupCode: code } })
+  await second.reload()
+  await expect(second.getByText('There is a newer backup from another phone.')).toBeVisible()
+  await link(second, 'Open backup').click()
+  await button(second, 'Restore the newer backup').click()
+  await expect(second.getByText('Restored.', { exact: true })).toBeVisible()
+  expect((await stored(second)).periods).toHaveLength(6)
+  await context.close()
+})

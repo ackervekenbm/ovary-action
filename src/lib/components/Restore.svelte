@@ -1,0 +1,166 @@
+<!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+     SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+<!-- Restoring, from the server or a saved file: find, look, then replace. `onrestored` is for first start. -->
+<script lang="ts">
+  import { CodeNotStoredError, listBackups, restore, restoreFile, type Found, type Version } from '#lib/backup/client.ts'
+  import { parseCode } from '#lib/backup/code.ts'
+  import { DamagedError } from '#lib/backup/crypto.ts'
+  import { restoreMessage } from '#lib/backup/message.ts'
+  import { backups } from '#lib/backup/status.svelte.ts'
+  import { undoReplace } from '#lib/data/db.ts'
+  import { overview } from '#lib/data/forms.ts'
+  import { app } from '#lib/data/store.svelte.ts'
+  import { fmtDate, fmtTime, m } from '#lib/i18n/index.svelte.ts'
+  import { once } from '#lib/press.ts'
+
+  let { onrestored }: { onrestored?: (problem?: string) => void } = $props()
+
+  let code = $state('')
+  let busy = $state(false)
+  let problem = $state('')
+  let versions = $state.raw<Version[]>([])
+  let found = $state.raw<Found>()
+  let done = $state<'' | 'restored' | 'undone'>('')
+  let undoable = $state(false)
+
+  const has = () => app.doc.periods.length > 0 || Object.keys(app.doc.days).length > 0
+  const preview = $derived(found && overview(found.doc))
+
+  // Offered over a load error that may have passed. Then her entries are fine and stay: the layout shows them.
+  async function mended() {
+    if (!app.loadError) return false
+    await app.reload()
+    return !app.loadError
+  }
+
+  async function look(work: () => Promise<Found>) {
+    if (await mended()) return
+    found = undefined
+    done = problem = ''
+    if (!parseCode(code)) return void (problem = m.restore.badCode)
+    busy = true
+    try {
+      found = await work()
+    } catch (e) {
+      problem = restoreMessage(e)
+    }
+    busy = false
+  }
+
+  function find(event: SubmitEvent) {
+    event.preventDefault()
+    versions = []
+    void look(async () => {
+      const list = await listBackups(code)
+      const newest = await restore(code, list[0]?.id)
+      versions = list
+      return newest
+    })
+  }
+
+  const pick = (id: string) => void look(() => restore(code, id))
+
+  async function file(input: HTMLInputElement) {
+    const chosen = input.files?.[0]
+    // So that the same file can be chosen again.
+    const text = chosen && chosen.size <= 20_000_000 ? chosen.text() : undefined
+    input.value = ''
+    if (!chosen) return
+    versions = []
+    await look(async () => {
+      if (!text) throw new DamagedError()
+      return restoreFile(code, await text)
+    })
+  }
+
+  const apply = () =>
+    once(async () => {
+      if (await mended()) return false
+      problem = ''
+      const before = has()
+      try {
+        await app.settled()
+        await found!.apply()
+      } catch (e) {
+        problem = restoreMessage(e)
+        // Her entries are back all the same.
+        if (!(e instanceof CodeNotStoredError)) return false
+      }
+      await app.reload()
+      await backups.refresh()
+      found = undefined
+      versions = []
+      done = 'restored'
+      undoable = before
+      if (!before) onrestored?.(problem)
+      return true
+    })
+
+  const undo = () =>
+    once(async () => {
+      try {
+        await undoReplace()
+      } catch (e) {
+        problem = restoreMessage(e)
+        return false
+      }
+      await app.reload()
+      done = 'undone'
+      return true
+    }, true)
+</script>
+
+<div class="stack">
+  <form class="stack" onsubmit={find}>
+    <label>
+      {m.restore.code}
+      <input class="field" bind:value={code} autocomplete="off" autocapitalize="characters" spellcheck="false" />
+    </label>
+    <button class="pill" disabled={busy}>{busy ? m.restore.working : m.restore.find}</button>
+  </form>
+  <label>
+    {m.restore.chooseFile}
+    <input type="file" onchange={(e) => file(e.currentTarget)} />
+  </label>
+  {#if versions.length > 1}
+    <label>
+      {m.restore.chooseVersion}
+      <select class="field" onchange={(e) => pick(e.currentTarget.value)}>
+        {#each versions as v (v.id)}<option value={v.id}>{fmtTime(v.time)}</option>{/each}
+      </select>
+    </label>
+  {/if}
+  {#if problem}<p class="wrong" role="alert">{problem}</p>{/if}
+  {#if preview}
+    <div class="card stack">
+      <p>{m.restore.preview(preview.periods, preview.entries)}</p>
+      {#if preview.from}<p>{m.restore.range(fmtDate(preview.from, 'full'), fmtDate(preview.to!, 'full'))}</p>{/if}
+      {#if has()}<p>{m.restore.replaces}</p>{/if}
+      <button type="button" class="pill" onclick={apply}>{m.restore.confirm}</button>
+    </div>
+  {/if}
+  <p role="status">{done === 'restored' ? m.restore.restored : done === 'undone' ? m.restore.undone : ''}</p>
+  {#if done === 'restored' && undoable}
+    <div class="buttons">
+      <button type="button" class="ghost" onclick={undo}>{m.restore.undo}</button>
+      {#if onrestored}<button type="button" class="pill" onclick={() => onrestored(problem)}>{m.common.next}</button>{/if}
+    </div>
+  {/if}
+</div>
+
+<style>
+  form,
+  .card {
+    width: 100%;
+    margin: 0;
+  }
+  input[type='file'] {
+    min-height: 2.75rem;
+    max-width: 100%;
+    font: inherit;
+  }
+  p:empty {
+    display: none;
+  }
+</style>

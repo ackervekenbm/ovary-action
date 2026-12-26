@@ -1,0 +1,129 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'fake-indexeddb/auto'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { emptyDoc } from '../cycle/types.ts'
+import { load, meta, replaceDoc, wipe } from './db.ts'
+import { createStore } from './store.svelte.ts'
+
+const persist = vi.fn(async () => true)
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 9, 12) })
+  vi.stubGlobal('navigator', { storage: { persist } })
+  persist.mockClear()
+  await load().catch(() => {}) // creates the stores
+  await wipe()
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const ready = async () => {
+  const store = createStore()
+  await vi.waitFor(() => expect(store.ready).toBe(true))
+  return store
+}
+
+describe('store', () => {
+  it('saves, then shows it and recalculates', async () => {
+    const app = await ready()
+    expect([app.today, app.selected]).toEqual(['2026-12-09', '2026-12-09'])
+    expect(app.analysis.state.kind).toBe('empty')
+    expect(await app.save((d) => void d.periods.push({ start: '2026-12-08' }))).toBe(true)
+    expect(app.doc.periods).toHaveLength(1)
+    expect(app.analysis.state.kind).toBe('period')
+    expect(app.saveError).toBeNull()
+  })
+
+  it('says when a save failed, keeps the document, and recovers', async () => {
+    const app = await ready()
+    const full = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    expect(await app.save((d) => void (d.days['2026-12-01'] = { note: 'a' }))).toBe(false)
+    expect(app.saveError?.name).toBe('QuotaExceededError')
+    expect(app.doc.days).toEqual({})
+    full.mockRestore()
+    expect(await load()).toBeNull()
+    expect(await app.save((d) => void (d.days['2026-12-01'] = { note: 'a' }))).toBe(true)
+    expect(app.saveError).toBeNull()
+  })
+
+  it('follows another tab and never wipes its edit', async () => {
+    const [one, two] = [await ready(), await ready()]
+    await Promise.all([
+      one.save((d) => void (d.days['2026-12-01'] = { note: 'one' })),
+      two.save((d) => void (d.days['2026-12-02'] = { note: 'two' })),
+    ])
+    const both = ['2026-12-01', '2026-12-02']
+    await vi.waitFor(() => expect(Object.keys(one.doc.days)).toEqual(both))
+    await vi.waitFor(() => expect(Object.keys(two.doc.days)).toEqual(both))
+    await replaceDoc(emptyDoc())
+    await vi.waitFor(() => expect(one.doc.days).toEqual({}))
+  })
+
+  it('reports data it cannot read instead of becoming ready', async () => {
+    const { openDB } = await import('idb')
+    const db = await openDB('ovary-action', 1)
+    await db.put('doc', { version: 2 }, 'current')
+    db.close()
+    const app = createStore()
+    await vi.waitFor(() => expect(app.loadError?.name).toBe('NewerDataError'))
+    expect(app.ready).toBe(false)
+  })
+
+  it('asks once when two first saves come quickly', async () => {
+    const app = await ready()
+    await Promise.all([1, 2].map((n) => app.save((d) => void (d.days[`2026-12-0${n}`] = { energy: 3 }))))
+    await vi.waitFor(async () => expect(await meta.get('persistentStorage')).toBe(true))
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves after the connection was closed without an event', async () => {
+    const app = await ready()
+    const original = IDBDatabase.prototype.transaction
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(function (this: IDBDatabase, ...args) {
+      this.close()
+      return original.apply(this, args)
+    })
+    expect(await app.save((d) => void (d.days['2026-12-01'] = { energy: 3 }))).toBe(true)
+    expect(app.saveError).toBeNull()
+    // Let the question finish inside this test.
+    await vi.waitFor(async () => expect(await meta.get('persistentStorage')).toBe(true))
+  })
+
+  it('asks for persistent storage once, after the first entry', async () => {
+    const app = await ready()
+    await app.save((d) => void (d.settings.weekStart = 1))
+    expect(persist).not.toHaveBeenCalled()
+    await app.save((d) => void (d.days['2026-12-01'] = { energy: 3 }))
+    await vi.waitFor(async () => expect(await meta.get('persistentStorage')).toBe(true))
+    await app.save((d) => void (d.days['2026-12-02'] = { energy: 3 }))
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('moves today on at midnight, and the selected day with it', async () => {
+    const app = await ready()
+    vi.useFakeTimers({ now: new Date(2026, 11, 9, 23, 59) })
+    const late = createStore()
+    await vi.advanceTimersByTimeAsync(2 * 60_000)
+    expect([late.today, late.selected]).toEqual(['2026-12-10', '2026-12-10'])
+    await vi.advanceTimersByTimeAsync(24 * 3600_000)
+    expect(late.today).toBe('2026-12-11')
+    expect(app.today).toBe('2026-12-09')
+  })
+
+  it('looks again when the page is shown, and leaves a day she picked', async () => {
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+    vi.stubGlobal('document', page)
+    const app = await ready()
+    app.selected = '2026-12-01'
+    vi.setSystemTime(new Date(2026, 11, 12, 8))
+    page.dispatchEvent(new Event('visibilitychange'))
+    expect([app.today, app.selected]).toEqual(['2026-12-12', '2026-12-01'])
+  })
+})

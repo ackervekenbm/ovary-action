@@ -1,0 +1,207 @@
+<!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+     SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+<script lang="ts">
+  import { resolve } from '$app/paths'
+  import SaveError from '#lib/components/SaveError.svelte'
+  import { backups } from '#lib/backup/status.svelte.ts'
+  import type { BirthControl, Doc, Settings } from '#lib/cycle/types.ts'
+  import { endPause, openPause, parseNumber, pauseProblem, yearRange } from '#lib/data/forms.ts'
+  import { app } from '#lib/data/store.svelte.ts'
+  import { detectLanguage, fmtDate, m } from '#lib/i18n/index.svelte.ts'
+  import { once } from '#lib/press.ts'
+  import { themes } from '#lib/themes/index.ts'
+
+  const settings = $derived(app.doc.settings)
+  const pause = $derived(openPause(app.doc, app.today))
+  const status = $derived(backups.status)
+  const language = $derived(settings.language ?? detectLanguage(navigator.languages))
+  $effect(() => void backups.refresh())
+
+  let failed = $state(false)
+  const save = async (change: (doc: Doc) => void) => {
+    const ok = await app.save(change)
+    failed = !ok
+    return ok
+  }
+  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => save((d) => void (d.settings[key] = value))
+
+  // An invalid value is not stored; it stays in the field with the reason.
+  let bad = $state({ birthYear: false, typicalCycle: false })
+  function number(key: 'birthYear' | 'typicalCycle', input: HTMLInputElement) {
+    const [min, max] = key === 'birthYear' ? yearRange(app.today) : [15, 90]
+    // A number field reports text it cannot read as empty, which must not clear what is stored.
+    const value = input.validity.badInput ? null : parseNumber(input.value, min, max)
+    bad[key] = value === null
+    if (value !== null) void set(key, value)
+  }
+
+  // Asked after a change of birth control, about the pause that goes with it.
+  let question = $state<'' | 'offer' | 'end'>('')
+  let from = $state(app.today)
+  let wrong = $state('')
+
+  async function birthControl(value: BirthControl | '') {
+    question = wrong = ''
+    if (!(await set('birthControl', value || undefined))) return
+    if (value === 'hormonal' && !pause) {
+      from = app.today
+      question = 'offer'
+    } else if (value !== 'hormonal' && pause?.reason === 'hormonal') question = 'end'
+  }
+
+  const startPause = () =>
+    once(async () => {
+      const next = { from, reason: 'hormonal' as const }
+      const problem = pauseProblem(app.doc.pauses, next, -1, app.today)
+      wrong = problem ? m.pause.problem[problem] : ''
+      if (problem || !(await save((d) => void d.pauses.push(next)))) return false
+      question = ''
+      return true
+    })
+  const stopPause = () =>
+    once(async () => {
+      const [start, today] = [pause!.from, app.today]
+      if (!(await save((d) => endPause(d, start, today)))) return false
+      question = ''
+      return true
+    })
+
+  const recovery = $derived(status?.code && status.confirmed ? m.recovery.confirmed : m.recovery.notConfirmed)
+</script>
+
+<svelte:head><title>{m.settings.title} · {m.common.appName}</title></svelte:head>
+
+{#snippet link(route: '/settings/pause' | '/settings/backup' | '/settings/import' | '/settings/export' | '/settings/delete' | '/about', label: string, value: string, danger = false)}
+  <li>
+    <a class={['row', danger && 'wrong']} href={resolve(route)}>{label}<span class="value">{value}</span></a>
+  </li>
+{/snippet}
+
+{#snippet toggle(label: string, checked: boolean, change: (on: boolean) => void)}
+  <li>
+    <label class="switch row">
+      {label}
+      <input type="checkbox" role="switch" {checked} onchange={(e) => change(e.currentTarget.checked)} />
+    </label>
+  </li>
+{/snippet}
+
+<h1>{m.settings.title}</h1>
+{#if failed}<SaveError />{/if}
+
+<h2 class="group">{m.settings.predictions}</h2>
+<ul class="rows">
+  {@render link('/settings/pause', m.settings.pause, pause ? m.pause.reasons[pause.reason] : m.settings.pauseHint)}
+  <li>
+    <label class="row">
+      {m.settings.birthControlTitle}
+      <select class="field" value={settings.birthControl ?? ''} onchange={(e) => birthControl(e.currentTarget.value as BirthControl | '')}>
+        <option value="">{m.settings.notSet}</option>
+        {#each Object.entries(m.settings.birthControl) as [value, label] (value)}<option {value}>{label}</option>{/each}
+      </select>
+    </label>
+    <div role="status">
+      {#if question === 'offer'}
+        <div class="card stack">
+          <p>{m.pause.offer}</p>
+          <p class="hint">{m.pause.restarts}</p>
+          <label>{m.pause.fromToday}<input class="field" type="date" max={app.today} bind:value={from} /></label>
+          {#if wrong}<p class="wrong" role="alert">{wrong}</p>{/if}
+          <div class="buttons">
+            <button type="button" class="pill" onclick={startPause}>{m.pause.start}</button>
+            <button type="button" class="ghost" onclick={() => (question = '')}>{m.pause.notNow}</button>
+          </div>
+        </div>
+      {:else if question === 'end' && pause}
+        <div class="card stack">
+          <p>{m.pause.reasons[pause.reason]}: {fmtDate(pause.from, 'full')}</p>
+          <div class="buttons">
+            <button type="button" class="pill" onclick={stopPause}>{m.pause.end}</button>
+            <button type="button" class="ghost" onclick={() => (question = '')}>{m.pause.notNow}</button>
+          </div>
+        </div>
+      {/if}
+    </div>
+  </li>
+  {#each [['birthYear', m.settings.birthYear, m.settings.birthYearHint, m.settings.birthYearBad], ['typicalCycle', m.settings.typicalCycle, m.settings.typicalCycleHint, m.settings.typicalCycleBad]] as const as [key, label, hint, reason] (key)}
+    <li>
+      <label class="row">
+        <span>{label}<br /><span class="hint">{hint}</span></span>
+        <input
+          class="field number"
+          type="number"
+          inputmode="numeric"
+          placeholder={m.settings.notSet}
+          value={settings[key] ?? ''}
+          aria-invalid={bad[key]}
+          onchange={(e) => number(key, e.currentTarget)}
+        />
+      </label>
+      {#if bad[key]}<p class="wrong" role="alert">{reason}</p>{/if}
+    </li>
+  {/each}
+  {@render toggle(m.settings.showFertile, settings.showFertile, (on) => set('showFertile', on))}
+</ul>
+
+<h2 class="group">{m.settings.calendar}</h2>
+<ul class="rows">
+  <li>
+    <label class="row">
+      {m.settings.weekStart}
+      <select class="field" value={String(settings.weekStart)} onchange={(e) => set('weekStart', e.currentTarget.value === '1' ? 1 : 0)}>
+        <option value="0">{m.settings.sunday}</option>
+        <option value="1">{m.settings.monday}</option>
+      </select>
+    </label>
+  </li>
+  {@render toggle(m.settings.showSex, settings.showSex, (on) => set('showSex', on))}
+</ul>
+
+<h2 class="group">{m.settings.appearance}</h2>
+<ul class="rows">
+  <li>
+    <label class="row">
+      {m.settings.language}
+      <select class="field" value={language} onchange={(e) => set('language', e.currentTarget.value as 'en' | 'pl')}>
+        <option value="en" lang="en">{m.settings.english}</option>
+        <option value="pl" lang="pl">{m.settings.polish}</option>
+      </select>
+    </label>
+  </li>
+  <li>
+    <label class="row">
+      {m.settings.theme}
+      <select class="field" value={settings.theme} onchange={(e) => set('theme', e.currentTarget.value)}>
+        <option value="seasons">{m.settings.followSeasons}</option>
+        {#each themes as theme (theme.id)}<option value={theme.id}>{theme.name[language]}</option>{/each}
+      </select>
+    </label>
+  </li>
+</ul>
+
+<h2 class="group">{m.settings.data}</h2>
+<ul class="rows">
+  {@render link('/settings/backup', m.settings.backup, status?.checked ? m.backup.checked(fmtDate(status.checked, 'short')) : m.backup.never)}
+  {@render link('/settings/backup', m.settings.recoveryCode, recovery)}
+  {@render link('/settings/import', m.settings.import, m.settings.importHint)}
+  {@render link('/settings/export', m.settings.export, m.settings.exportHint)}
+  {@render link('/settings/delete', m.settings.delete, m.settings.deleteHint, true)}
+  {@render link('/about', m.settings.about, '')}
+</ul>
+<p class="hint">{m.settings.footer}</p>
+
+<style>
+  .number {
+    width: 7rem;
+  }
+  p.wrong {
+    margin: 0 0 0.5rem;
+  }
+  .card {
+    margin-bottom: 0.75rem;
+  }
+  select {
+    margin-left: auto;
+  }
+</style>

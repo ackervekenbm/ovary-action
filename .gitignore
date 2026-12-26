@@ -1,7 +1,7 @@
 node_modules/
 .svelte-kit/
 build/
-data/
+/data/
 .env
 .env.*
 !.env.example
@@ -15,5 +15,7 @@ docs/superpowers/
 *.csv
 *.db*
 *.ovary-backup*
+ovary-action-*.json
 test-results/
 playwright-report/
+/.e2e/

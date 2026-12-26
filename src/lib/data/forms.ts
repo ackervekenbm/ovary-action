@@ -1,0 +1,50 @@
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// What the settings screens accept, and ending a pause.
+import { addDays } from '../cycle/dates.ts'
+import type { Doc, Pause } from '../cycle/types.ts'
+
+// Undefined for an empty field, null for anything that is not a whole number in the range.
+export function parseNumber(text: string, min: number, max: number): number | null | undefined {
+  const trimmed = text.trim()
+  if (!trimmed) return undefined
+  const n = Number(trimmed)
+  return /^\d+$/.test(trimmed) && n >= min && n <= max ? n : null
+}
+
+// Birth years of someone from 8 to 100.
+export const yearRange = (today: string): [number, number] => {
+  const year = Number(today.slice(0, 4))
+  return [year - 100, year - 8]
+}
+
+export type PauseProblem = 'missing' | 'future' | 'order' | 'overlap'
+
+// `index`: the pause being changed, or -1 for a new one. `to` is the last paused day.
+export function pauseProblem(pauses: Pause[], next: Pause, index: number, today: string): PauseProblem | null {
+  if (!next.from) return 'missing'
+  if (next.from > today) return 'future'
+  if (next.to && next.to < next.from) return 'order'
+  const overlaps = pauses.some(
+    (p, i) => i !== index && (!next.to || p.from <= next.to) && (!p.to || p.to >= next.from),
+  )
+  return overlaps ? 'overlap' : null
+}
+
+export const openPause = (doc: Doc, today: string): Pause | undefined =>
+  doc.pauses.find((p) => p.from <= today && (!p.to || p.to >= today))
+
+// Over from today: the last paused day is yesterday. One that started today never happened.
+export function endPause(doc: Doc, from: string, today: string): void {
+  const last = addDays(today, -1)
+  if (from > last) doc.pauses = doc.pauses.filter((p) => p.from !== from)
+  else for (const p of doc.pauses) if (p.from === from) p.to = last
+}
+
+// What a document holds, to show before it replaces anything.
+export function overview(doc: Doc) {
+  const days = Object.keys(doc.days)
+  const dates = [...doc.periods.flatMap((x) => [x.start, x.end ?? x.start]), ...days].sort()
+  return { periods: doc.periods.length, entries: days.length, from: dates[0], to: dates.at(-1) }
+}
