@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- The README banner (docs/banner.png). Rendered by scripts/banner.mjs at
+     860x300 CSS px, 2x. The app's default theme; the days in the card are made up. -->
+<html lang="en">
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Bricolage; src: url('../src/lib/fonts/bricolage-grotesque.woff2'); font-weight: 200 800; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 860px; height: 300px; font-family: Bricolage, system-ui, sans-serif; color: #25262e; }
+  .banner {
+    width: 860px; height: 300px; border-radius: 24px; overflow: hidden; background: #e4f0f7;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 40px 0 44px;
+  }
+  .brand { display: flex; flex-direction: column; gap: 22px; }
+  .name { display: flex; align-items: center; gap: 18px; }
+  .name img { width: 100px; height: 100px; }
+  .name h1 { font-size: 53px; font-weight: 750; letter-spacing: -0.02em; white-space: nowrap; }
+  .tag { font-size: 22px; line-height: 1.4; color: #4a4e5a; }
+  .tag b { color: #25262e; }
+
+  .card { width: 306px; height: 252px; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 8px 24px #2b4a6322; }
+  .hero { position: relative; height: 190px; display: grid; place-items: center; }
+  .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mask: linear-gradient(#000 86%, transparent); }
+  .hero div {
+    position: relative; width: 170px; height: 170px; border: 9px solid #b5d6e8; border-radius: 50%; background: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .hero strong { font-size: 60px; font-weight: 300; line-height: 0.95; letter-spacing: -0.03em; }
+  .hero span { font-size: 15px; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 10px; height: 36px; font-size: 16px; font-weight: 500; }
+  .week span { display: grid; place-items: center; }
+  .logged { background: #fccdd4; }
+  .fertile { background: #e4e3fd; border-bottom: 2px solid #8a80dc; }
+</style>
+<div class="banner">
+  <div class="brand">
+    <div class="name">
+      <img src="../static/favicon.svg" alt="" />
+      <h1>Ovary Action</h1>
+    </div>
+    <p class="tag"><b>Tracks your cycle. Without the drama.</b><br />Works offline. Backups are locked<br />before they leave your phone.</p>
+  </div>
+  <div class="card">
+    <div class="hero">
+      <img src="../src/lib/themes/watercolour/flowers.svg" alt="" />
+      <div><strong>16</strong><span>days to period</span></div>
+    </div>
+    <div class="week">
+      <span class="logged">29</span><span class="logged">30</span><span class="logged" style="border-radius: 0 18px 18px 0">1</span><span>2</span>
+      <span class="fertile" style="border-radius: 18px 0 0 18px">3</span><span class="fertile">4</span><span class="fertile">5</span>
+    </div>
+  </div>
+</div>
+</html>
