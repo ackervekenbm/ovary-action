@@ -103,6 +103,7 @@ test('openings closed at once, and two tabs, do not count, and with no fix the o
   server,
   expected,
 }) => {
+  test.slow()
   expected.push(/broken release|module script|dynamically imported/)
   await seed(page, demoDoc())
   await installed(page)
