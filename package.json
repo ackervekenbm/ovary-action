@@ -23,6 +23,7 @@
     "test:e2e": "playwright test",
     "icons": "node scripts/gen-icons.mjs",
     "banner": "node scripts/banner.mjs",
+    "screenshots": "node --experimental-strip-types scripts/screenshots.mjs",
     "start": "BODY_SIZE_LIMIT=10M node build"
   },
   "dependencies": {
