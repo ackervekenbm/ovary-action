@@ -22,6 +22,7 @@ interface State {
   etag?: string // the newest version this phone knows
   sent?: string // hash of the last upload, to know it again if the answer was lost
   conflict?: boolean
+  failed?: boolean // the last try reached the server and did not work
   confirmed?: boolean // she has typed this code
 }
 
@@ -118,7 +119,7 @@ const pending = async () => (await meta.get<string[]>('deleteTokens')) ?? []
 const oldSets = async () => (await meta.get<OldSet[]>('oldTokens')) ?? []
 const orNone = <T>(list: T[]) => (list.length ? list : undefined)
 const tokenOf = async (code: string) => (await keysFrom(code)).token
-const checked = (etag: string) => patch({ etag, checked: today(), conflict: false })
+const checked = (etag: string) => patch({ etag, checked: today(), conflict: false, failed: false })
 
 // Uploads over the version `over`, or as the first one, and reads it back.
 async function upload(base: CryptoKey, token: string, doc: Doc, over?: string) {
@@ -164,11 +165,17 @@ const withCode = async (job: (code: string) => Promise<BackupResult>) => {
   return code ? job(code) : 'notNeeded'
 }
 
-// On opening, never from a save; `now` for the button.
-export const backupNow = (now = false): Promise<BackupResult> => quietly(() => withCode((c) => save(c, { now })))
+// A refusal is kept for the calendar's notice; a server out of reach is normal away from home.
+async function saving(options: Parameters<typeof save>[1]): Promise<BackupResult> {
+  const result = await quietly(() => withCode((c) => save(c, options)))
+  if (result === 'failed') await locked(() => patch({ failed: true })).catch(() => {})
+  return result
+}
 
-export const keepPhone = (): Promise<BackupResult> =>
-  quietly(() => withCode((c) => save(c, { now: true, overwrite: true })))
+// On opening, never from a save; `now` for the button.
+export const backupNow = (now = false): Promise<BackupResult> => saving({ now })
+
+export const keepPhone = (): Promise<BackupResult> => saving({ now: true, overwrite: true })
 
 // The code to show her, made on the first call.
 export const setUpBackup = (): Promise<string> =>
@@ -190,6 +197,7 @@ export async function backupStatus() {
     confirmed: !!state?.confirmed,
     checked: state?.checked,
     conflict: !!state?.conflict,
+    failed: !!state?.failed,
     overdue: age >= 14 ? age : null,
     // A restore would refuse these, so she should correct them.
     futureDates: !!doc && datesAfter(doc, today()).length > 0,
@@ -373,13 +381,6 @@ async function forgotten() {
     deleteTokens: orNone(all),
   }
 }
-
-// All versions. If it cannot finish now, finishDelete does it later.
-export const deleteRemote = (): Promise<BackupResult> =>
-  quietly(async () => {
-    await meta.setAll(await forgotten())
-    return flush()
-  })
 
 // Everything on the phone at once, keeping only the tokens, then the backups. `wiped` is called in between.
 // 'pending': the locked backups still exist. Throws only if the phone itself cannot be wiped.

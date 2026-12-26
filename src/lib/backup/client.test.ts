@@ -18,7 +18,6 @@ import {
   CodeNotStoredError,
   confirmCode,
   deleteEverything,
-  deleteRemote,
   finishDelete,
   FutureDatesError,
   keepPhone,
@@ -117,6 +116,7 @@ describe('backupNow', () => {
       confirmed: false,
       checked: '2026-12-25',
       conflict: false,
+      failed: false,
       overdue: null,
       futureDates: false,
     })
@@ -597,6 +597,30 @@ describe('restoring with another code', () => {
   })
 })
 
+describe('a refused backup', () => {
+  const refuse = () => (fault = (method) => (method === 'PUT' ? new Response('', { status: 507 }) : undefined))
+  const failed = async () => (await backupStatus()).failed
+
+  it('is remembered until one works, and a server out of reach is not', async () => {
+    await setUpBackup()
+    await note('a')
+    online = false
+    expect(await backupNow()).toBe('unreachable')
+    expect(await failed()).toBe(false)
+    online = true
+    refuse()
+    expect(await backupNow()).toBe('failed')
+    expect(await failed()).toBe(true)
+    online = false
+    await backupNow()
+    expect(await failed()).toBe(true)
+    online = true
+    fault = undefined
+    expect(await backupNow()).toBe('done')
+    expect(await failed()).toBe(false)
+  })
+})
+
 describe('deleting', () => {
   let code: string
   beforeEach(async () => {
@@ -605,17 +629,11 @@ describe('deleting', () => {
     await backupNow()
   })
 
-  it('removes all versions and forgets the code', async () => {
-    expect(await deleteRemote()).toBe('done')
-    expect(sets()).toBe(0)
-    expect((await backupStatus()).code).toBeUndefined()
-    expect(await notes()).toBe('a')
-  })
-
   it('wipes the phone at home', async () => {
     expect(await deleteEverything()).toBe('done')
     expect(await load()).toBeNull()
     expect(sets()).toBe(0)
+    expect((await backupStatus()).code).toBeUndefined()
     expect(await meta.get('deleteTokens')).toBeUndefined()
   })
 

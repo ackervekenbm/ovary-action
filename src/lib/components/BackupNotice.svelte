@@ -37,6 +37,7 @@
     const s = backups.status
     if (s?.conflict) return m.backup.result.conflict
     if (future) return m.notice.future(fmtDate(future, 'full'))
+    if (s?.failed) return m.backup.result.failed
     if (s?.overdue) return m.backup.old(s.overdue)
     if (s?.code && !s.confirmed) return m.notice.code
     return ''

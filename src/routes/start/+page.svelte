@@ -21,7 +21,7 @@
   let importing = $state(false)
   let failed = $state(false)
   let busy = $state(false)
-  let offline = $state(false)
+  let trouble = $state<'' | 'unreachable' | 'conflict' | 'failed'>('')
   let codeFailed = $state(false)
   let editor = $state<PeriodEditor>()
   let copied = $state<boolean>()
@@ -74,14 +74,14 @@
     void gate.finish()
   }
 
-  // The first backup. If the server cannot be reached, she is told and goes on.
+  // The first backup. If it does not work, she is told why, once, and goes on with the next tap.
   async function finish() {
     if (busy) return
     busy = true
     const result = await backupNow()
     await backups.refresh()
     busy = false
-    if (result === 'unreachable' && !offline) offline = true
+    if (result !== 'done' && result !== 'notNeeded' && !trouble) trouble = result
     else await gate.finish()
   }
 </script>
@@ -169,8 +169,8 @@
     <p class="wrong" role="alert">{m.recovery.checkFailed}</p>
     <button type="button" class="ghost" onclick={makeCode}>{m.errors.retry}</button>
   {/if}
-  {#if offline}
-    <p role="status">{m.recovery.offline}</p>
+  {#if trouble}
+    <p role="status">{trouble === 'unreachable' ? m.recovery.offline : m.backup.result[trouble]}</p>
   {/if}
   <div class="buttons end">
     <!-- Only once she has typed the code, so she is known to have it. -->
