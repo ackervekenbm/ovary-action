@@ -13,7 +13,7 @@ import { join } from 'node:path'
 // 'pass' answers, 'down' drops the connection, 'hang' never answers, 'login' is what a signed-out proxy says, a port
 // is another release answering, and a promise holds the request until it resolves.
 type Fate = 'pass' | 'down' | 'hang' | 'login' | number | Promise<unknown>
-export type Release = 'next' | 'third' | 'broken'
+export type Release = 'next' | 'third' | 'broken' | 'broken2'
 
 const listen = (server: Server) =>
   new Promise<number>((done) => server.listen(0, () => done((server.address() as AddressInfo).port)))

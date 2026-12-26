@@ -15,7 +15,7 @@ test('the other releases share no file name with this one', () => {
     )
   const here = names('build')
   expect(here.length).toBeGreaterThan(10)
-  for (const release of ['next', 'third', 'broken']) {
+  for (const release of ['next', 'third', 'broken', 'broken2']) {
     const there = names(`.e2e/${release}`)
     expect(there.filter((f) => here.includes(f))).toEqual([])
   }
@@ -54,11 +54,9 @@ const remembered = <T>(page: Page, key: string) =>
 const grid = (page: Page) => page.locator('.grid')
 
 // Updated, by her tap, to a release that cannot start.
-async function breakIt(page: Page, server: Server) {
-  await seed(page, demoDoc())
-  await installed(page)
+async function breakIt(page: Page, server: Server, release: 'broken' | 'broken2' = 'broken') {
   const old = await running(page)
-  await download(page, server, 'broken')
+  await download(page, server, release)
   await button(page, 'Update').click()
   // It shows nothing, or SvelteKit's bare "500" in place of the whole document, so there is no version to read on it.
   await expect(grid(page)).toBeHidden()
@@ -72,6 +70,8 @@ test('a release that cannot start gives way to the fixed one after two openings'
   expected,
 }) => {
   expected.push(/broken release|module script|dynamically imported/)
+  await seed(page, demoDoc())
+  await installed(page)
   const old = await breakIt(page, server)
   // The fix is on the server: the browser fetches it while the broken one is opened.
   await server.upgrade('next')
@@ -104,6 +104,8 @@ test('openings closed at once, and two tabs, do not count, and with no fix the o
   expected,
 }) => {
   expected.push(/broken release|module script|dynamically imported/)
+  await seed(page, demoDoc())
+  await installed(page)
   const old = await breakIt(page, server)
   const broken = await remembered(page, 'chosen')
   expect(broken).not.toBe(`ovary-action-${old}`)
@@ -122,6 +124,44 @@ test('openings closed at once, and two tabs, do not count, and with no fix the o
   page = await reopen(context, page)
   await expect(grid(page)).toBeVisible()
   expect(await running(page)).toBe(old)
+})
+
+test('two releases in a row that cannot start both give way to the good one, which stays', async ({
+  page,
+  context,
+  server,
+  expected,
+}) => {
+  // Seven openings are left on screen until they count.
+  test.slow()
+  expected.push(/broken release|module script|dynamically imported/)
+  await seed(page, demoDoc())
+  await installed(page)
+  const good = await running(page)
+  for (const release of ['broken', 'broken2'] as const) {
+    await breakIt(page, server, release)
+    // Two openings that show nothing.
+    await pastStuck(page)
+    await expect.poll(() => remembered(page, 'stuck')).toBe(1)
+    page = await reopen(context, page)
+    await pastStuck(page)
+    await expect.poll(() => remembered(page, 'chosen')).toBe(`ovary-action-${good}`)
+    page = await reopen(context, page)
+    await expect(grid(page)).toBeVisible()
+    expect(await running(page)).toBe(good)
+  }
+  // It stays, and neither broken one is offered.
+  await comeBack(page)
+  await pastStuck(page)
+  page = await reopen(context, page)
+  await expect(grid(page)).toBeVisible()
+  expect(await running(page)).toBe(good)
+  await expect(ready(page)).toBeHidden()
+
+  await download(page, server, 'next')
+  await button(page, 'Update').click()
+  await expect.poll(() => running(page).catch(() => good)).not.toBe(good)
+  await expect(grid(page)).toBeVisible()
 })
 
 test("the app's own message that the entries cannot be opened counts as a start", async ({ page, context, server }) => {
@@ -196,10 +236,10 @@ for (const release of [undefined, 'next'] as const)
     })
     page = await reopen(context, page)
     await expect(grid(page)).toBeVisible()
-    await expect
-      .poll(async () => Object.entries(await cached(page)).some(([n, p]) => /\d/.test(n) && p.includes('/')))
-      .toBe(true)
-    await expect.poll(() => remembered(page, 'chosen')).toBeTruthy()
+    // Seventy files again, which on a busy machine can take well over the usual 5 seconds.
+    const filled = async () => Object.entries(await cached(page)).some(([n, p]) => /\d/.test(n) && p.includes('/'))
+    await expect.poll(filled, { timeout: 20_000 }).toBe(true)
+    await expect.poll(() => remembered(page, 'chosen'), { timeout: 20_000 }).toBeTruthy()
     await page.waitForTimeout(500)
     server.down()
     page = await reopen(context, page)

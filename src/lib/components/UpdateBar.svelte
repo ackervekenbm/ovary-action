@@ -8,8 +8,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
   import { version } from '$app/env'
-  import { routes } from '$app/manifest'
-  import { preloadCode } from '$app/navigation'
   import { resolve } from '$app/paths'
   import { page } from '$app/state'
   import { copyBeforeUpdate } from '#lib/data/db.ts'
@@ -96,11 +94,7 @@
     await tick()
     clearTimeout(window.stuckTimer)
     if (!sw) return
-    const registration = await sw.ready
-    registration.active!.postMessage('started')
-    // Loaded while the worker was taking over, this page has no worker: fetch the other screens while it can.
-    if (!sw.controller)
-      for (const route of routes) if (route.page) void preloadCode(route.id).catch(() => {})
+    ;(await sw.ready).active!.postMessage('started')
   }
 
   onMount(() => {

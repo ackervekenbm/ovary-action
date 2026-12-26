@@ -36,15 +36,20 @@ async function complete(name: string | undefined): Promise<boolean> {
   return !!list && [SHELL, ...list].every((path) => here.has(path))
 }
 
-// The complete version downloaded last, which after a rollback need not have the highest number.
-async function newest(not?: string): Promise<string | undefined> {
+// The versions that failed to start.
+const failures = async () => (await read<string[]>('failed')) ?? []
+
+// The complete version whose cache was made last, leaving out `skip`. A rollback to a version that still has its
+// cache does not move it up.
+async function newest(skip: (string | undefined)[] = []): Promise<string | undefined> {
   for (const name of (await caches.keys()).reverse())
-    if (name.startsWith(PREFIX) && name !== not && (await complete(name))) return name
+    if (name.startsWith(PREFIX) && !skip.includes(name) && (await complete(name))) return name
 }
 
+// A failed version is still better than none.
 const serving = async () => {
   const chosen = await read<string>('chosen')
-  return (await complete(chosen)) ? chosen : newest()
+  return (await complete(chosen)) ? chosen : ((await newest(await failures())) ?? newest())
 }
 
 // A broken server or proxy answers 200 too, and may have left such an answer in the browser's own cache.
@@ -81,12 +86,9 @@ async function install(): Promise<void> {
 
 // From the caches, whichever version a file belongs to: an old page asks for files this worker never listed.
 async function file(request: Request, path: string): Promise<Response> {
-  const match = { ignoreVary: true }
-  return (
-    (await caches.match(path, { ...match, cacheName: await read('chosen') })) ??
-    (await caches.match(path, match)) ??
-    fetch(request)
-  )
+  // A hashed name has the same content in every version. Other files must come from the one being served.
+  const cacheName = path.startsWith('/_app/immutable/') ? undefined : await serving()
+  return (await caches.match(path, { cacheName, ignoreVary: true })) ?? fetch(request)
 }
 
 async function page(request: Request): Promise<Response> {
@@ -109,7 +111,7 @@ async function started(): Promise<void> {
   // What the browser threw away is fetched again, or a complete newer version takes its place.
   if (!(await complete(await read('chosen')))) {
     if (!(await complete(OWN))) await fill().catch(() => {})
-    const name = await newest()
+    const name = await serving()
     if (name) await write('chosen', name)
   }
   // Old versions go once a single page is left, and it has just started, so it runs the chosen one.
@@ -119,17 +121,22 @@ async function started(): Promise<void> {
   // Looked at last: a version being installed now must keep its cache.
   if (self.registration.installing || self.registration.waiting) return
   for (const name of names) if (name.startsWith(PREFIX) && !keep.includes(name)) await caches.delete(name)
+  // A version that is gone is tried afresh if it ever comes again.
+  const left = await caches.keys()
+  await write('failed', (await failures()).filter((name) => left.includes(name)))
 }
 
-// A page has been on screen for seconds without starting. The second time in a row, another version takes over.
+// A page has been on screen for seconds without starting. The second time in a row, a version that has not failed
+// takes over, if there is one.
 async function stuck(): Promise<void> {
   // Two tabs loading at once are not two openings.
   if ((await windows()).length > 1) return
   const count = ((await read<number>('stuck')) ?? 0) + 1
-  const failed = await serving()
-  const other = count > 1 ? await newest(failed) : undefined
+  const current = await serving()
+  const failed = await failures()
+  const other = count > 1 ? await newest([...failed, current]) : undefined
   if (other) {
-    await write('failed', failed)
+    await write('failed', [...failed, current])
     await write('chosen', other)
   }
   await write('stuck', other ? 0 : count)
@@ -146,7 +153,7 @@ async function use(): Promise<boolean> {
 }
 
 // What a page may offer her: not an incomplete version, nor one that failed to start.
-const offer = async () => ((await complete(OWN)) && (await read('failed')) !== OWN ? version : undefined)
+const offer = async () => ((await complete(OWN)) && !(await failures()).includes(OWN) ? version : undefined)
 
 self.addEventListener('install', (event) => event.waitUntil(install()))
 // From the first visit on, so that going offline right after it works.
