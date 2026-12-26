@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "periods": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "runningOn": {
+            "type": "string"
+          },
+          "missedBefore": {
+            "type": "boolean"
+          },
+          "closeOk": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "start"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "days": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "flow": {
+            "type": "string",
+            "enum": [
+              "none",
+              "spotting",
+              "light",
+              "medium",
+              "heavy"
+            ]
+          },
+          "moods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "calm",
+                "happy",
+                "irritable",
+                "low",
+                "anxious",
+                "upAndDown"
+              ]
+            }
+          },
+          "energy": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "symptoms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "tired",
+                "bloating",
+                "cramps",
+                "headache",
+                "soreBreasts",
+                "backPain",
+                "spots",
+                "poorSleep",
+                "bleedingAfterSex"
+              ]
+            }
+          },
+          "painStoppedMe": {
+            "type": "boolean",
+            "const": true
+          },
+          "note": {
+            "type": "string"
+          },
+          "unprotectedSex": {
+            "type": "boolean",
+            "const": true
+          },
+          "emergencyPill": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "pauses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "hormonal",
+              "pregnancy",
+              "afterBirth",
+              "breastfeeding",
+              "miscarriage",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "pl"
+          ]
+        },
+        "theme": {
+          "type": "string"
+        },
+        "weekStart": {
+          "type": "number",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "showFertile": {
+          "type": "boolean"
+        },
+        "showSex": {
+          "type": "boolean"
+        },
+        "birthYear": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2100
+        },
+        "typicalCycle": {
+          "type": "integer",
+          "minimum": 15,
+          "maximum": 90
+        },
+        "birthControl": {
+          "type": "string",
+          "enum": [
+            "none",
+            "hormonal",
+            "copperIud",
+            "condoms",
+            "other"
+          ]
+        }
+      },
+      "required": [
+        "theme",
+        "weekStart",
+        "showFertile",
+        "showSex"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "periods",
+    "days",
+    "pauses",
+    "settings"
+  ],
+  "additionalProperties": false
+}
