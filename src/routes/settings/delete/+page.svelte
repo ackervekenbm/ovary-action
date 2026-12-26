@@ -33,6 +33,8 @@
       const result = await deleteEverything(() => {
         wipedHere = true
         announceWipe()
+        // This tab does not hear its own wipe: forget the entries here too.
+        void app.reload()
       })
       said = [texts.done, ...(result === 'pending' ? [texts.offline] : []), texts.serverCopies, texts.startAgain]
       queueMicrotask(() => heading?.focus())

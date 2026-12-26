@@ -149,6 +149,9 @@ export function analyse(doc: Doc, today: string): Analysis {
   const bleeding = Object.keys(doc.days).filter(
     (d) => d <= today && ['light', 'medium', 'heavy'].includes(doc.days[d]!.flow ?? ''),
   )
+  const none = Object.keys(doc.days)
+    .filter((d) => d <= today && doc.days[d]!.flow === 'none')
+    .sort()
   // A start under 15 days after the previous one is not trusted until she says both are right.
   const doubtful = periods.map((p, i) => i > 0 && !p.closeOk && daysBetween(periods[i - 1]!.start, p.start) < 15)
   const spans = periods.map((p, i) => {
@@ -177,9 +180,7 @@ export function analyse(doc: Doc, today: string): Analysis {
     // ends that, unless she said it was still going later.
     const day14 = addDays(p.start, 13)
     const since = p.runningOn ?? p.start
-    const stop = Object.keys(doc.days)
-      .filter((d) => d > since && d <= today && (!next || d < next.start) && doc.days[d]!.flow === 'none')
-      .sort()[0]
+    const stop = none.find((d) => d > since && (!next || d < next.start))
     const bled = bleeding
       .filter((d) => d >= p.start && (!next || d < next.start) && (!stop || d < stop))
       .sort()

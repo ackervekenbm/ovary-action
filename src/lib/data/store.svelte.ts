@@ -5,7 +5,7 @@
 import { analyse, type Analysis } from '../cycle/analyse.ts'
 import { addDays, today as localToday } from '../cycle/dates.ts'
 import { emptyDoc, type Doc } from '../cycle/types.ts'
-import { CHANNEL, edit, load, meta } from './db.ts'
+import { channel, edit, load, meta } from './db.ts'
 
 const hasEntries = (doc: Doc) => doc.periods.length > 0 || Object.keys(doc.days).length > 0
 
@@ -44,8 +44,9 @@ export function createStore() {
       }
     })
 
-  // Another tab, or a restore or wipe in this one, wrote the document.
-  new BroadcastChannel(CHANNEL).onmessage = reload
+  // Another tab wrote the document. A channel does not hear itself, so this tab's own writes are not read twice:
+  // what writes past the store here calls `reload`.
+  channel.addEventListener('message', reload)
   void reload()
 
   // The date moves on while the app stays open. A selected "today" moves with it.

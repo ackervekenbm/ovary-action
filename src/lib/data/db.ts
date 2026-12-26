@@ -10,7 +10,7 @@ import { migrate, NewerDataError, VERSION, versionOf } from './migrate.ts'
 
 export const DB_NAME = 'ovary-action'
 // Posted after every write of the document.
-export const CHANNEL = 'ovary-action'
+const CHANNEL = 'ovary-action'
 
 // `doc` holds 'current', 'previous' (before a replace), 'beforeUpdate' and 'beforeMigration<n>'.
 interface Schema extends DBSchema {
@@ -40,7 +40,8 @@ function open() {
   }))
 }
 
-const channel = new BroadcastChannel(CHANNEL)
+// Says when the document was written. Listen on this object, or a tab hears itself.
+export const channel = new BroadcastChannel(CHANNEL)
 
 // The browser can drop a connection without saying so, which shows when a transaction will not start.
 // Nothing has been written at that point, so it is safe to reconnect, once.

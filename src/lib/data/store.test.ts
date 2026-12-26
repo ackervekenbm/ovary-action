@@ -4,7 +4,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyDoc } from '../cycle/types.ts'
-import { load, meta, replaceDoc, wipe } from './db.ts'
+import { load, meta, wipe } from './db.ts'
 import { createStore } from './store.svelte.ts'
 
 const persist = vi.fn(async () => true)
@@ -53,8 +53,18 @@ describe('store', () => {
     expect(app.saveError).toBeNull()
   })
 
+  // Another tab is another copy of the modules, with its own channel.
+  const otherTab = async () => {
+    vi.resetModules()
+    const [{ createStore }, db] = await Promise.all([import('./store.svelte.ts'), import('./db.ts')])
+    const store = createStore()
+    await vi.waitFor(() => expect(store.ready).toBe(true))
+    return { store, db }
+  }
+
   it('follows another tab and never wipes its edit', async () => {
-    const [one, two] = [await ready(), await ready()]
+    const one = await ready()
+    const { store: two, db } = await otherTab()
     await Promise.all([
       one.save((d) => void (d.days['2026-12-01'] = { note: 'one' })),
       two.save((d) => void (d.days['2026-12-02'] = { note: 'two' })),
@@ -62,8 +72,31 @@ describe('store', () => {
     const both = ['2026-12-01', '2026-12-02']
     await vi.waitFor(() => expect(Object.keys(one.doc.days)).toEqual(both))
     await vi.waitFor(() => expect(Object.keys(two.doc.days)).toEqual(both))
-    await replaceDoc(emptyDoc())
+    await db.replaceDoc(emptyDoc())
     await vi.waitFor(() => expect(one.doc.days).toEqual({}))
+  })
+
+  it('reads once for its own save, and takes one from another tab', async () => {
+    // A channel name of its own, so that the stores of earlier tests do not read too.
+    const Channel = BroadcastChannel
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class extends Channel {
+        constructor(name: string) {
+          super(`${name} alone`)
+        }
+      },
+    )
+    const { store: app } = await otherTab()
+    const get = vi.spyOn(IDBObjectStore.prototype, 'get')
+    const reads = () => get.mock.calls.filter(([key]) => key === 'current').length
+    expect(await app.save((d) => void (d.days['2026-12-01'] = { note: 'mine' }))).toBe(true)
+    // Time for a message to itself to arrive and be read.
+    await new Promise((done) => setTimeout(done, 50))
+    expect(reads()).toBe(1)
+    const { db } = await otherTab()
+    await db.edit((d) => void (d.days['2026-12-02'] = { note: 'theirs' }))
+    await vi.waitFor(() => expect(Object.keys(app.doc.days)).toEqual(['2026-12-01', '2026-12-02']))
   })
 
   it('reports data it cannot read instead of becoming ready', async () => {
