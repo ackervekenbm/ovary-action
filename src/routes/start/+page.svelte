@@ -38,7 +38,7 @@
 
   const step = $derived(gate.step)
   $effect(() => {
-    if (gate.step === null) void goto(resolve('/'), { replaceState: true })
+    if (gate.step === null) void goto(resolve('/'), { replace: true })
   })
   // The step she came from has gone, with the button she used.
   const focus = (node: HTMLElement) => node.focus()

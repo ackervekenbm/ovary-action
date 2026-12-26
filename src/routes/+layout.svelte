@@ -40,7 +40,7 @@
     void backups.open()
   })
   $effect(() => {
-    if (gate.step && !free) void goto(resolve('/start'), { replaceState: true })
+    if (gate.step && !free) void goto(resolve('/start'), { replace: true })
   })
   // Before anything is on screen, so nothing jumps.
   followTextSize()

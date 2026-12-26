@@ -3,7 +3,6 @@
 
 // Cross-site pages are no threat here: there is no cookie, they do not know the token, and sending an
 // Authorization header needs a CORS preflight that is never approved. hooks.server.ts adds no-store.
-import { json } from '@sveltejs/kit'
 import { sealedSchema } from '#lib/backup/crypto.ts'
 import { MismatchError, read, remove, SetsFullError, versions, write } from '#lib/server/vaults.ts'
 import type { RequestHandler } from './$types'
@@ -41,7 +40,7 @@ function guard(handler: (token: string, event: Parameters<RequestHandler>[0]) =>
 export const GET = guard(async (token, { url }) => {
   if (url.searchParams.has('versions')) {
     const all = await versions(token)
-    return all.length ? json(all) : empty(404)
+    return all.length ? Response.json(all) : empty(404)
   }
   const found = await read(token, url.searchParams.get('version') ?? undefined)
   if (!found) return empty(404)
@@ -77,7 +76,7 @@ export const PUT = guard(async (token, { request }) => {
   if (body === null) return empty(413)
   if (!isSealed(body)) return empty(400)
   const id = await write(token, body, expected)
-  return json({ id }, { status: 201, headers: etag(id) })
+  return Response.json({ id }, { status: 201, headers: etag(id) })
 })
 
 export const DELETE = guard(async (token) => {
