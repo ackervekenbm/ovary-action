@@ -143,6 +143,7 @@ export const pl = {
       fertilePast: 'Szacowane dni płodne',
       fertileAhead: 'Nadchodzące dni płodne',
       likeliest: 'Najbardziej prawdopodobne dni',
+      ovulation: 'Szacowana owulacja',
       today: 'Dzisiaj',
       entry: 'Masz tu wpis',
       sex: 'Seks bez zabezpieczenia',
@@ -220,6 +221,8 @@ export const pl = {
       paused: 'Prognozy są wstrzymane.',
       other: 'Za mało danych, żeby ocenić ten dzień.',
     },
+    ovulation: (from: string, to: string) =>
+      `To szacowany dzień owulacji. Może ona wypaść w dowolnym dniu od ${from} do ${to}.`,
     fromDates: 'Szacunek tylko na podstawie dat. To nie jest metoda antykoncepcji.',
   },
 

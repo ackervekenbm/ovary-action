@@ -141,6 +141,7 @@ export const en = {
       fertilePast: 'Fertile days, estimated',
       fertileAhead: 'Fertile days, coming up',
       likeliest: 'Likeliest days',
+      ovulation: 'Ovulation, estimated',
       today: 'Today',
       entry: 'You wrote something',
       sex: 'Unprotected sex',
@@ -220,6 +221,9 @@ export const en = {
       paused: 'Predictions are paused.',
       other: 'There is not enough to go on for this day.',
     },
+    // 10 to 16 days before a period: https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/
+    ovulation: (from: string, to: string) =>
+      `Ovulation is estimated around this day. It can fall anywhere from ${from} to ${to}.`,
     fromDates: 'Estimated from dates only. Not contraception.',
   },
 

@@ -22,6 +22,7 @@
   {#if marks.possible}<span class="may"></span>{/if}
   <span class="n">{day}</span>
   {#if marks.likeliest}<span class="dot"></span>{/if}
+  {#if marks.ovulation}<span class="ovulation"></span>{/if}
   {#if marks.entry}
     <svg class="entry" viewBox="0 0 12 12"><path d="M1 11l.8-3L8 1.8 10.2 4 4 10.2z" /></svg>
   {/if}
@@ -162,6 +163,16 @@
   }
   :is(.today, .selected) .may ~ .dot {
     bottom: 11px;
+  }
+  /* A ring on the band's top edge, clear of the number; the dot of a likeliest day is filled and below it. */
+  .ovulation {
+    position: absolute;
+    top: -1px;
+    width: 10px;
+    height: 10px;
+    border: 2.5px solid var(--fertileInk);
+    border-radius: 50%;
+    background: var(--bg);
   }
   svg {
     position: absolute;

@@ -59,7 +59,7 @@ test('with fertile days off, no day looks or reads differently', async ({ page }
   const doc = demoDoc()
   doc.settings.showFertile = false
   await seed(page, doc)
-  await expect(page.locator('.fertile, .dot, .dots')).toHaveCount(0)
+  await expect(page.locator('.fertile, .dot, .dots, .ovulation')).toHaveCount(0)
   await expect(page.locator('body')).not.toContainText(/fertil|ovulation|contracep/i)
   const titles = new Set<string>()
   for (let day = 2; day <= 22; day++) {
@@ -143,4 +143,14 @@ test('the expected range starts today once its first day has passed', async ({ p
   await page.clock.setFixedTime(new Date('2026-12-24T09:41:00'))
   await page.reload()
   await expect(page.locator('#circle')).toContainText(/Expected 24\s*–\s*27 Dec/)
+})
+
+test('the estimated day of ovulation is marked, named and explained', async ({ page }) => {
+  await seed(page, demoDoc())
+  const day = page.locator('[data-date="2026-12-10"]')
+  await expect(day.locator('.ovulation')).toBeVisible()
+  await expect(day).toHaveAccessibleName(/Ovulation, estimated/)
+  await day.click()
+  await page.locator('.cards > a').first().click()
+  await expect(page.locator('.chance')).toContainText('It can fall anywhere from 6 December to 16 December. Estimated from dates only. Not contraception.')
 })

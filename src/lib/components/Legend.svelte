@@ -19,6 +19,7 @@
       ['fertilePast', { band: 'fertile', ...alone }, showFertile],
       ['fertileAhead', { band: 'fertile', coming: true, ...alone }, showFertile],
       ['likeliest', { band: 'fertile', likeliest: true, ...alone }, showFertile],
+      ['ovulation', { band: 'fertile', ovulation: true, ...alone }, showFertile],
       ['today', {}, true],
       ['entry', { entry: true }, true],
       ['sex', { sex: true }, showSex],

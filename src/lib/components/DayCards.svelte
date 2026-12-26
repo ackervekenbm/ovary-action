@@ -19,6 +19,7 @@
     if (info.period === 'logged') return legend.logged
     if (info.period === 'expected') return legend.expected
     if (info.phase === 'overdue') return cards.late
+    if (info.ovulation) return legend.ovulation
     if (info.fertile) return date > app.today ? legend.fertileAhead : legend.fertilePast
     return ''
   })
