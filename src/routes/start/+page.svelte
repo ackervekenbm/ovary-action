@@ -38,9 +38,9 @@
 
   const step = $derived(gate.step)
   $effect(() => {
-    if (gate.step === null) void goto(resolve('/'), { replaceState: true })
+    if (gate.step === null) void goto(resolve('/'), { replace: true })
   })
-  // The step she came from has gone, with the button she used.
+  // The previous step has gone, with the button just used.
   const focus = (node: HTMLElement) => node.focus()
 
   async function language(code: 'en' | 'pl') {
@@ -61,11 +61,11 @@
     if (step === 'code') void makeCode()
   })
 
-  // A restored phone has its code already; the first backup need not hold her up. A file sealed with another
-  // code leaves the phone's own one, which she still has to type.
+  // A restored phone has its code already; the first backup need not hold up the start. A file sealed with another
+  // code leaves the phone's own one, which still has to be typed.
   async function restored(problem = '') {
     await backups.refresh()
-    // Also when the code could not be stored: the start only ends with a stored code she has typed.
+    // Also when the code could not be stored: the start only ends with a stored code that was typed back.
     if (!backups.status?.confirmed) {
       notice = problem
       return gate.go('code')
@@ -74,7 +74,7 @@
     void gate.finish()
   }
 
-  // The first backup. If it does not work, she is told why, once, and goes on with the next tap.
+  // The first backup. If it does not work, the app says why, once, and goes on with the next tap.
   async function finish() {
     if (busy) return
     busy = true
@@ -88,7 +88,7 @@
 
 <svelte:head><title>{m.common.appName}</title></svelte:head>
 
-<!-- Plain http: said before she enters anything. -->
+<!-- Plain http: said before anything is entered. -->
 {#if !isSecureContext}<p class="wrong" role="alert">{m.errors.insecure}</p>{/if}
 
 {#if step === 'language'}
@@ -173,7 +173,7 @@
     <p role="status">{trouble === 'unreachable' ? m.recovery.offline : m.backup.result[trouble]}</p>
   {/if}
   <div class="buttons end">
-    <!-- Only once she has typed the code, so she is known to have it. -->
+    <!-- Only once the code is typed back, so the user is known to have it. -->
     {#if backups.status?.confirmed}
       <button type="button" class="pill" disabled={busy} onclick={finish}>{busy ? m.backup.working : m.start.finish}</button>
     {/if}

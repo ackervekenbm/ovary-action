@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Changes to her periods, made on the document inside `edit`. Nothing here stores anything.
+// Changes to the periods, made on the document inside `edit`. Nothing here stores anything.
 import { analyse } from '../cycle/analyse.ts'
 import { addDays, daysBetween, today as localToday } from '../cycle/dates.ts'
 import type { Doc, Period } from '../cycle/types.ts'
@@ -39,7 +39,7 @@ export function startPeriod(doc: Doc, date: string, today = localToday()): void 
   notAfter(today, date)
   const p = doc.periods.toSorted(byStart).findLast((x) => x.start <= date)
   if (p) {
-    // An open period lasts as long as the calculations say it may, and at least her usual length,
+    // An open period lasts as long as the calculations say it may, and at least the usual length,
     // so bleeding after a day logged as "None" continues it instead of starting another.
     let last = p.end
     if (!last) {
@@ -67,7 +67,7 @@ export function startPeriod(doc: Doc, date: string, today = localToday()): void 
   regap(doc, () => doc.periods.push({ start: date }))
 }
 
-// A past period she enters herself. Unlike startPeriod it never merges; an overlap is asked about.
+// A past period entered by hand. Unlike startPeriod it never merges; an overlap is asked about.
 export function addPeriod(doc: Doc, period: Period, today = localToday()): void {
   notAfter(today, period.start, period.end)
   if (doc.periods.some((p) => p.start === period.start)) throw new Error('there is already a period with that start')

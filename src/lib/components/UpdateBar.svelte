@@ -2,7 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!-- Offers a new version once all of it is on the phone, and reports to the worker that the app started. Always
-     mounted, so that every open tab reloads when she updates in one; `shown` says whether the offer may be on
+     mounted, so that every open tab reloads on an update in one; `shown` says whether the offer may be on
      screen, which it may not during first start. There an opening takes the new version by itself, so that a
      phone stuck in first start still gets the fix. -->
 <script lang="ts">
@@ -81,7 +81,7 @@
     else location.reload()
   }
 
-  // Also when she comes back: a phone keeps the app open for days. Never awaited, so a server that does not
+  // Also on coming back: a phone keeps the app open for days. Never awaited, so a server that does not
   // answer holds nothing up.
   async function check() {
     if (document.visibilityState !== 'visible') return
@@ -109,7 +109,7 @@
       registration.addEventListener('updatefound', () => watch(registration.installing))
       watch(registration.installing)
       await look()
-      // Only on opening, never under her hands.
+      // Only on opening, never while the app is in use.
       if (!shown && offered) void update()
     })
     return () => sw.removeEventListener('message', message)

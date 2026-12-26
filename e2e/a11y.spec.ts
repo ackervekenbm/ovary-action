@@ -73,7 +73,7 @@ test('settings: answering the pause question moves to the heading; typing never 
   await expect(year).toBeFocused()
 })
 
-test('backup, recovery code and restore keep her place and speak', async ({ page }) => {
+test('backup, recovery code and restore keep the place and speak', async ({ page }) => {
   await seed(page, demoDoc())
   await page.goto('/settings/backup')
 
@@ -97,7 +97,7 @@ test('backup, recovery code and restore keep her place and speak', async ({ page
   await press(button(page, 'Check'))
   await expect(heading(page)).toBeFocused()
 
-  // Enter in the field: she is typing, so focus stays.
+  // Enter in the field: typing goes on, so focus stays.
   const field = page.getByLabel('Recovery code')
   await field.fill(code)
   await field.press('Enter')
@@ -246,7 +246,7 @@ test('a heading that gets the focus draws no box', async ({ page }) => {
   await expect(title).toHaveCSS('outline-style', 'none')
 })
 
-test('an answer that comes after she left the page moves nothing', async ({ page, server }) => {
+test('an answer that comes after the page was left moves nothing', async ({ page, server }) => {
   await seed(page, demoDoc())
   await page.goto('/settings/backup')
   await press(button(page, 'Show the code'))

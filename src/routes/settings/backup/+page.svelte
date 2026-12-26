@@ -63,7 +63,7 @@
     await finished()
   }
 
-  // The button she used has gone: what it asks about is read, with the answer just below.
+  // The button just used has gone: what it asks about is read, with the answer just below.
   async function ask() {
     asked = true
     await tick()

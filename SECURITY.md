@@ -23,9 +23,11 @@ impact.
 
 ### What the server can see
 
-- The date and time of each backup, which is when the app was opened (one is
-  saved once a day on opening, changed or not), or when "Back up now" or a new
-  code was used.
+- Each time the app is opened, or you return to it, with the server in reach:
+  it looks for an update then.
+- The date and time of each backup (one is saved once a day on opening, changed
+  or not; also with "Back up now" or a new code).
+- Restores, deletions and code changes, as they happen.
 - Roughly how much data there is: a backup is padded, so its size moves in steps
   of 64 KiB.
 - How many backup sets there are, and when each was last written.
@@ -46,11 +48,24 @@ keeps only a hash of that token.
   on a machine you trust.
 - **Data on the phone is not encrypted by the app,** and the recovery code is
   kept there too. The phone's own lock protects both.
+- **The phone's own backups** (iCloud or a computer) may hold a copy of the
+  app's data; we found no Apple documentation that says whether they do. The app
+  can't see or remove such a copy. If you turn on Apple's
+  [Advanced Data Protection](https://support.apple.com/en-us/102651), iCloud
+  backups are encrypted end to end. To restore, rely on the app's own backups
+  only.
 - **Exported JSON and CSV files are not encrypted.**
 - **No login.** Anyone who can reach the server can't read your backups without
   your code, but can create backup sets of their own and use up all 10 places,
-  which blocks a new phone or a new code. Keep it on a home network or private
-  VPN only; never expose it to the internet.
+  which blocks a new phone or a new code. They can also use up its memory with
+  many large uploads at once, or its disk (several gigabytes over time), which
+  stops your own backups too. Keep it on a home network or private VPN only;
+  never expose it to the internet.
+- **An older backup can take the place of a newer one.** Whoever can write the
+  server's data folder can delete backups, or put an older one where the newest
+  was, without your code. They can't read or change what is inside. Before you
+  restore, check the number of entries and the dates the app shows for it: the
+  time a backup was saved comes from the server.
 - **Known host names only.** It answers to `localhost`, IP addresses and the
   host name in `ORIGIN`, which closes DNS rebinding. A reverse proxy must pass
   the original `Host` on.

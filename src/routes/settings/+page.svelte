@@ -52,7 +52,7 @@
     if (value !== 'hormonal' && stopping && past) {
       select.value = 'hormonal'
       chosen = value || undefined
-      // Empty: only she knows the first day.
+      // Empty: only the user knows the first day.
       from = ''
       question = 'past'
       return

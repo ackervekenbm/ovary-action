@@ -63,7 +63,7 @@ export const link = (page: Page, name: string) => page.getByRole('link', { name,
 // The app ignores a second tap on a changing button for half a second. Nothing on screen says when that is over.
 export const pastSecondTap = (page: Page) => page.waitForTimeout(600)
 
-// Reads her database directly: what is on the disk, not what the screen says.
+// Reads the database directly: what is on the disk, not what the screen says.
 export const stored = <T = Doc>(page: Page, key = 'current', store: 'doc' | 'meta' = 'doc') =>
   page.evaluate(
     async ([key, store]) => {
@@ -127,7 +127,7 @@ export const statics = readdirSync('static', { recursive: true, withFileTypes: t
   .map((f) => join(f.parentPath, f.name).slice('static'.length))
 
 // Nothing but what the build made and what the worker remembers about versions.
-export async function expectNothingOfHers(page: Page) {
+export async function expectNoEntriesCached(page: Page) {
   const paths = Object.values(await cached(page)).flat()
   const own = ['/', '/files', '/chosen', '/failed', '/stuck', ...statics]
   expect(paths.filter((p) => !own.includes(p) && !p.startsWith('/_app/immutable/'))).toEqual([])

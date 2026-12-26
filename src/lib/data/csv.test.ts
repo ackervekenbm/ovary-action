@@ -79,7 +79,7 @@ describe('parseCsv', () => {
     ])
   })
 
-  it('never takes a period that touches one she has', () => {
+  it('never takes a period that touches an existing one', () => {
     const existing = [{ start: '2026-09-02', end: '2026-09-07' }, { start: '2026-10-01' }]
     expect(parse('2026-09-02\n2026-09-07,2026-09-09\n2026-09-30,2026-10-02\n2026-09-08', existing)).toEqual({
       periods: [{ start: '2026-09-08' }],
@@ -142,11 +142,11 @@ describe('parseCsv', () => {
 })
 
 describe('a period longer than 14 days', () => {
-  // Her own export, with a real period of 16 days.
+  // The app's own export, with a real period of 16 days.
   const long = { start: '2026-09-02', end: '2026-09-17' }
   const csv = toCsv({ ...emptyDoc(), periods: [long] })
 
-  it('is a problem line until she says its dates are right', () => {
+  it('is a problem line until its dates are confirmed as right', () => {
     expect(parse(csv)).toEqual({ periods: [], problems: [{ line: 2, reason: 'long', period: long }] })
     expect(parseCsv(csv, today, emptyDoc(), undefined, [2])).toEqual({ periods: [long], problems: [] })
   })
@@ -192,7 +192,7 @@ describe('toCsv', () => {
 })
 
 describe('importPeriods', () => {
-  it('adds them all, and undo takes out only those, with her answers back', () => {
+  it('adds them all, and undo takes out only those, with the earlier answers back', () => {
     const doc: Doc = { ...emptyDoc(), periods: [{ start: '2026-11-01', missedBefore: false }] }
     const before = structuredClone(doc.periods)
     const added = [{ start: '2026-09-02' }, { start: '2026-09-30' }]

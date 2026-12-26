@@ -1,14 +1,14 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A file for her: the share sheet where files can be shared, a download otherwise.
+// A file for the user: the share sheet where files can be shared, a download otherwise.
 export async function shareFile(name: string, text: string, type: string): Promise<void> {
   const file = new File([text], name, { type })
   if (navigator.canShare?.({ files: [file] })) {
     try {
       return await navigator.share({ files: [file] })
     } catch (e) {
-      // She closed the sheet. Anything else, such as a tap too long ago, falls back to the download.
+      // The sheet was closed. Anything else, such as a tap too long ago, falls back to the download.
       if ((e as Error).name === 'AbortError') return
     }
   }

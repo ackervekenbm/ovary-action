@@ -1,11 +1,11 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The app opens from here, online or not. Only what the build made is ever stored, so nothing of hers can end
+// The app opens from here, online or not. Only what the build made is ever stored, so no entry can end
 // up in Cache Storage.
 //
-// The browser puts a new worker in charge by itself once the app is closed, so which version she gets is not the
-// worker's: it is the one recorded as chosen. It changes when she taps "Update", or when the chosen one twice in
+// The browser puts a new worker in charge by itself once the app is closed, so which version a page gets is not the
+// worker's: it is the one recorded as chosen. It changes on a tap on "Update", or when the chosen one twice in
 // a row fails to start. Pages of one release talk to workers of another, so the messages keep their meaning.
 import { version } from '$app/env'
 import { assets, immutable } from '$app/manifest'
@@ -142,7 +142,7 @@ async function stuck(): Promise<void> {
   await write('stuck', other ? 0 : count)
 }
 
-// Her tap on "Update". False if this version is not all here.
+// A tap on "Update". False if this version is not all here.
 async function use(): Promise<boolean> {
   if (!(await complete(OWN))) return false
   await write('chosen', OWN)
@@ -152,7 +152,7 @@ async function use(): Promise<boolean> {
   return true
 }
 
-// What a page may offer her: not an incomplete version, nor one that failed to start.
+// What a page may offer: not an incomplete version, nor one that failed to start.
 const offer = async () => ((await complete(OWN)) && !(await failures()).includes(OWN) ? version : undefined)
 
 self.addEventListener('install', (event) => event.waitUntil(install()))

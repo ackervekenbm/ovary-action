@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What the app asks her, most useful first. It never changes or discards an entry by itself.
+// What the app asks, most useful first. It never changes or discards an entry by itself.
 import type { Analysis } from './analyse.ts'
 import { addDays, daysBetween } from './dates.ts'
 import type { Doc } from './types.ts'

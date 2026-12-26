@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'fake-indexeddb/auto'
+import { setMaxListeners } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyDoc } from '../cycle/types.ts'
-import { load, meta, replaceDoc, wipe } from './db.ts'
+import { channel, load, meta, wipe } from './db.ts'
 import { createStore } from './store.svelte.ts'
 
 const persist = vi.fn(async () => true)
+// Every store made here listens on the one channel; an app has one.
+setMaxListeners(50, channel)
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 9, 12) })
@@ -53,8 +56,18 @@ describe('store', () => {
     expect(app.saveError).toBeNull()
   })
 
+  // Another tab is another copy of the modules, with its own channel.
+  const otherTab = async () => {
+    vi.resetModules()
+    const [{ createStore }, db] = await Promise.all([import('./store.svelte.ts'), import('./db.ts')])
+    const store = createStore()
+    await vi.waitFor(() => expect(store.ready).toBe(true))
+    return { store, db }
+  }
+
   it('follows another tab and never wipes its edit', async () => {
-    const [one, two] = [await ready(), await ready()]
+    const one = await ready()
+    const { store: two, db } = await otherTab()
     await Promise.all([
       one.save((d) => void (d.days['2026-12-01'] = { note: 'one' })),
       two.save((d) => void (d.days['2026-12-02'] = { note: 'two' })),
@@ -62,8 +75,31 @@ describe('store', () => {
     const both = ['2026-12-01', '2026-12-02']
     await vi.waitFor(() => expect(Object.keys(one.doc.days)).toEqual(both))
     await vi.waitFor(() => expect(Object.keys(two.doc.days)).toEqual(both))
-    await replaceDoc(emptyDoc())
+    await db.replaceDoc(emptyDoc())
     await vi.waitFor(() => expect(one.doc.days).toEqual({}))
+  })
+
+  it('reads once for its own save, and takes one from another tab', async () => {
+    // A channel name of its own, so that the stores of earlier tests do not read too.
+    const Channel = BroadcastChannel
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class extends Channel {
+        constructor(name: string) {
+          super(`${name} alone`)
+        }
+      },
+    )
+    const { store: app } = await otherTab()
+    const get = vi.spyOn(IDBObjectStore.prototype, 'get')
+    const reads = () => get.mock.calls.filter(([key]) => key === 'current').length
+    expect(await app.save((d) => void (d.days['2026-12-01'] = { note: 'mine' }))).toBe(true)
+    // Time for a message to itself to arrive and be read.
+    await new Promise((done) => setTimeout(done, 50))
+    expect(reads()).toBe(1)
+    const { db } = await otherTab()
+    await db.edit((d) => void (d.days['2026-12-02'] = { note: 'theirs' }))
+    await vi.waitFor(() => expect(Object.keys(app.doc.days)).toEqual(['2026-12-01', '2026-12-02']))
   })
 
   it('reports data it cannot read instead of becoming ready', async () => {
@@ -74,6 +110,26 @@ describe('store', () => {
     const app = createStore()
     await vi.waitFor(() => expect(app.loadError?.name).toBe('NewerDataError'))
     expect(app.ready).toBe(false)
+  })
+
+  it('drops a passing read error once a save works, but not one about the document itself', async () => {
+    const app = await ready()
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(() => {
+      throw new DOMException('gone', 'UnknownError')
+    })
+    await app.reload()
+    expect(app.loadError?.name).toBe('UnknownError')
+    expect(await app.save((d) => void (d.days['2026-12-01'] = { energy: 3 }))).toBe(true)
+    expect(app.loadError).toBeNull()
+
+    const { openDB } = await import('idb')
+    const db = await openDB('ovary-action', 1)
+    await db.put('doc', { version: 2 }, 'current')
+    db.close()
+    await app.reload()
+    expect(await app.save((d) => void (d.days['2026-12-02'] = { energy: 3 }))).toBe(false)
+    expect(app.loadError?.name).toBe('NewerDataError')
+    await vi.waitFor(async () => expect(await meta.get('persistentStorage')).toBe(true))
   })
 
   it('asks once when two first saves come quickly', async () => {
@@ -117,7 +173,7 @@ describe('store', () => {
     expect(app.today).toBe('2026-12-09')
   })
 
-  it('looks again when the page is shown, and leaves a day she picked', async () => {
+  it('looks again when the page is shown, and leaves a picked day', async () => {
     const page = Object.assign(new EventTarget(), { visibilityState: 'visible' })
     vi.stubGlobal('document', page)
     const app = await ready()

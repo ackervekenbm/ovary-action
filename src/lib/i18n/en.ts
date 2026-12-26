@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Every English text, grouped by screen. Dates arrive already formatted.
-// Health texts carry their source. They describe what is typical, never what was measured in her.
+// Health texts carry their source. They describe what is typical, never what was measured in the user.
 import type { DayInfo } from '#lib/cycle/analyse.ts'
 import type { Pattern } from '#lib/cycle/patterns.ts'
 import type { BirthControl, Flow, Mood, PauseReason, Symptom } from '#lib/cycle/types.ts'
@@ -224,6 +224,8 @@ export const en = {
   },
 
   day: {
+    // The page title: browsers keep titles in their history, so it names no date.
+    title: 'Day',
     calendar: 'Calendar',
     editLog: 'Edit log',
     cycleDay: (day: number) => `Day ${day}`,
@@ -710,7 +712,7 @@ export const en = {
     title: 'Delete everything',
     explain:
       'This wipes this phone, then removes your backups. If your home server can’t be reached, they are removed the next time you open the app at home, so don’t remove the app before that. It can’t be undone.',
-    // What she types to confirm.
+    // What is typed to confirm.
     word: 'DELETE',
     type: (word: string) => `Type ${word} to confirm`,
     confirm: 'Delete everything',
@@ -720,12 +722,16 @@ export const en = {
       'This phone is wiped. The locked backups still exist; they will be removed the next time you open the app at home.',
     finished: 'The old backups are now removed.',
     serverCopies: 'Encrypted copies may stay in the home server’s own backups until those expire.',
+    // Apple documents neither way whether its backups hold a home screen app's data.
+    phoneCopies:
+      'Your phone’s own backups (iCloud or a computer) may hold a copy of the app’s data. The app can’t see or remove it.',
+    encryption: 'If you turn on Apple’s Advanced Data Protection, iCloud backups are encrypted end to end.',
   },
 
   about: {
     development: 'Development build',
     serverSees:
-      "The server can't read your backups. It can see on which days the app was opened and roughly how much data there is.",
+      "The server can't read your backups. It can see when the app is opened at home, and roughly how much data there is.",
     title: 'About',
     version: (sha: string) => `Version ${sha}`,
     built: (when: string) => `Built ${when}`,

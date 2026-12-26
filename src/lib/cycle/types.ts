@@ -23,9 +23,9 @@ const symptom = z.enum([
 ])
 const energy = z.literal([1, 2, 3, 4, 5])
 
-// runningOn: the last day she said it was still going.
-// closeOk: she confirmed this start and the one under 15 days before it.
-// missedBefore: true, an entry is missing before this period; false, she confirmed the long gap.
+// runningOn: the last day it was said to be still going.
+// closeOk: the user confirmed this start and the one under 15 days before it.
+// missedBefore: true, an entry is missing before this period; false, the long gap is confirmed.
 const period = z
   .strictObject({
     start: date,

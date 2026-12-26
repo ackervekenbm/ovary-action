@@ -6,7 +6,7 @@ import { backupStatus } from './backup/client.ts'
 import { meta } from './data/db.ts'
 import { needsHomeScreen, resumeAt, type Step } from './start.ts'
 
-// Undefined until it is known, null once she is in the app.
+// Undefined until it is known, null once the app itself is showing.
 let step = $state<Step | null>()
 
 const blocked = () => needsHomeScreen(navigator, matchMedia('(display-mode: standalone)').matches)
@@ -25,7 +25,7 @@ export const gate = {
       if (next === null && !started) await meta.set('started', true)
       step = next
     } catch {
-      // If it cannot be read, she gets the app rather than a blank screen.
+      // If it cannot be read, show the app rather than a blank screen.
       step = null
     }
   },
@@ -34,7 +34,7 @@ export const gate = {
     // The first two are worked out again each time; losing the note only repeats a step.
     if (next !== 'language' && next !== 'home') void meta.set('startStep', next).catch(() => {})
   },
-  // First start only ends once a code is stored and she has typed it, however she got here.
+  // First start only ends once a code is stored and has been typed back, however this was reached.
   async finish(): Promise<void> {
     if (!(await backupStatus().catch(() => null))?.confirmed) return this.go('code')
     await meta.setAll({ started: true, startStep: undefined }).catch(() => {})

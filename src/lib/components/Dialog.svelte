@@ -14,7 +14,7 @@
   let dialog: HTMLDialogElement
   let heading: HTMLElement
 
-  // For a caller that changes what the sheet shows: the control she used is gone.
+  // For a caller that changes what the sheet shows: the control just used is gone.
   export const focusTitle = () => heading.focus()
 
   $effect(() => {

@@ -13,7 +13,7 @@ export type Row = {
   period: 'ended' | 'ongoing' | 'noEnd'
   bleeding?: number // days, when it has an end
   soFar?: number // days of a running period, once over 7
-  lastBleeding?: string // without an end, what she logged or said
+  lastBleeding?: string // without an end, what was logged or said
   stillGoing?: string
   length?: number // only when the whole cycle lies within the dates
   day?: number // of the running cycle, when the dates reach today
@@ -74,7 +74,7 @@ export function summary(doc: Doc, from: string, to: string, opts: { notes: boole
   // The limit for a regular cycle is meant for 6 months, so a longer range gets no label.
   const longRange = from < monthsBefore(to, 6) && (stats.regularity === 'regular' || stats.regularity === 'irregular')
 
-  // Her entries and cycles within the dates, counted the way Insights counts them.
+  // The entries and cycles within the dates, counted the way Insights counts them.
   const found = patterns(
     { ...doc, days: Object.fromEntries(days) },
     { ...a, cycles: cycles.map((c) => (whole(c) ? c : { ...c, length: undefined })) },
@@ -91,7 +91,7 @@ export function summary(doc: Doc, from: string, to: string, opts: { notes: boole
     birthYear: doc.settings.birthYear,
     age,
     lastPeriod: a.cycles.at(-1)?.start,
-    // Set when the last start is under 15 days after this one and she has not said both are right.
+    // Set when the last start is under 15 days after this one and both are not confirmed as right.
     doubtedAfter: a.doubtful ? a.cycles.at(-2)!.start : undefined,
     rows,
     earlier,

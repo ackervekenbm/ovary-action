@@ -28,7 +28,7 @@
   const has = () => app.doc.periods.length > 0 || Object.keys(app.doc.days).length > 0
   const preview = $derived(found && overview(found.doc))
 
-  // Offered over a load error that may have passed. Then her entries are fine and stay: the layout shows them.
+  // Offered over a load error that may have passed. Then the entries are fine and stay: the layout shows them.
   async function mended() {
     if (!app.loadError) return false
     await app.reload()
@@ -48,7 +48,7 @@
     }
     busy = false
     // A problem is an alert already.
-    // Not `preview`: she may have left, and a closed page's $derived no longer counts.
+    // Not `preview`: the page may have been left, and a closed page's $derived no longer counts.
     const seen = found && overview(found.doc)
     await finished(seen && [m.restore.preview(seen.periods, seen.entries), has() ? m.restore.replaces : ''].join(' '))
   }
@@ -87,7 +87,7 @@
         await found!.apply()
       } catch (e) {
         problem = restoreMessage(e)
-        // Her entries are back all the same.
+        // The entries are back all the same.
         if (!(e instanceof CodeNotStoredError)) return false
       }
       await app.reload()

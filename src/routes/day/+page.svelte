@@ -1,7 +1,7 @@
 <!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- The details of `app.selected`: what is typical for such a day, and apart from it what she logged. -->
+<!-- The details of `app.selected`: what is typical for such a day, and apart from it what was logged. -->
 <script lang="ts">
   import { goto } from '$app/navigation'
   import { resolve } from '$app/paths'
@@ -62,7 +62,7 @@
   }
 </script>
 
-<svelte:head><title>{fmtDate(date, 'dayMonth')} · {m.common.appName}</title></svelte:head>
+<svelte:head><title>{m.day.title} · {m.common.appName}</title></svelte:head>
 
 <nav>
   <a href={resolve('/')}>← {m.day.calendar}</a>
@@ -200,7 +200,7 @@
     margin: 0;
     white-space: pre-wrap;
   }
-  /* Her own words and patterns, set apart from what is typical. */
+  /* The user's own words and patterns, set apart from what is typical. */
   .own {
     padding: 0.875rem 1rem;
     border-radius: 1rem;

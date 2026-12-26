@@ -51,4 +51,6 @@ them. What outlives the work goes into the README, `docs/agents/` or
 ## Public files stay generic
 
 Never mention the maintainer's home network, host names, addresses or other
-private repositories. Use example names such as `cycle.example.home`.
+private repositories. Use example names such as `notes.example.home`, which say
+nothing about the app: a reader may copy them, and a certificate or a DNS lookup
+shows the name to others.

@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Nothing she enters is lost: leaving, a second Done, a refused write, a second tab.
+// Nothing entered is lost: leaving, a second Done, a refused write, a second tab.
 import type { Page } from '@playwright/test'
 import { demoDoc } from '../src/lib/data/demo.ts'
 import { button, expect, link, seed, stored, TODAY, test } from './fixtures.ts'
@@ -51,7 +51,7 @@ test('a double tap on Done goes back one step and does not reopen the log', asyn
   await page.waitForURL('**/log')
 })
 
-test('a refused write is shown, keeps what she typed, and asks before she leaves', async ({ page }) => {
+test('a refused write is shown, keeps what was typed, and asks before leaving', async ({ page }) => {
   await seed(page, blank())
   await openLog(page)
   await page.evaluate(() => {

@@ -152,7 +152,7 @@ one from the repo's *Packages* page). And leave the app **out of automatic or
 nightly updates**: a new version replaces the app that reads your data, so
 update when you choose to.
 
-1. Read what changed, and [back up the data folder](#backing-up-the-data-folder).
+1. [Read what changed](https://github.com/ackervekenbm/ovary-action/pulls?q=is%3Apr+is%3Amerged), and [back up the data folder](#backing-up-the-data-folder).
 2. Put the new tag in `docker-compose.yml`, then
    `docker compose pull && docker compose up -d`.
 3. On the phone, open the app at home. It downloads the new version and says

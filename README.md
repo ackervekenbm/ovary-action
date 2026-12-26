@@ -61,7 +61,10 @@ it just keeps the calendar.
 You need **Docker** on a machine at home, and **HTTPS** in front of it: without
 it a phone gets no offline use and no encryption, so no working backups. Pick the
 address before you install the app on a phone, because your entries stay with
-the address. [HTTPS, set up](docs/deploy/https.md).
+the address. Give it a name that says nothing about the app, or use a wildcard
+certificate: a public certificate lists its name publicly for good, and the DNS
+of any network the phone is on sees it.
+[HTTPS, set up](docs/deploy/https.md#pick-a-name-that-says-nothing).
 
 ```bash
 mkdir ovary-action && cd ovary-action
@@ -70,7 +73,7 @@ curl -o .env https://raw.githubusercontent.com/ackervekenbm/ovary-action/main/.e
 ```
 
 Open `.env` and set `ORIGIN` to the address you will type on the phone, for
-example `https://cycle.example.home`. Then:
+example `https://notes.example.home`. Then:
 
 ```bash
 docker compose up -d

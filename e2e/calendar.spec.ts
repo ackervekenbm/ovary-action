@@ -3,6 +3,7 @@
 
 // What could break silently on the calendar: a second tap, Undo, where the focus goes, hidden fertile days.
 import type { Locator, Page } from '@playwright/test'
+import { demoOpen } from '../src/lib/cycle/fixtures.ts'
 import { demoDoc } from '../src/lib/data/demo.ts'
 import { button, expect, pastSecondTap, seed, stored, TODAY, test } from './fixtures.ts'
 
@@ -65,4 +66,47 @@ test('with fertile days off, no day looks or reads differently', async ({ page }
     titles.add((await page.locator('.cards > a > span:first-child').allTextContents()).join())
   }
   expect([...titles]).toEqual(['Cycle day'])
+})
+
+test('answering the question about a last day stores it', async ({ page }) => {
+  await seed(page, demoOpen())
+  await page.getByLabel('Choose the last day').fill('2026-12-02')
+  await button(page, 'Save').click()
+  await expect.poll(async () => (await starts(page)).at(-1)).toEqual({ start: '2026-11-27', end: '2026-12-02' })
+  await expect(page.getByLabel('Choose the last day')).toHaveCount(0)
+})
+
+test('a pause can be added, changed, ended and removed', async ({ page }) => {
+  await seed(page, demoDoc())
+  await page.goto('/settings/pause')
+  const pauses = async () => (await stored(page)).pauses
+
+  await button(page, 'Add a pause').click()
+  await page.getByLabel('From').fill('2026-12-01')
+  await button(page, 'Pause').click()
+  await expect.poll(pauses).toEqual([{ from: '2026-12-01', reason: 'none' }])
+
+  await pastSecondTap(page)
+  await page.getByRole('button', { name: /^Edit ?:/ }).click()
+  await page.getByLabel('Reason').selectOption('breastfeeding')
+  await page.getByLabel('From').fill('2026-11-30')
+  await button(page, 'Save').click()
+  await expect.poll(pauses).toEqual([{ from: '2026-11-30', reason: 'breastfeeding' }])
+
+  await pastSecondTap(page)
+  await button(page, 'End the pause').click()
+  await expect.poll(pauses).toEqual([{ from: '2026-11-30', to: '2026-12-09', reason: 'breastfeeding' }])
+
+  await pastSecondTap(page)
+  await page.getByRole('button', { name: /^Remove ?:/ }).click()
+  await button(page, 'Remove').click()
+  await expect.poll(pauses).toEqual([])
+})
+
+test('the page title says nothing about the day being viewed', async ({ page }) => {
+  await seed(page, demoDoc())
+  await page.locator('[data-date="2026-12-01"]').click()
+  await page.locator('.cards > a').first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('1 Dec')
+  await expect(page).toHaveTitle('Day · Ovary Action')
 })

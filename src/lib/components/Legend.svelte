@@ -1,7 +1,7 @@
 <!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- What the marks mean. Only the marks that can appear with her settings. -->
+<!-- What the marks mean. Only the marks that can appear with the current settings. -->
 <script lang="ts">
   import type { Marks } from '#lib/calendar.ts'
   import { app } from '#lib/data/store.svelte.ts'

@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What her own entries repeat: before a period, during it, and on the likeliest fertile days.
+// What the entries themselves repeat: before a period, during it, and on the likeliest fertile days.
 import type { Analysis, DayInfo } from './analyse.ts'
 import { addDays } from './dates.ts'
 import type { Doc, Mood, Symptom } from './types.ts'
@@ -13,7 +13,7 @@ const days = (from: string, count: number) => Array.from({ length: Math.max(coun
 export function patterns(doc: Doc, a: Analysis): Pattern[] {
   const windows: Record<Pattern['when'], string[][]> = {
     before: a.cycles.map((c) => days(addDays(c.start, -5), 5)),
-    // Only the days she confirmed: the usual length of an open period is an estimate.
+    // Only the confirmed days: the usual length of an open period is an estimate.
     period: a.cycles.map((c) => days(c.start, c.confirmedDays)),
     // The higher days of a finished cycle: day length-16 to length-12.
     fertile: a.cycles.flatMap((c) => {

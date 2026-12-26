@@ -1,7 +1,7 @@
 <!-- Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-<!-- A newer backup from another phone: both sides, then her choice. -->
+<!-- A newer backup from another phone: both sides, then the user's choice. -->
 <script lang="ts">
   import { tick } from 'svelte'
   import { CodeNotStoredError, keepPhone, listBackups, takeBackup, UnreachableError, type Found } from '#lib/backup/client.ts'
@@ -16,7 +16,7 @@
 
   let newer = $state.raw<{ found: Found; time: number }>()
   let looked = false
-  // The newer backup is there but cannot be read. She may still keep this phone's data, once told what that means.
+  // The newer backup is there but cannot be read. The user may still keep this phone's data, once told what that means.
   let unreadable = $state(false)
   let blind = $state(false)
   let message = $state('')

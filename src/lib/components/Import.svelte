@@ -21,11 +21,11 @@
   let undone = $state(false)
   let failed = $state(false)
 
-  // Lines whose long period she says is right.
+  // Lines whose long period is ticked as right.
   let confirmed = $state.raw<number[]>([])
 
   const parsed = $derived(text === undefined ? undefined : parseCsv(text, app.today, app.doc, order, confirmed))
-  // Every line with a problem, the long ones also after she has ticked them.
+  // Every line with a problem, the long ones also after they are ticked.
   const listed = $derived.by(() => {
     if (!parsed) return []
     const all = parseCsv(text!, app.today, app.doc, order).problems

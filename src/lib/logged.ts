@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What she wrote on a day, as label and value; a flag is a label alone.
+// What was written on a day, as label and value; a flag is a label alone.
 import type { DayEntry } from './cycle/types.ts'
 import { m } from './i18n/index.svelte.ts'
 

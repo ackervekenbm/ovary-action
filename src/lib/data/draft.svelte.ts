@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What she changed on one day and is not stored yet. It stays on screen until storage confirms it,
+// What was changed on one day and is not stored yet. It stays on screen until storage confirms it,
 // and every save sends all of it, so a failed change goes again with the next one.
 import type { DayEntry, Doc } from '../cycle/types.ts'
 import { updateDay } from './days.ts'
@@ -49,7 +49,7 @@ export function createDraft(date: string, save: (change: (doc: Doc) => void) => 
       change(patch)
       return flush()
     },
-    // A note is saved once she pauses.
+    // A note is saved once typing pauses.
     type(note: string): void {
       change({ note })
       clearTimeout(timer)

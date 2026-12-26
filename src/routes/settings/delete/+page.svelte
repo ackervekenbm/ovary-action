@@ -13,7 +13,7 @@
   let typed = $state('')
   let busy = $state(false)
   let failed = $state(false)
-  // What to say afterwards, in the language she had: the wipe takes the setting with it.
+  // What to say afterwards, in the language used until then: the wipe takes the setting with it.
   let said = $state<string[]>()
   let heading = $state<HTMLElement>()
   let wipedHere = false
@@ -33,8 +33,10 @@
       const result = await deleteEverything(() => {
         wipedHere = true
         announceWipe()
+        // This tab does not hear its own wipe: forget the entries here too.
+        void app.reload()
       })
-      said = [texts.done, ...(result === 'pending' ? [texts.offline] : []), texts.serverCopies, texts.startAgain]
+      said = [texts.done, ...(result === 'pending' ? [texts.offline] : []), texts.serverCopies, texts.phoneCopies, texts.startAgain]
       queueMicrotask(() => heading?.focus())
     } catch {
       failed = true
@@ -42,7 +44,7 @@
     busy = false
   }
 
-  // A full reload: nothing of hers stays in memory.
+  // A full reload: no entries stay in memory.
   const again = () => location.replace(resolve('/start'))
   onDestroy(() => {
     if (wipedHere) again()
@@ -59,6 +61,10 @@
   {:else}
     <p>{m.delete.explain}</p>
     <p class="hint">{m.delete.serverCopies}</p>
+    <p class="hint">
+      {m.delete.phoneCopies}
+      <a href="https://support.apple.com/en-us/102651" rel="external noreferrer">{m.delete.encryption}</a>
+    </p>
     <p class="hint">{m.delete.copies}</p>
     <form class="stack" onsubmit={remove}>
       <label>

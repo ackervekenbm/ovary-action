@@ -83,7 +83,7 @@ describe('marks', () => {
     expect(shownDay(analyse(doc, '2026-12-30'), doc, '2026-12-29').phase).toBe('overdue')
   })
 
-  it('has no trace of unprotected sex unless she turns it on', () => {
+  it('has no trace of unprotected sex unless it is turned on', () => {
     const only: Doc = { ...demo(), days: { '2026-11-10': { unprotectedSex: true }, '2026-11-11': { emergencyPill: true } } }
     const none: Doc = demo()
     for (const date of ['2026-11-10', '2026-11-11']) {
@@ -94,7 +94,7 @@ describe('marks', () => {
     expect(at(set({ showSex: true }, only), '2026-11-11')).toMatchObject({ entry: true })
   })
 
-  it('marks a day she wrote something on', () => {
+  it('marks a day with something written on it', () => {
     expect(at(demoDoc(), '2026-12-09').entry).toBe(true)
     expect(at(demoDoc(), '2026-12-08').entry).toBe(false)
   })

@@ -41,7 +41,7 @@ describe('resumeAt', () => {
     expect(at({ started: true, step: 'code', blocked: true })).toBeNull()
   })
 
-  it('continues where she left', () => {
+  it('continues where it was left', () => {
     expect(at({ step: 'past', hasData: true })).toBe('past')
     expect(at({ step: 'code' })).toBe('code')
   })

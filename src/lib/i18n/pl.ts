@@ -224,6 +224,7 @@ export const pl = {
   },
 
   day: {
+    title: 'Dzień',
     calendar: 'Kalendarz',
     editLog: 'Edytuj wpis',
     cycleDay: (day: number) => `Dzień ${day}`,
@@ -709,12 +710,15 @@ export const pl = {
     offline: 'Telefon jest wyczyszczony. Zaszyfrowane kopie nadal istnieją; znikną przy następnym otwarciu aplikacji w domu.',
     finished: 'Stare kopie zostały już usunięte.',
     serverCopies: 'Zaszyfrowane kopie mogą pozostawać w kopiach zapasowych domowego serwera, dopóki te nie wygasną.',
+    phoneCopies:
+      'Kopie zapasowe samego telefonu (iCloud lub komputer) mogą zawierać kopię danych aplikacji. Aplikacja jej nie widzi i nie może jej usunąć.',
+    encryption: 'Jeśli włączysz zaawansowaną ochronę danych Apple, kopie zapasowe iCloud będą szyfrowane kompleksowo.',
   },
 
   about: {
     development: 'Wersja robocza',
     serverSees:
-      'Serwer nie może odczytać Twoich kopii. Widzi, w które dni aplikacja była otwierana i mniej więcej ile jest danych.',
+      'Serwer nie może odczytać Twoich kopii. Widzi, kiedy aplikacja jest otwierana w domu, i mniej więcej ile jest danych.',
     title: 'O aplikacji',
     version: (sha: string) => `Wersja ${sha}`,
     built: (when: string) => `Zbudowano: ${when}`,

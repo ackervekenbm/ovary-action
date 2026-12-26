@@ -19,7 +19,7 @@ const cramps: DayEntry = { symptoms: ['cramps'] }
 const note: DayEntry = { note: 'x' }
 
 describe('patterns', () => {
-  it('counts only the periods she logged something in', () => {
+  it('counts only the periods with something logged', () => {
     const logged = run([
       [0, 0, cramps],
       [1, 1, cramps],
@@ -29,7 +29,7 @@ describe('patterns', () => {
     expect(logged).toEqual([{ what: 'cramps', when: 'period', seen: 3, of: 4 }])
   })
 
-  it('looks only at the period days she confirmed', () => {
+  it('looks only at the confirmed period days', () => {
     const doc = docOf(periods.map(({ start }) => ({ start })), {
       days: Object.fromEntries(periods.slice(0, 3).map((p) => [addDays(p.start, 4), cramps])),
     })
