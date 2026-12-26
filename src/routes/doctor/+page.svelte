@@ -180,7 +180,10 @@
     {:else}
       <p>{m.doctor.sexLeftOut}</p>
     {/if}
-    {#if s.notes}
+    <p>{m.doctor.moodLeftOut}</p>
+    {#if !s.notes}
+      <p>{m.doctor.notesLeftOut}</p>
+    {:else}
       <p><b>{m.doctor.notes}:</b> {s.notes.length ? '' : m.doctor.noneLogged}</p>
       <ul>
         {#each s.notes as n (n.date)}

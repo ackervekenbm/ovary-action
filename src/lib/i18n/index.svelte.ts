@@ -43,7 +43,12 @@ const styles = {
 const formatter = (options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locales[current], { timeZone: 'UTC', ...options })
 
-export const fmtDate = (date: string, style: keyof typeof styles): string => formatter(styles[style]).format(Date.parse(date))
+// Polish "maj" alone among the short months comes out in the nominative; beside a day it is "maja".
+const genitive = (text: string, style: keyof typeof styles) =>
+  current === 'pl' && style === 'short' ? text.replace(/\bmaj\b/, 'maja') : text
+
+export const fmtDate = (date: string, style: keyof typeof styles): string =>
+  genitive(formatter(styles[style]).format(Date.parse(date)), style)
 
 // A moment, in her own time zone.
 export const fmtTime = (ms: number): string =>
@@ -52,7 +57,7 @@ export const fmtTime = (ms: number): string =>
 export const locale = (): string => locales[current]
 
 export const fmtRange = (from: string, to: string, style: 'dayMonth' | 'short' | 'full' = 'dayMonth'): string =>
-  formatter(styles[style]).formatRange(Date.parse(from), Date.parse(to))
+  genitive(formatter(styles[style]).formatRange(Date.parse(from), Date.parse(to)), style)
 
 // A period with no end, in words: what it is, then what she logged or said about it, if anything.
 export function openPeriod(

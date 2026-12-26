@@ -25,7 +25,7 @@
   const noTypical = $derived(
     inPause(a.pauses, date)
       ? m.day.noPhasePaused
-      : a.hormonal && date >= a.cycles.at(-1)!.start
+      : a.hormonal && a.cycles[0] && date >= a.cycles[0].start
         ? m.day.noPhaseHormonal
         : info.cycleDay && !show
           ? m.day.hiddenFertile

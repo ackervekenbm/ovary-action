@@ -96,6 +96,9 @@ describe('dates', () => {
     expect(plain(fmtRange('2026-12-23', '2026-12-27', 'short'))).toBe('23–27 Dec')
     setLanguage('pl')
     expect(fmtDate('2026-12-27', 'short')).toBe('27 gru')
+    // May alone comes out of Intl in the wrong case.
+    expect(fmtDate('2026-05-03', 'short')).toBe('3 maja')
+    expect(plain(fmtRange('2026-05-01', '2026-05-05', 'short'))).toBe('1–5 maja')
     expect(plain(fmtRange('2026-12-23', '2026-12-27', 'short'))).toBe('23–27 gru')
   })
 

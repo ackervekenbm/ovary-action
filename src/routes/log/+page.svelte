@@ -264,6 +264,10 @@
         onpick={(on) => draft.set({ painStoppedMe: on || undefined })}
       />
     </div>
+    <!-- Always there, so that the advice is announced when it appears. -->
+    <div role="status">
+      {#if entry.symptoms?.includes('bleedingAfterSex')}<p>{m.log.afterSexAdvice}</p>{/if}
+    </div>
   </fieldset>
 
   <section class="sex">
