@@ -37,7 +37,7 @@ it('measures contrast', () => {
 describe('themes', () => {
   it('finds the theme folders', () => {
     const ids = themes.map((t) => t.id)
-    expect(ids).toEqual(expect.arrayContaining(['watercolour', 'plain']))
+    expect(ids).toEqual(expect.arrayContaining(['watercolour', 'plain', 'spring', 'summer', 'autumn', 'winter']))
     expect(new Set(ids).size).toBe(ids.length)
   })
 
@@ -76,6 +76,13 @@ describe('themeFor', () => {
     expect(themeFor('plain', '2026-12-25').id).toBe('plain')
     expect(themeFor('frost', '2026-07-01', some).id).toBe('frost')
   })
+
+  it.each([
+    ['2026-04-10', 'spring'],
+    ['2026-07-10', 'summer'],
+    ['2026-10-10', 'autumn'],
+    ['2026-12-10', 'winter'],
+  ])('has a theme for %s', (date, id) => expect(themeFor('seasons', date).id).toBe(id))
 
   it('gives watercolour for an unknown id', () => expect(themeFor('gone', '2026-12-25').id).toBe('watercolour'))
 

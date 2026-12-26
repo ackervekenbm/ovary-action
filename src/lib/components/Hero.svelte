@@ -203,6 +203,13 @@
     inset: 0;
     overflow: hidden;
   }
+  /* Wider than the page: the drawing ends softly instead of at a line. */
+  @media (min-width: 30rem) {
+    .art {
+      -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+      mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    }
+  }
   /* A circle, which grows taller when larger text needs the room. */
   .disc {
     position: relative;
