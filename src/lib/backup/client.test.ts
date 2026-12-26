@@ -78,6 +78,8 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'client-'))
   vi.stubEnv('DATA_DIR', dir)
   vi.stubGlobal('fetch', network)
+  // None on Node 22; a newer Node's holds a "closed app"'s lock for ever, as no browser does.
+  vi.stubGlobal('navigator', { locks: undefined })
   vi.useFakeTimers({ toFake: ['Date'] })
   day('2026-12-25')
   online = true
