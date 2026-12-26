@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { marks, monthGrid, shownDay, whyUnknown } from './calendar.ts'
 import { analyse } from './cycle/analyse.ts'
 import { addDays } from './cycle/dates.ts'
-import { demo, demoOpen } from './cycle/fixtures.ts'
+import { demo, demoOpen, docOf, fromLengths } from './cycle/fixtures.ts'
 import type { Doc } from './cycle/types.ts'
 import { demoDoc } from './data/demo.ts'
 
@@ -120,6 +120,12 @@ describe('whyUnknown', () => {
   it('says why a day in a coming cycle cannot be estimated', () => {
     expect(why(demo(), '2026-12-26', '2026-12-09')).toBe('startShifts')
     expect(why(demo(), '2027-03-30', '2026-12-09')).toBe('other')
+  })
+
+  it('names the shifting start on the last days of a short cycle', () => {
+    const doc = docOf(fromLengths([22, 22, 22]))
+    const start = doc.periods.at(-1)!.start
+    expect(why(doc, addDays(start, 18), addDays(start, 5))).toBe('startShifts')
   })
 
   it('names hormonal birth control', () => {

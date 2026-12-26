@@ -542,8 +542,9 @@ export const pl = {
     start: 'Wstrzymaj',
     end: 'Zakończ przerwę',
     offer: 'Antykoncepcja hormonalna może zmieniać krwawienia i owulację. Wstrzymać prognozy?',
-    askPast: 'Od kiedy trwała antykoncepcja hormonalna? Czas od tego dnia do teraz zostanie zapisany jako przerwa.',
+    askPast: 'Od kiedy była stosowana antykoncepcja hormonalna? Czas od tego dnia do teraz zostanie zapisany jako przerwa.',
     fromFirstPeriod: (date: string) => `Nie wiem: od pierwszego zapisanego okresu, ${date}`,
+    fromLastPause: (date: string) => `Nie wiem: od dnia po ostatniej przerwie, ${date}`,
     notNow: 'Nie teraz',
   },
 

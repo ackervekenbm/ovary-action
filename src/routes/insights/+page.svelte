@@ -61,7 +61,7 @@
     )}
   </p>
 {/if}
-{#if a.unusual || a.longLate}<p class="warn">{m.insights.unusual}</p>{/if}
+{#if a.unusual || (a.longLate && !a.hormonal)}<p class="warn">{m.insights.unusual}</p>{/if}
 
 {#if a.cycles.length}
   <CycleChart cycles={a.cycles.slice(-SHOWN)} today={a.today} ongoing={a.periodToday === 'open'} />
@@ -89,8 +89,8 @@
 {#if a.periodLength.min && a.periodLength.min !== a.periodLength.max}
   <p>{m.insights.periodUsual(a.periodLength.shown)}</p>
 {/if}
-{#if a.periodLength.prolonged}
-  <p class="warn">{m.insights.prolonged}</p>
+{#if a.periodLength.prolonged || a.longPeriod}
+  {#if !a.longExpected}<p class="warn">{m.insights.prolonged}</p>{/if}
   <p>{m.insights.heavy}</p>
 {/if}
 {#if a.provisional}<p>{m.insights.provisional(a.lengths.length)}</p>{/if}

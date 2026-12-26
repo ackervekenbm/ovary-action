@@ -601,6 +601,47 @@ describe('fertile days of the running and coming cycles', () => {
   })
 })
 
+describe('the last days of a short running cycle', () => {
+  it('say "can’t estimate" where an early next period would make them fertile', () => {
+    const doc = docOf(fromLengths([22, 22, 22]))
+    const start = doc.periods.at(-1)!.start
+    const a = analyse(doc, addDays(start, 5))
+    const day = (n: number) => dayInfo(a, addDays(start, n - 1))
+    expect(day(16)).toMatchObject({ chance: 'lower', phase: 'luteal' })
+    for (const n of [17, 20, 21]) expect(day(n)).toMatchObject({ chance: 'unknown', fertile: null, phase: null })
+  })
+
+  it('never say "lower" where any start within the range would make the day fertile', () => {
+    let seed = 7
+    const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+    let lower = 0
+    for (let round = 0; round < 600; round++) {
+      const base = 20 + rand(14)
+      const lengths = Array.from({ length: 3 + rand(6) }, () => base + rand(5) - 2)
+      const doc = docOf(fromLengths(lengths))
+      const start = doc.periods.at(-1)!.start
+      const today = addDays(start, rand(40))
+      const a = analyse(doc, today)
+      if (!a.next[0]) continue
+      const { from, to } = a.next[0]
+      const low = daysBetween(start, from)
+      const high = daysBetween(start, to)
+      const starts = span(from > today ? from : today, to > today ? to : today)
+      for (const d of span(start, to)) {
+        const i = dayInfo(a, d)
+        if (i.chance !== 'lower') continue
+        lower++
+        const fertile = starts.filter((s) => {
+          const n = daysBetween(s, d) + 1
+          return n >= low - 23 && n <= high - 10
+        })
+        expect(fertile, `${round}: ${lengths} on ${today}, ${d}`).toEqual([])
+      }
+    }
+    expect(lower).toBeGreaterThan(100)
+  })
+})
+
 describe('days in coming cycles', () => {
   it('are never "lower": the start of that cycle can still shift', () => {
     const a = analyse(demo(), '2026-12-09')
@@ -669,6 +710,19 @@ describe('too long, or too late', () => {
     const long = docOf(fromLengths([28, 29, 45, 28]))
     const start = long.periods.at(-1)!.start
     expect(analyse(long, addDays(start, 41))).toMatchObject({ state: { kind: 'anyDay' }, longLate: true })
+  })
+
+  it('waits with those lines while a countdown still runs', () => {
+    const doc = docOf(fromLengths([45, 45, 45]))
+    const start = doc.periods.at(-1)!.start
+    expect(analyse(doc, addDays(start, 37))).toMatchObject({ state: { kind: 'countdown' }, longLate: false })
+    expect(analyse(doc, addDays(start, 45))).toMatchObject({ state: { kind: 'anyDay' }, longLate: true })
+  })
+
+  it('knows the pauses after which long bleeding is expected', () => {
+    const at = (reason: PauseReason) => analyse({ ...demo(), pauses: [{ from: '2026-12-01', reason }] }, '2026-12-09')
+    expect(['afterBirth', 'miscarriage'].map((r) => at(r as PauseReason).longExpected)).toEqual([true, true])
+    expect(at('pregnancy').longExpected).toBe(false)
   })
 
   it('counts those days from the end of a pause', () => {

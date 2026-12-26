@@ -69,13 +69,14 @@
     return [
       now.kind === 'paused' && now.reason === 'pregnancy' && m.calendar.pregnancyBleeding,
       a.longPeriod && m.insights.heavy,
-      a.longPeriod && m.insights.prolonged,
+      a.longPeriod && !a.longExpected && m.insights.prolonged,
       a.doubtful && m.calendar.doubtfulStart,
-      late && !a.longLate && m.calendar.lateUnknown,
       // Hidden sex must not decide what the line says.
       (late || a.longLate) && (showSex && a.sexThisCycle ? m.calendar.lateTest : m.calendar.lateTestAny),
-      a.longLate && m.insights.unusual,
+      // Hormonal birth control can stop periods, so their absence alone is no reason to go.
+      a.longLate && !a.hormonal && m.insights.unusual,
       a.unreliable && m.chance.why[showSex ? 'emergencyPill' : 'other'],
+      late && m.calendar.lateUnknown,
       a.hormonal && a.cycles.length > 0 && showFertile && m.chance.why.hormonal,
       now.kind === 'noPrediction' && (a.waiting ? m.calendar.afterPauseHint : m.calendar.noPredictionHint),
       now.kind === 'paused' && m.pause.reasons[now.reason],

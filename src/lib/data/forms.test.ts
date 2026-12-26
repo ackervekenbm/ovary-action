@@ -58,13 +58,25 @@ describe('pastPill: the pause to ask about when she stops hormonal birth control
   })
 
   it('ends yesterday, with her first logged period to fall back on', () => {
-    expect(pastPill(doc(), today)).toEqual({ first: '2026-10-01', to: '2026-12-09' })
+    expect(pastPill(doc(), today)).toEqual({ first: '2026-10-01', to: '2026-12-09', afterPause: false })
   })
 
   it('asks nothing without an earlier period, or when a hormonal pause covers the last one', () => {
     expect(pastPill(emptyDoc(), today)).toBeNull()
     expect(pastPill(doc([{ from: '2026-10-01', to: '2026-11-20', reason: 'hormonal' }]), today)).toBeNull()
     expect(pastPill(doc([{ from: '2026-10-01', to: '2026-10-20', reason: 'hormonal' }]), today)).not.toBeNull()
+  })
+
+  it('falls back to a day that no earlier pause covers', () => {
+    const after = (reason: Pause['reason']) => pastPill(doc([{ from: '2026-10-05', to: '2026-10-10', reason }]), today)!
+    expect(after('miscarriage')).toMatchObject({ first: '2026-11-01', afterPause: false })
+    // With no reason the older cycles still count, so everything since the pause goes in.
+    expect(after('none')).toMatchObject({ first: '2026-10-11', afterPause: true })
+    for (const reason of ['miscarriage', 'none'] as const) {
+      const pauses: Pause[] = [{ from: '2026-10-05', to: '2026-10-10', reason }]
+      const { first, to } = pastPill(doc(pauses), today)!
+      expect(pauseProblem(pauses, { from: first, to, reason: 'hormonal' }, -1, today)).toBeNull()
+    }
   })
 
   it('ends before another pause that is running', () => {

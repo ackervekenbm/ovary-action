@@ -40,8 +40,10 @@ export function whyUnknown(a: Analysis, date: string, showSex: boolean) {
   if (a.unreliable) return showSex ? 'emergencyPill' : 'other'
   if (a.lengths.length < 3) return 'fewCycles'
   if (a.regularity === 'irregular') return 'irregular'
-  const { estimatedDay, cycleDay } = dayInfo(a, date)
-  return estimatedDay && cycleDay && !running.unknown ? 'startShifts' : 'other'
+  const { estimatedDay, cycleDay, length } = dayInfo(a, date)
+  // With a regular label, a day that could be placed and still has no chance is one an early start could reach.
+  const shifts = (estimatedDay && cycleDay) || (length && a.regularity === 'regular')
+  return shifts && !running.unknown ? 'startShifts' : 'other'
 }
 
 export type Marks = {

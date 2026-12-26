@@ -44,7 +44,8 @@ export type Analysis = {
   provisional: boolean
   unusual: 'short' | 'long' | null
   periodLength: { usual: number; shown: number; min?: number; max?: number; prolonged: boolean } // shown: the usual median
-  longLate: boolean // past day 35 without a period, not paused; counted from the end of a later pause
+  longLate: boolean // past day 35 without a period, no countdown or pause; counted from the end of a later pause
+  longExpected: boolean // paused after a birth or miscarriage, where bleeding often lasts over 7 days
   longPeriod: boolean // the period covering today is confirmed beyond 7 days, paused or not
   hormonal: boolean // hormonal birth control with no pause: nothing fertile is estimated, in any cycle
   cycles: Cycle[]
@@ -277,7 +278,9 @@ export function analyse(doc: Doc, today: string): Analysis {
         today,
       ).some((c) => c.confirmedDays > 7),
     },
-    longLate: !!last && !openPause && !periodToday && daysBetween(since!, today) + 1 > 35,
+    // A countdown still running means her usual cycle is longer than that.
+    longLate: !!last && !openPause && !periodToday && state.kind !== 'countdown' && daysBetween(since!, today) + 1 > 35,
+    longExpected: openPause?.reason === 'afterBirth' || openPause?.reason === 'miscarriage',
     longPeriod: !!periodToday && last!.confirmedDays > 7,
     hormonal,
     cycles,
@@ -345,13 +348,17 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   // While late, the running cycle keeps the fertile marks it showed and says nothing about its other days.
   if (late && !finished && !level) spec = null
 
+  // In a short cycle, a next period at the early end of its range makes the last days before it fertile.
+  const early = !finished && ahead < 0 && !!a.next[0] ? [a.next[0].from, a.today].sort()[1]! : undefined
+  const shifts = !level && !!spec && !!early && daysBetween(early, date) + 1 >= spec.shortest - 23
+
   let phase: DayInfo['phase'] = null
   if (paused) phase = null
   else if (late && !finished && !logged && date <= a.today && date > addDays(a.today, -late)) phase = 'overdue'
   else if (a.hormonal) phase = null
   else if (logged) phase = 'period'
   // Outside the fertile days of a coming cycle: a phase would rule out what a shifted start allows.
-  else if (spec && (ahead < 0 || level)) {
+  else if (spec && !shifts && (ahead < 0 || level)) {
     if (day <= (ahead < 0 ? current.periodDays : usual)) phase = 'period'
     else if (level) phase = 'fertile'
     else if (day < spec.shortest - 23) phase = 'after'
@@ -367,7 +374,7 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
     period,
     fertile: period === 'logged' || period === 'expected' ? null : level,
     // In a coming cycle the start can still move, and with it the fertile days.
-    chance: !spec ? 'unknown' : (level ?? (spec.regular && ahead < 0 ? 'lower' : 'unknown')),
+    chance: !spec ? 'unknown' : (level ?? (spec.regular && ahead < 0 && !shifts ? 'lower' : 'unknown')),
     phase,
   }
 }

@@ -49,16 +49,6 @@ test('a pregnancy pause says what to do about bleeding, without opening anything
   await expect(page.locator('.notes p')).toHaveText([bleedingInPregnancy, 'Pregnancy'])
 })
 
-test('a long period during a miscarriage pause says when to get help', async ({ page }) => {
-  const doc = demoDoc()
-  doc.pauses = [{ from: '2026-12-05', reason: 'miscarriage' }]
-  doc.periods.push({ start: addDays(TODAY, -11) })
-  doc.periods.splice(5, 1)
-  for (let i = 0; i < 12; i++) doc.days[addDays(TODAY, -i)] = { flow: 'heavy' }
-  await seed(page, doc)
-  await expect(page.locator('.notes p')).toHaveText([heavy, prolonged])
-})
-
 test('bleeding after sex is pointed to a doctor where she logs it', async ({ page }) => {
   await seed(page, demoDoc())
   await page.goto('/log')
@@ -97,6 +87,8 @@ for (const [how, from] of [
       await button(page, 'Save').click()
     } else await button(page, 'I don’t know: from my first logged period, 6 July 2026').click()
     await expect(field).toBeHidden()
+    await expect(page.getByLabel('Birth control')).toHaveValue('none')
+    expect((await stored(page)).settings.birthControl).toBe('none')
     expect((await stored(page)).pauses).toEqual([{ from, to: addDays(TODAY, -1), reason: 'hormonal' }])
   })
 }
@@ -169,6 +161,55 @@ test('hormonal birth control without a pause shows no fertile estimate, and says
   await page.locator('.cards a').first().click()
   await expect(main(page)).toContainText(why)
   await expect(main(page)).toContainText('Typical patterns aren’t shown with hormonal birth control.')
+})
+
+for (const how of ['Not now', 'leaving Settings']) {
+  test(`birth control stays hormonal until she answers: ${how}`, async ({ page }) => {
+    const doc = demoDoc()
+    doc.settings.birthControl = 'hormonal'
+    await seed(page, doc)
+    await nav(page, 'Settings')
+    const select = page.getByLabel('Birth control')
+    await select.selectOption('none')
+    await expect(page.getByLabel('First day of the pause')).toBeVisible()
+    await expect(select).toHaveValue('hormonal')
+    if (how === 'Not now') await button(page, 'Not now').click()
+    else await nav(page, 'Calendar').then(() => nav(page, 'Settings'))
+    await expect(select).toHaveValue('hormonal')
+    expect((await stored(page)).settings.birthControl).toBe('hormonal')
+  })
+}
+
+const lateTest = 'Most pregnancy tests work from the first day of a missed period.'
+const cantTell = "The app can't tell why."
+
+test('a late period keeps the test line beside a doubtful start', async ({ page }) => {
+  const doc = docOf(fromLengths([28, 28, 28], '2026-08-01'))
+  doc.periods.push(period('2026-10-30', 3))
+  await seed(page, doc)
+  await expect(page.locator('.notes p')).toHaveText(['Please check when your last period started.', lateTest])
+})
+
+test('with hormonal birth control, day 35 brings the test line but no doctor line', async ({ page }) => {
+  const doc = docOf(fromLengths([28, 28, 28], '2026-06-15'))
+  doc.settings.birthControl = 'hormonal'
+  await seed(page, doc)
+  await expect(page.locator('.notes p')).toHaveText([lateTest, cantTell])
+  await nav(page, 'Insights')
+  await expect(main(page)).not.toContainText(unusual)
+})
+
+test('after a miscarriage, long bleeding brings only the heavy-bleeding sentence, on both screens', async ({ page }) => {
+  const doc = demoDoc()
+  doc.pauses = [{ from: '2026-12-05', reason: 'miscarriage' }]
+  doc.periods.push({ start: addDays(TODAY, -11) })
+  doc.periods.splice(5, 1)
+  for (let i = 0; i < 12; i++) doc.days[addDays(TODAY, -i)] = { flow: 'heavy' }
+  await seed(page, doc)
+  await expect(page.locator('.notes p')).toHaveText([heavy, 'After a miscarriage'])
+  await nav(page, 'Insights')
+  await expect(main(page)).toContainText(heavy)
+  await expect(main(page)).not.toContainText(prolonged)
 })
 
 test('a refused first backup is said, lets her go on, and stays on the calendar', async ({ page, server }) => {

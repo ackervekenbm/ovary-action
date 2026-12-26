@@ -40,21 +40,27 @@
   let question = $state<'' | 'offer' | 'end' | 'past'>('')
   const past = $derived(pastPill(app.doc, app.today))
   let from = $state(app.today)
+  // The choice that waits for the answer about the past: until then it stays "Hormonal".
+  let chosen: BirthControl | undefined
   let wrong = $state('')
 
-  async function birthControl(value: BirthControl | '') {
-    const stopping = settings.birthControl === 'hormonal' || question === 'past'
+  async function birthControl(select: HTMLSelectElement) {
+    const value = select.value as BirthControl | ''
+    const stopping = settings.birthControl === 'hormonal'
     question = wrong = ''
+    if (value !== 'hormonal' && stopping && past) {
+      select.value = 'hormonal'
+      chosen = value || undefined
+      // Empty: only she knows the first day.
+      from = ''
+      question = 'past'
+      return
+    }
     if (!(await set('birthControl', value || undefined))) return
     if (value === 'hormonal' && !pause) {
       from = app.today
       question = 'offer'
     } else if (value !== 'hormonal' && pause?.reason === 'hormonal') question = 'end'
-    else if (value !== 'hormonal' && stopping && past) {
-      // Empty: only she knows the first day.
-      from = ''
-      question = 'past'
-    }
   }
 
   const startPause = (first: string, to?: string) =>
@@ -62,7 +68,14 @@
       const next = { from: first, ...(to && { to }), reason: 'hormonal' as const }
       const problem = pauseProblem(app.doc.pauses, next, -1, app.today)
       wrong = problem ? m.pause.problem[problem] : ''
-      if (problem || !(await save((d) => void d.pauses.push(next)))) return false
+      const answered = question === 'past'
+      const ok =
+        !problem &&
+        (await save((d) => {
+          d.pauses.push(next)
+          if (answered) d.settings.birthControl = chosen
+        }))
+      if (!ok) return false
       question = ''
       return true
     })
@@ -103,7 +116,7 @@
   <li>
     <label class="row">
       {m.settings.birthControlTitle}
-      <select class="field" value={settings.birthControl ?? ''} onchange={(e) => birthControl(e.currentTarget.value as BirthControl | '')}>
+      <select class="field" value={settings.birthControl ?? ''} onchange={(e) => birthControl(e.currentTarget)}>
         <option value="">{m.settings.notSet}</option>
         {#each Object.entries(m.settings.birthControl) as [value, label] (value)}<option {value}>{label}</option>{/each}
       </select>
@@ -127,7 +140,7 @@
           <label>{m.pause.fromToday}<input class="field" type="date" max={past.to} bind:value={from} /></label>
           {#if wrong}<p class="wrong" role="alert">{wrong}</p>{/if}
           <button type="button" class="ghost" onclick={() => startPause(past.first, past.to)}>
-            {m.pause.fromFirstPeriod(fmtDate(past.first, 'full'))}
+            {(past.afterPause ? m.pause.fromLastPause : m.pause.fromFirstPeriod)(fmtDate(past.first, 'full'))}
           </button>
           <div class="buttons">
             <button type="button" class="pill" onclick={() => startPause(from, past.to)}>{m.common.save}</button>

@@ -554,6 +554,7 @@ export const en = {
     offer: 'Hormonal birth control can change bleeding and ovulation. Pause predictions?',
     askPast: 'When did the hormonal birth control start? The time from then until now is then saved as a pause.',
     fromFirstPeriod: (date: string) => `I don’t know: from my first logged period, ${date}`,
+    fromLastPause: (date: string) => `I don’t know: from the day after my last pause, ${date}`,
     notNow: 'Not now',
   },
 
