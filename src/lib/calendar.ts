@@ -28,13 +28,14 @@ export function shownDay(a: Analysis, doc: Doc, date: string): DayInfo {
   return { ...info, fertile: null, fertileDays: undefined, chance: 'unknown', phase }
 }
 
-// Why the chance on a day can't be estimated. Today's reasons hold only from the running cycle on.
+// Why the chance on a day can't be estimated. Today's reasons hold only from the running cycle on,
+// except hormonal birth control, whose start the app doesn't know.
 // With unprotected sex hidden, the pill taken after it is not named either.
 export function whyUnknown(a: Analysis, date: string, showSex: boolean) {
   if (inPause(a.pauses, date)) return 'paused'
+  if (a.hormonal && a.cycles[0] && date >= a.cycles[0].start) return 'hormonal'
   const running = a.cycles.at(-1)
   if (!running || date < running.start) return 'other'
-  if (a.hormonal) return 'hormonal'
   if (a.state.kind === 'late') return 'late'
   if (a.unreliable) return showSex ? 'emergencyPill' : 'other'
   if (a.lengths.length < 3) return 'fewCycles'

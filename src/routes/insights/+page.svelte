@@ -47,6 +47,9 @@
     <!-- The chart may show counted cycles that are too old for the figures. -->
     {#if a.cycles.filter((c) => c.counted).length > a.lengths.length}{m.insights.recentOnly}{/if}
   </p>
+{:else if a.cycles.some((c) => c.counted)}
+  <!-- All of them older than 12 months. -->
+  <p>{m.insights.recentOnly}</p>
 {/if}
 {#if cause}
   <p>
@@ -86,7 +89,10 @@
 {#if a.periodLength.min && a.periodLength.min !== a.periodLength.max}
   <p>{m.insights.periodUsual(a.periodLength.shown)}</p>
 {/if}
-{#if a.periodLength.prolonged}<p class="warn">{m.insights.prolonged}</p>{/if}
+{#if a.periodLength.prolonged}
+  <p class="warn">{m.insights.prolonged}</p>
+  <p>{m.insights.heavy}</p>
+{/if}
 {#if a.provisional}<p>{m.insights.provisional(a.lengths.length)}</p>{/if}
 
 <h2>{m.insights.patternsTitle}</h2>

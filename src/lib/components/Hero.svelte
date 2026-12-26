@@ -62,6 +62,28 @@
     const days = daysBetween(app.today, window.from)
     return { number: days, words: m.calendar.daysToFertile(days), small: [note] }
   }
+  // What has to be said under the circle, most important first. Only two show, so it never becomes a wall.
+  const notes = $derived.by(() => {
+    const { showSex, showFertile } = app.doc.settings
+    const late = now.kind === 'late'
+    return [
+      now.kind === 'paused' && now.reason === 'pregnancy' && m.calendar.pregnancyBleeding,
+      a.longPeriod && m.insights.heavy,
+      a.longPeriod && m.insights.prolonged,
+      a.doubtful && m.calendar.doubtfulStart,
+      late && !a.longLate && m.calendar.lateUnknown,
+      // Hidden sex must not decide what the line says.
+      (late || a.longLate) && (showSex && a.sexThisCycle ? m.calendar.lateTest : m.calendar.lateTestAny),
+      a.longLate && m.insights.unusual,
+      a.unreliable && m.chance.why[showSex ? 'emergencyPill' : 'other'],
+      a.hormonal && a.cycles.length > 0 && showFertile && m.chance.why.hormonal,
+      now.kind === 'noPrediction' && (a.waiting ? m.calendar.afterPauseHint : m.calendar.noPredictionHint),
+      now.kind === 'paused' && m.pause.reasons[now.reason],
+      now.kind === 'empty' && m.calendar.emptyHint,
+    ]
+      .filter((note) => typeof note === 'string')
+      .slice(0, 2)
+  })
   const face = $derived(fertile ? fertileFace() : periodFace())
   // The number and its words as one phrase, then what tapping does.
   const spoken = $derived(
@@ -173,28 +195,9 @@
 <!-- A later save that works clears the store's error, and this with it. -->
 {#if failed && app.saveError}<SaveError />{/if}
 <div class="notes">
-  {#if a.unreliable}<p>{m.chance.why[app.doc.settings.showSex ? 'emergencyPill' : 'other']}</p>{/if}
-  {#if a.hormonal && a.cycles.length && app.doc.settings.showFertile}<p>{m.chance.why.hormonal}</p>{/if}
-  {#if a.doubtful}<p>{m.calendar.doubtfulStart}</p>{/if}
-  {#if now.kind === 'late'}
-    <p>{m.calendar.lateUnknown}</p>
-    <!-- Hidden sex must not decide whether a line shows. -->
-    {#if !app.doc.settings.showSex}
-      <p>{m.calendar.lateTestAny}</p>
-    {:else if a.sexThisCycle}
-      <p>{m.calendar.lateTest}</p>
-    {/if}
-    {#if a.longLate}<p>{m.insights.unusual}</p>{/if}
-  {:else if now.kind === 'noPrediction'}
-    <p>{a.waiting ? m.calendar.afterPauseHint : m.calendar.noPredictionHint}</p>
-  {:else if now.kind === 'paused'}
-    <p>{m.pause.reasons[now.reason]}</p>
-  {:else if now.kind === 'empty'}
-    <p>{m.calendar.emptyHint}</p>
+  {#each notes as note (note)}<p>{note}</p>{/each}
+  {#if now.kind === 'empty'}
     <button type="button" class="ghost" onclick={(e) => onperiods('new', e.currentTarget)}>{m.periodEditor.add}</button>
-  {/if}
-  {#if now.kind === 'period' && a.periodLength.prolonged && a.cycles.at(-1)!.confirmedDays > 7}
-    <p>{m.insights.prolonged}</p>
   {/if}
 </div>
 

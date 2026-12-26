@@ -42,6 +42,17 @@ export function endPause(doc: Doc, from: string, today: string): void {
   else for (const p of doc.pauses) if (p.from === from) p.to = last
 }
 
+// Asked when she stops hormonal birth control that no pause records: the pause would end at `to`,
+// and `first` is her earliest logged period, for when she does not know its first day.
+export function pastPill(doc: Doc, today: string): { first: string; to: string } | null {
+  const running = openPause(doc, today)
+  const to = addDays(running?.from ?? today, -1)
+  const starts = doc.periods.map((p) => p.start).filter((s) => s <= to).sort()
+  const last = starts.at(-1)
+  if (!last || doc.pauses.some((p) => p.reason === 'hormonal' && (!p.to || p.to >= last))) return null
+  return { first: starts[0]!, to }
+}
+
 // What a document holds, to show before it replaces anything.
 export function overview(doc: Doc) {
   const days = Object.keys(doc.days)

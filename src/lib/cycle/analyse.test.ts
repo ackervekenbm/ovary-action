@@ -30,7 +30,7 @@ describe('demo on 2026-12-09', () => {
     expect(a).toMatchObject({ basis: 'history', lengths: [28, 30, 28, 28, 30], regularity: 'regular', provisional: true, unusual: null })
     expect(a).toMatchObject({ median: 28, shortest: 28, longest: 30, unreliable: false })
     expect(a.periodLength).toEqual({ usual: 5, shown: 5, min: 5, max: 6, prolonged: false })
-    expect(fertileWindow(a)).toEqual({ from: '2026-12-01', to: '2026-12-16' })
+    expect(fertileWindow(a)).toEqual({ from: '2026-11-29', to: '2026-12-16' })
   })
 
   it('lets a period day win over fertile but keeps the chance', () => {
@@ -235,7 +235,17 @@ describe('regularity', () => {
   it('uses the last 6 months, or else the latest 6', () => {
     const doc = docOf(fromLengths([40, 40, 40, 40, 40, 40, 28, 28, 28], '2025-01-01'))
     expect(analyse(doc, after(doc)).lengths).toEqual([40, 40, 28, 28, 28])
-    expect(analyse(doc, '2027-06-01').lengths).toEqual([40, 40, 40, 28, 28, 28])
+    // Too few lately: the latest 6, but none that began over 12 months ago.
+    expect(analyse(doc, '2026-05-01').lengths).toEqual([40, 40, 40, 28, 28, 28])
+    expect(analyse(doc, '2026-07-01').lengths).toEqual([40, 28, 28, 28])
+  })
+
+  it('lets no cycle older than 12 months drive an estimate', () => {
+    const doc = docOf([...fromLengths([28, 28, 28], '2023-01-01'), { start: '2026-11-20', end: '2026-11-24', missedBefore: true }])
+    const a = analyse(doc, '2026-11-30')
+    expect(a).toMatchObject({ lengths: [], next: [], state: { kind: 'noPrediction' } })
+    expect(dayInfo(a, '2026-11-30')).toMatchObject({ chance: 'unknown', fertile: null })
+    expect(a.periodLength.min).toBe(5)
   })
 
   it('takes the lower middle value of an even count', () => {
@@ -551,13 +561,53 @@ describe('an open period with bleeding every day', () => {
   })
 })
 
+describe('fertile days of the running and coming cycles', () => {
+  it('use the limits of the period range', () => {
+    const a = of([28, 28, 28, 28, 28])
+    expect(dayInfo(a, a.today).fertileDays).toEqual({ from: 3, to: 20 })
+    // A finished cycle keeps its own length.
+    expect(dayInfo(a, '2026-01-03').fertileDays).toEqual({ from: 5, to: 18 })
+  })
+
+  it('agree with the range, the cards and the circle in random histories', () => {
+    // A fixed seed, so a failure can be repeated.
+    let seed = 1
+    const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+    for (let round = 0; round < 300; round++) {
+      const base = 22 + rand(20)
+      const lengths = Array.from({ length: 3 + rand(8) }, () => base + rand(9) - 4)
+      const doc = docOf(fromLengths(lengths, addDays('2026-01-01', rand(300))))
+      const start = doc.periods.at(-1)!.start
+      const today = addDays(start, rand(50))
+      const a = analyse(doc, today)
+      const note = `${round}: ${lengths} on ${today}`
+      const from = Math.min(a.median! - 2, a.shortest!) - 23
+      const to = Math.max(a.median! + 2, a.longest!) - 10
+      if (a.next[0]) {
+        expect(daysBetween(start, a.next[0].from) - 23, note).toBe(from)
+        expect(daysBetween(start, a.next[0].to) - 10, note).toBe(to)
+      }
+      for (const d of span(start, addDays(start, 120))) {
+        const i = dayInfo(a, d)
+        if (i.fertileDays) expect(i.fertileDays, note).toEqual({ from, to })
+        const fertile = !!i.fertileDays && i.cycleDay! >= from && i.cycleDay! <= to
+        expect(i.chance === 'higher' || i.chance === 'possible', `${note}, ${d}`).toBe(fertile)
+        if (i.chance === 'lower') expect(i.cycleDay! < from || i.cycleDay! > to, `${note}, ${d}`).toBe(true)
+      }
+      const window = fertileWindow(a)
+      const on = ['higher', 'possible'].includes(dayInfo(a, today).chance)
+      expect(!!window && window.from <= today, note).toBe(on)
+    }
+  })
+})
+
 describe('days in coming cycles', () => {
   it('are never "lower": the start of that cycle can still shift', () => {
     const a = analyse(demo(), '2026-12-09')
     const ahead = span('2026-12-25', '2027-03-18').map((d) => dayInfo(a, d))
     expect(ahead.filter((d) => d.chance === 'lower')).toEqual([])
-    // A start on the 23rd makes this one cycle day 5, a fertile one.
-    expect(dayInfo(a, '2026-12-27')).toMatchObject({ estimatedDay: true, chance: 'unknown' })
+    // A start on the 23rd makes this one cycle day 4, a fertile one.
+    expect(dayInfo(a, '2026-12-26')).toMatchObject({ estimatedDay: true, chance: 'unknown' })
     // Nor does it claim a phase that rules the fertile days out.
     expect(ahead.filter((d) => d.chance === 'unknown' && d.phase !== null)).toEqual([])
     expect(dayInfo(a, '2026-12-31').phase).not.toBeNull()
@@ -613,6 +663,27 @@ describe('too long, or too late', () => {
     expect(prolonged(bleeding('2026-12-08'), { pauses: [{ from: '2026-12-01', reason: 'pregnancy' }] })).toBe(false)
   })
 
+  it('points to a doctor past day 35, whatever else holds', () => {
+    const one = docOf([period('2026-08-01')])
+    expect(analyse(one, '2026-12-09')).toMatchObject({ state: { kind: 'noPrediction' }, longLate: true })
+    const long = docOf(fromLengths([28, 29, 45, 28]))
+    const start = long.periods.at(-1)!.start
+    expect(analyse(long, addDays(start, 41))).toMatchObject({ state: { kind: 'anyDay' }, longLate: true })
+  })
+
+  it('counts those days from the end of a pause', () => {
+    const doc = { ...demo(), pauses: [{ from: '2026-12-01', to: '2027-03-01', reason: 'pregnancy' as const }] }
+    expect(analyse(doc, '2027-03-02').longLate).toBe(false)
+    expect(analyse(doc, '2027-04-05').longLate).toBe(true)
+  })
+
+  it('notes a running period over 7 days, also during a pause', () => {
+    const doc = { ...demoOpen(), days: bleeding('2026-12-08'), pauses: [{ from: '2026-12-01', reason: 'miscarriage' as const }] }
+    expect(analyse(doc, '2026-12-08').longPeriod).toBe(true)
+    expect(analyse(doc, '2027-01-08').longPeriod).toBe(false)
+    expect(analyse(demo(), '2026-12-01').longPeriod).toBe(false)
+  })
+
   it('points to a doctor when a late cycle passes day 35', () => {
     expect(analyse(demo(), '2026-12-31').longLate).toBe(false) // day 35
     expect(analyse(demo(), '2027-01-01').longLate).toBe(true)
@@ -624,15 +695,15 @@ describe('too long, or too late', () => {
 describe('hormonal birth control without a pause', () => {
   const doc = docOf(demo().periods, {}, { birthControl: 'hormonal' })
 
-  it('makes the running cycle unreliable for fertile days and hormones', () => {
+  it('keeps the countdown and estimates nothing, in any cycle', () => {
     const a = analyse(doc, '2026-12-09')
     expect(a.hormonal).toBe(true)
-    for (const d of ['2026-11-28', '2026-12-09', '2026-12-31'])
-      expect(dayInfo(a, d)).toMatchObject({ fertile: null, chance: 'unknown', phase: null })
+    expect(a.state).toEqual({ kind: 'countdown', days: 16 })
+    expect(a.lengths).toEqual([28, 30, 28, 28, 30])
+    for (const d of ['2026-07-20', '2026-11-12', '2026-11-28', '2026-12-09', '2026-12-31'])
+      expect(dayInfo(a, d)).toMatchObject({ fertile: null, chance: 'unknown' })
+    expect(span('2026-07-06', '2026-12-09').some((d) => dayInfo(a, d).phase)).toBe(false)
     expect(fertileWindow(a)).toBeNull()
-    // Earlier cycles stay as they were.
-    expect(dayInfo(a, '2026-11-12').chance).toBe('higher')
-    expect(analyse(doc, '2026-12-09').lengths).toEqual([28, 30, 28, 28, 30])
   })
 
   it('leaves an open pause to speak for itself, and applies again after it', () => {

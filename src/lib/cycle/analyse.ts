@@ -44,8 +44,9 @@ export type Analysis = {
   provisional: boolean
   unusual: 'short' | 'long' | null
   periodLength: { usual: number; shown: number; min?: number; max?: number; prolonged: boolean } // shown: the usual median
-  longLate: boolean // late, and past cycle day 35
-  hormonal: boolean // hormonal birth control with no pause: the running cycle says nothing fertile
+  longLate: boolean // past day 35 without a period, not paused; counted from the end of a later pause
+  longPeriod: boolean // the period covering today is confirmed beyond 7 days, paused or not
+  hormonal: boolean // hormonal birth control with no pause: nothing fertile is estimated, in any cycle
   cycles: Cycle[]
   unreliable: boolean
   doubtful: boolean // the last start is under 15 days after the one before, unanswered
@@ -75,11 +76,17 @@ export const usualMedian = (values: number[]) => {
   return (sorted[(sorted.length - 1) >> 1]! + sorted[sorted.length >> 1]!) / 2
 }
 
-// The last 6 months, or the latest 6 if that leaves fewer than 3. Items are oldest first.
+// The shortest and longest cycle still expected: her own, and at least 2 days around the median.
+const expectedSpan = (median: number, shortest: number, longest: number) =>
+  [Math.min(median - 2, shortest), Math.max(median + 2, longest)] as const
+
+// The last 6 months, or the latest 6 if that leaves fewer than 3, none older than 12 months. Items are oldest first.
 function recent<T extends { start: string }>(items: T[], today: string): T[] {
   const since = monthsBefore(today, 6)
   const lately = items.filter((i) => i.start >= since)
-  return lately.length >= 3 ? lately : items.slice(-6)
+  if (lately.length >= 3) return lately
+  const year = monthsBefore(today, 12)
+  return items.filter((i) => i.start >= year).slice(-6)
 }
 
 export const inPause = (pauses: Pause[], date: string) => pauses.some((p) => p.from <= date && (!p.to || date <= p.to))
@@ -158,7 +165,9 @@ export function analyse(doc: Doc, today: string): Analysis {
   const cycles: Cycle[] = spans.map(({ p, next, end, length, paused }, i) => {
     const askGap = !paused && !!next && next.missedBefore === undefined && length! >= askFrom
     const pill = pills.some((d) => d >= p.start && (!end || d <= end))
-    const unknown = paused || (hormonal && !next) || pill || askGap || !!next?.missedBefore || !!doubtful[i] || !!doubtful[i + 1]
+    const excluded = paused || pill || askGap || !!next?.missedBefore || !!doubtful[i] || !!doubtful[i + 1]
+    // With hormonal birth control the lengths still time the countdown; only the estimates go.
+    const unknown = excluded || hormonal
     // A pause with a reason restarts history: nothing that began before it ended counts again.
     const restarted = pauses.some((x) => x.reason !== 'none' && p.start <= (x.to ?? today))
 
@@ -197,7 +206,7 @@ export function analyse(doc: Doc, today: string): Analysis {
       open: !p.end,
       unknown,
       askGap,
-      counted: !!next && !unknown && !restarted,
+      counted: !!next && !excluded && !restarted,
     }
   })
 
@@ -221,7 +230,7 @@ export function analyse(doc: Doc, today: string): Analysis {
   let expectedBy: string | undefined
   if (basis !== 'none' && !openPause && !waiting) {
     const [low, likely, high] = mid
-      ? [Math.min(mid - 2, shortest!), mid, Math.max(mid + 2, longest!)]
+      ? [expectedSpan(mid, shortest!, longest!)[0], mid, expectedSpan(mid, shortest!, longest!)[1]]
       : [typed! - 7, typed!, typed! + 7]
     next = [1, 2, 3].map((k) => ({
       from: addDays(last!.start, k * low),
@@ -249,6 +258,9 @@ export function analyse(doc: Doc, today: string): Analysis {
   else if (today >= next[0].likely) state = { kind: 'anyDay' }
   else state = { kind: 'countdown', days: daysBetween(today, next[0].likely) }
 
+  // Days without a period start over where a pause ended.
+  const since = [last?.start, ...pauses.map((p) => (p.to && p.to < today ? p.to : undefined))].filter(Boolean).sort().at(-1)
+
   return {
     today,
     state,
@@ -265,7 +277,8 @@ export function analyse(doc: Doc, today: string): Analysis {
         today,
       ).some((c) => c.confirmedDays > 7),
     },
-    longLate: state.kind === 'late' && day > 35,
+    longLate: !!last && !openPause && !periodToday && daysBetween(since!, today) + 1 > 35,
+    longPeriod: !!periodToday && last!.confirmedDays > 7,
     hormonal,
     cycles,
     unreliable: !!last?.unknown && pills.some((d) => d >= last.start),
@@ -319,7 +332,9 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
     const length = current.length!
     if (!current.unknown) spec = { shortest: length, median: length, longest: length, regular: true }
   } else if (a.lengths.length >= 3 && !current.unknown && a.state.kind !== 'paused') {
-    spec = { shortest: a.shortest!, median: a.median!, longest: a.longest!, regular: a.regularity === 'regular' }
+    // The same limits as the period range, so no day the range allows to be fertile says "lower".
+    const [shortest, longest] = expectedSpan(a.median!, a.shortest!, a.longest!)
+    spec = { shortest, median: a.median!, longest, regular: a.regularity === 'regular' }
   }
   if (paused) spec = null
 
@@ -333,7 +348,7 @@ export function dayInfo(a: Analysis, date: string): DayInfo {
   let phase: DayInfo['phase'] = null
   if (paused) phase = null
   else if (late && !finished && !logged && date <= a.today && date > addDays(a.today, -late)) phase = 'overdue'
-  else if (a.hormonal && !finished) phase = null
+  else if (a.hormonal) phase = null
   else if (logged) phase = 'period'
   // Outside the fertile days of a coming cycle: a phase would rule out what a shifted start allows.
   else if (spec && (ahead < 0 || level)) {

@@ -39,6 +39,11 @@ const moods = {
   upAndDown: 'Wahania nastroju',
 } satisfies Record<Mood, string>
 
+// Sources beside the English ones in en.ts.
+const heavy = 'Jeszcze tego samego dnia skontaktuj się z lekarzem, jeśli przez kilka godzin podpaska lub tampon przesiąka w ciągu godziny.'
+const pregnancyBleeding =
+  'Jeśli jesteś w ciąży, przy każdym krwawieniu, nawet lekkim plamieniu, od razu skontaktuj się z lekarzem lub położną.'
+
 const symptoms = {
   tired: 'Zmęczenie',
   bloating: 'Wzdęcia',
@@ -126,6 +131,7 @@ export const pl = {
     lateTest: 'Większość testów ciążowych działa od pierwszego dnia spóźnienia albo 21 dni po ostatnim seksie bez zabezpieczenia.',
     // With unprotected sex hidden, the same source without it.
     lateTestAny: 'Większość testów ciążowych działa od pierwszego dnia spóźnienia.',
+    pregnancyBleeding,
     doubtfulStart: 'Sprawdź, kiedy zaczął się ostatni okres.',
     previousMonth: 'Poprzedni miesiąc',
     nextMonth: 'Następny miesiąc',
@@ -153,7 +159,7 @@ export const pl = {
       hormonesShort: {
         period: 'Oba niskie',
         after: 'Estrogeny rosną',
-        fertile: 'Szczyt estrogenów',
+        fertile: 'Rosną do szczytu',
         luteal: 'Wysoki progesteron',
         late: 'Oba spadają',
         overdue: 'Nie wiadomo',
@@ -235,7 +241,7 @@ export const pl = {
     hormones: {
       period: 'Estrogeny i progesteron są zwykle na niskim poziomie.',
       after: 'Poziom estrogenów zwykle rośnie. Progesteron pozostaje niski.',
-      fertile: 'Estrogeny zwykle osiągają szczyt, potem następuje wyrzut LH i uwalnia się komórka jajowa.',
+      fertile: 'Poziom estrogenów zwykle rośnie aż do szczytu, potem następuje wyrzut LH i uwalnia się komórka jajowa.',
       luteal: 'Progesteron jest zwykle wysoki, a poziom estrogenów znów jest podwyższony.',
       late: 'Jeśli nie ma ciąży, poziom estrogenów i progesteronu zwykle spada.',
       overdue: 'Okres się spóźnia, więc tego dnia nie da się dopasować do typowego wzorca.',
@@ -289,6 +295,8 @@ export const pl = {
     moods,
     energyTitle: 'Energia',
     energy: { 1: 'Brak sił', 2: 'Niska', 3: 'Średnia', 4: 'Dobra', 5: 'Wysoka' },
+    // https://www.nhs.uk/symptoms/vaginal-bleeding-between-periods-or-after-sex/
+    afterSexAdvice: 'Krwawienie po seksie zawsze warto skonsultować z lekarzem.',
     symptomsTitle: 'Ból i objawy',
     symptoms,
     painStoppedMe: 'Ból uniemożliwił mi codzienne zajęcia',
@@ -333,7 +341,9 @@ export const pl = {
     notCounted: 'nieuwzględniony',
     periodIs: (what: string) => `okres: ${what}`,
     periodOf: (n: number) => `okres: ${days(n)}`,
-    recentOnly: 'Liczby dotyczą ostatnich 6 miesięcy albo, jeśli przypadają na nie mniej niż 3 cykle, ostatnich 6 cykli.',
+    recentOnly:
+      'Liczby dotyczą ostatnich 6 miesięcy albo, jeśli przypadają na nie mniej niż 3 cykle, ostatnich 6 cykli. Nic starszego niż 12 miesięcy.',
+    heavy,
     cycleOf: (n: number) => `cykl: ${days(n)}`,
     runningDay: (day: number) => `trwa, ${day}. dzień`,
     latestShown: (shown: number, total: number) => `Na wykresie ostatnie cykle: ${shown} z ${total}.`,
@@ -356,8 +366,12 @@ export const pl = {
       'Podobnie gdy ból lub zmiany nastroju utrudniają codzienne życie albo okresy stają się bardziej bolesne, obfitsze lub nieregularne.',
       'Również gdy nieregularnym lub brakującym okresom towarzyszy przybieranie na wadze, zmęczenie, nasilone owłosienie na twarzy, przetłuszczająca się lub sucha skóra albo trudności z zajściem w ciążę.',
     ].join(' '),
-    urgent:
-      'Jeszcze tego samego dnia skontaktuj się z lekarzem, jeśli ból jest silny lub gorszy niż zwykle i leki przeciwbólowe nie pomagają albo jeśli okres nie przyszedł, a pojawiły się nietypowe krwawienie i ból brzucha. Zadzwoń pod 112, jeśli krwawisz bardzo obficie i robi Ci się słabo, kręci Ci się w głowie lub źle się czujesz, a także jeśli jesteś w ciąży i krwawisz, a do tego masz silny ból, ból barku, uczucie, że zaraz zemdlejesz, zawroty głowy lub obfite krwawienie.',
+    urgent: [
+      'Jeszcze tego samego dnia skontaktuj się z lekarzem, jeśli ból jest silny lub gorszy niż zwykle i leki przeciwbólowe nie pomagają albo jeśli okres nie przyszedł, a pojawiły się nietypowe krwawienie i ból brzucha.',
+      heavy,
+      pregnancyBleeding,
+      'Zadzwoń pod 112, jeśli krwawisz bardzo obficie i robi Ci się słabo, kręci Ci się w głowie lub źle się czujesz, a także jeśli jesteś w ciąży i krwawisz, a do tego masz silny ból, ból barku, uczucie, że zaraz zemdlejesz, zawroty głowy lub obfite krwawienie.',
+    ].join(' '),
     toDoctor: 'Podsumowanie dla lekarza',
   },
 
@@ -378,6 +392,8 @@ export const pl = {
     includeNotes: 'Dołącz notatki',
     includeSex: 'Dołącz seks bez zabezpieczenia i tabletkę „dzień po”',
     sexLeftOut: 'Seks bez zabezpieczenia i tabletka „dzień po”: nieuwzględnione',
+    moodLeftOut: 'Nastrój i energia w poszczególnych dniach: nieuwzględnione',
+    notesLeftOut: 'Notatki: nieuwzględnione',
     print: 'Zapisz jako PDF',
     paperTitle: 'Podsumowanie cyklu miesiączkowego',
     age: 'Wiek',
@@ -526,6 +542,8 @@ export const pl = {
     start: 'Wstrzymaj',
     end: 'Zakończ przerwę',
     offer: 'Antykoncepcja hormonalna może zmieniać krwawienia i owulację. Wstrzymać prognozy?',
+    askPast: 'Od kiedy trwała antykoncepcja hormonalna? Czas od tego dnia do teraz zostanie zapisany jako przerwa.',
+    fromFirstPeriod: (date: string) => `Nie wiem: od pierwszego zapisanego okresu, ${date}`,
     notNow: 'Nie teraz',
   },
 

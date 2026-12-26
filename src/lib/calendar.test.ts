@@ -118,12 +118,13 @@ describe('whyUnknown', () => {
   })
 
   it('says why a day in a coming cycle cannot be estimated', () => {
-    expect(why(demo(), '2026-12-27', '2026-12-09')).toBe('startShifts')
+    expect(why(demo(), '2026-12-26', '2026-12-09')).toBe('startShifts')
     expect(why(demo(), '2027-03-30', '2026-12-09')).toBe('other')
   })
 
   it('names hormonal birth control', () => {
     expect(why(set({ birthControl: 'hormonal' }), '2026-12-09', '2026-12-09')).toBe('hormonal')
+    expect(why(set({ birthControl: 'hormonal' }), '2026-07-20', '2026-12-09')).toBe('hormonal')
   })
 
   it('does not put today’s reason on an earlier cycle', () => {

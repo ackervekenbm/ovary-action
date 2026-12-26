@@ -65,6 +65,10 @@ const lowEnergy = 'Some people feel lower in energy just before or during their 
 // Mood: https://pubmed.ncbi.nlm.nih.gov/23036262/ and https://www.nhs.uk/conditions/pre-menstrual-syndrome/
 const moodBefore = "Some people notice mood changes in the days before their period; many don't."
 const noTypical = 'No typical change. Your own entries say more.'
+// https://www.acog.org/womens-health/faqs/heavy-menstrual-bleeding
+const heavy = 'Get medical help the same day if you soak through a pad or tampon every hour for several hours.'
+// https://www.nhs.uk/pregnancy/common-symptoms/vaginal-bleeding/
+const pregnancyBleeding = 'If you are pregnant, contact your doctor or midwife straight away about any bleeding, even light.'
 
 export const en = {
   common: {
@@ -125,6 +129,8 @@ export const en = {
     // With unprotected sex hidden, the same source without it.
     lateTestAny: 'Most pregnancy tests work from the first day of a missed period.',
     doubtfulStart: 'Please check when your last period started.',
+    // Source above `pregnancyBleeding`.
+    pregnancyBleeding,
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
     legendButton: 'What the marks mean',
@@ -152,7 +158,7 @@ export const en = {
       hormonesShort: {
         period: 'Both low',
         after: 'Oestrogen rising',
-        fertile: 'Oestrogen peaks',
+        fertile: 'Rising to a peak',
         luteal: 'Progesterone high',
         late: 'Both falling',
         overdue: "Can't tell",
@@ -236,7 +242,7 @@ export const en = {
     hormones: {
       period: 'Oestrogen and progesterone are typically low.',
       after: 'Oestrogen is typically rising. Progesterone stays low.',
-      fertile: 'Oestrogen typically peaks, then LH surges and an egg is released.',
+      fertile: 'Oestrogen typically rises to a peak, then LH surges and an egg is released.',
       luteal: 'Progesterone is typically high and oestrogen is raised again.',
       late: 'If there is no pregnancy, oestrogen and progesterone are both typically falling.',
       overdue: "Your period is later than estimated, so this day can't be matched to a typical pattern.",
@@ -292,6 +298,8 @@ export const en = {
     energy: { 1: 'Drained', 2: 'Low', 3: 'Okay', 4: 'Good', 5: 'High' },
     symptomsTitle: 'Pain and symptoms',
     symptoms,
+    // https://www.nhs.uk/symptoms/vaginal-bleeding-between-periods-or-after-sex/
+    afterSexAdvice: 'Bleeding after sex is always worth having checked by a doctor.',
     painStoppedMe: 'Pain stopped my usual activities',
     sex: 'Unprotected sex',
     // https://www.nhs.uk/conditions/contraception/emergency-contraception/
@@ -336,7 +344,10 @@ export const en = {
     notCounted: 'not counted',
     periodIs: (what: string) => `period: ${what}`,
     periodOf: (n: number) => `period: ${days(n)}`,
-    recentOnly: 'These figures use the last 6 months, or the latest 6 cycles if that leaves fewer than 3.',
+    recentOnly:
+      'These figures use the last 6 months, or if that leaves fewer than 3, the latest 6 cycles. Nothing older than 12 months.',
+    // Source above `heavy`.
+    heavy,
     cycleOf: (n: number) => `cycle: ${days(n)}`,
     runningDay: (day: number) => `still running, day ${day}`,
     latestShown: (shown: number, total: number) => `The chart shows the latest ${shown} of ${total} cycles.`,
@@ -365,8 +376,12 @@ export const en = {
     ].join(' '),
     // https://www.nhs.uk/symptoms/vaginal-bleeding-between-periods-or-after-sex/
     // https://www.chelwest.nhs.uk/your-visit/patient-leaflets/womens-services/medical-management-of-miscarriage
-    urgent:
-      'Get medical help the same day if pain is severe or worse than usual and painkillers don’t help, or if you have missed a period and have unusual bleeding and tummy pain. Call 112 if bleeding is very heavy and you feel faint, dizzy or unwell, or if you are pregnant and bleeding with severe pain, shoulder pain, faintness, dizziness or heavy flow.',
+    urgent: [
+      'Get medical help the same day if pain is severe or worse than usual and painkillers don’t help, or if you have missed a period and have unusual bleeding and tummy pain.',
+      heavy,
+      pregnancyBleeding,
+      'Call 112 if bleeding is very heavy and you feel faint, dizzy or unwell, or if you are pregnant and bleeding with severe pain, shoulder pain, faintness, dizziness or heavy flow.',
+    ].join(' '),
     toDoctor: 'Summary for a doctor',
   },
 
@@ -388,6 +403,8 @@ export const en = {
     includeNotes: 'Include notes',
     includeSex: 'Include unprotected sex and the emergency pill',
     sexLeftOut: 'Unprotected sex and emergency pill: not included',
+    moodLeftOut: 'Mood and energy by day: not included',
+    notesLeftOut: 'Notes: not included',
     print: 'Save as PDF',
     paperTitle: 'Menstrual cycle summary',
     age: 'Age',
@@ -535,6 +552,8 @@ export const en = {
     start: 'Pause',
     end: 'End the pause',
     offer: 'Hormonal birth control can change bleeding and ovulation. Pause predictions?',
+    askPast: 'When did the hormonal birth control start? The time from then until now is then saved as a pause.',
+    fromFirstPeriod: (date: string) => `I don’t know: from my first logged period, ${date}`,
     notNow: 'Not now',
   },
 

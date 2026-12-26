@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { emptyDoc, type Pause } from '../cycle/types.ts'
-import { endPause, openPause, parseNumber, pauseProblem, yearRange } from './forms.ts'
+import { endPause, openPause, parseNumber, pastPill, pauseProblem, yearRange } from './forms.ts'
 
 const today = '2026-12-10'
 
@@ -47,5 +47,27 @@ describe('pauses', () => {
     const fresh = { ...emptyDoc(), pauses: [{ from: today, reason: 'hormonal' as const }] }
     endPause(fresh, today, today)
     expect(fresh.pauses).toEqual([])
+  })
+})
+
+describe('pastPill: the pause to ask about when she stops hormonal birth control', () => {
+  const doc = (pauses: Pause[] = []) => ({
+    ...emptyDoc(),
+    periods: [{ start: '2026-10-01' }, { start: '2026-11-01' }],
+    pauses,
+  })
+
+  it('ends yesterday, with her first logged period to fall back on', () => {
+    expect(pastPill(doc(), today)).toEqual({ first: '2026-10-01', to: '2026-12-09' })
+  })
+
+  it('asks nothing without an earlier period, or when a hormonal pause covers the last one', () => {
+    expect(pastPill(emptyDoc(), today)).toBeNull()
+    expect(pastPill(doc([{ from: '2026-10-01', to: '2026-11-20', reason: 'hormonal' }]), today)).toBeNull()
+    expect(pastPill(doc([{ from: '2026-10-01', to: '2026-10-20', reason: 'hormonal' }]), today)).not.toBeNull()
+  })
+
+  it('ends before another pause that is running', () => {
+    expect(pastPill(doc([{ from: '2026-12-01', reason: 'pregnancy' }]), today)!.to).toBe('2026-11-30')
   })
 })

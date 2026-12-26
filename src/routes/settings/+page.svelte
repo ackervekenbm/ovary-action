@@ -6,7 +6,7 @@
   import SaveError from '#lib/components/SaveError.svelte'
   import { backups } from '#lib/backup/status.svelte.ts'
   import type { BirthControl, Doc, Settings } from '#lib/cycle/types.ts'
-  import { endPause, openPause, parseNumber, pauseProblem, yearRange } from '#lib/data/forms.ts'
+  import { endPause, openPause, parseNumber, pastPill, pauseProblem, yearRange } from '#lib/data/forms.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { detectLanguage, fmtDate, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
@@ -37,22 +37,29 @@
   }
 
   // Asked after a change of birth control, about the pause that goes with it.
-  let question = $state<'' | 'offer' | 'end'>('')
+  let question = $state<'' | 'offer' | 'end' | 'past'>('')
+  const past = $derived(pastPill(app.doc, app.today))
   let from = $state(app.today)
   let wrong = $state('')
 
   async function birthControl(value: BirthControl | '') {
+    const stopping = settings.birthControl === 'hormonal' || question === 'past'
     question = wrong = ''
     if (!(await set('birthControl', value || undefined))) return
     if (value === 'hormonal' && !pause) {
       from = app.today
       question = 'offer'
     } else if (value !== 'hormonal' && pause?.reason === 'hormonal') question = 'end'
+    else if (value !== 'hormonal' && stopping && past) {
+      // Empty: only she knows the first day.
+      from = ''
+      question = 'past'
+    }
   }
 
-  const startPause = () =>
+  const startPause = (first: string, to?: string) =>
     once(async () => {
-      const next = { from, reason: 'hormonal' as const }
+      const next = { from: first, ...(to && { to }), reason: 'hormonal' as const }
       const problem = pauseProblem(app.doc.pauses, next, -1, app.today)
       wrong = problem ? m.pause.problem[problem] : ''
       if (problem || !(await save((d) => void d.pauses.push(next)))) return false
@@ -109,7 +116,21 @@
           <label>{m.pause.fromToday}<input class="field" type="date" max={app.today} bind:value={from} /></label>
           {#if wrong}<p class="wrong" role="alert">{wrong}</p>{/if}
           <div class="buttons">
-            <button type="button" class="pill" onclick={startPause}>{m.pause.start}</button>
+            <button type="button" class="pill" onclick={() => startPause(from)}>{m.pause.start}</button>
+            <button type="button" class="ghost" onclick={() => (question = '')}>{m.pause.notNow}</button>
+          </div>
+        </div>
+      {:else if question === 'past' && past}
+        <div class="card stack">
+          <p>{m.pause.askPast}</p>
+          <p class="hint">{m.pause.restarts}</p>
+          <label>{m.pause.fromToday}<input class="field" type="date" max={past.to} bind:value={from} /></label>
+          {#if wrong}<p class="wrong" role="alert">{wrong}</p>{/if}
+          <button type="button" class="ghost" onclick={() => startPause(past.first, past.to)}>
+            {m.pause.fromFirstPeriod(fmtDate(past.first, 'full'))}
+          </button>
+          <div class="buttons">
+            <button type="button" class="pill" onclick={() => startPause(from, past.to)}>{m.common.save}</button>
             <button type="button" class="ghost" onclick={() => (question = '')}>{m.pause.notNow}</button>
           </div>
         </div>

@@ -30,12 +30,76 @@ test('a cycle late beyond 35 days points to a doctor, beside the pregnancy test'
   const doc = docOf(fromLengths([28, 28, 28], '2026-06-15'), { days: { '2026-09-20': { unprotectedSex: true } } })
   doc.settings.showSex = true
   await seed(page, doc)
-  await expect(main(page)).toContainText("The app can't tell why.")
+  // Past day 35 the two lines are the test and the doctor.
+  await expect(page.locator('.notes p')).toHaveCount(2)
   await expect(main(page)).toContainText('21 days after the last unprotected sex.')
   await expect(main(page)).toContainText(unusual)
   await nav(page, 'Insights')
   await expect(main(page)).toContainText(unusual)
 })
+
+const bleedingInPregnancy =
+  'If you are pregnant, contact your doctor or midwife straight away about any bleeding, even light.'
+const heavy = 'Get medical help the same day if you soak through a pad or tampon every hour for several hours.'
+
+test('a pregnancy pause says what to do about bleeding, without opening anything', async ({ page }) => {
+  const doc = demoDoc()
+  doc.pauses = [{ from: '2026-12-01', reason: 'pregnancy' }]
+  await seed(page, doc)
+  await expect(page.locator('.notes p')).toHaveText([bleedingInPregnancy, 'Pregnancy'])
+})
+
+test('a long period during a miscarriage pause says when to get help', async ({ page }) => {
+  const doc = demoDoc()
+  doc.pauses = [{ from: '2026-12-05', reason: 'miscarriage' }]
+  doc.periods.push({ start: addDays(TODAY, -11) })
+  doc.periods.splice(5, 1)
+  for (let i = 0; i < 12; i++) doc.days[addDays(TODAY, -i)] = { flow: 'heavy' }
+  await seed(page, doc)
+  await expect(page.locator('.notes p')).toHaveText([heavy, prolonged])
+})
+
+test('bleeding after sex is pointed to a doctor where she logs it', async ({ page }) => {
+  await seed(page, demoDoc())
+  await page.goto('/log')
+  const advice = page.getByText('Bleeding after sex is always worth having checked by a doctor.')
+  await expect(advice).toBeHidden()
+  await page.getByRole('checkbox', { name: 'Bleeding after sex' }).check()
+  await expect(advice).toBeVisible()
+})
+
+test('the summary names notes, mood and energy as left out', async ({ page }) => {
+  await seed(page, demoDoc())
+  await page.goto('/doctor')
+  const paper = page.locator('article')
+  await expect(paper).toContainText('Notes: not included')
+  await expect(paper).toContainText('Mood and energy by day: not included')
+  await page.getByRole('switch', { name: 'Include notes' }).check()
+  await expect(paper).not.toContainText('Notes: not included')
+  await expect(paper).toContainText('Mood and energy by day: not included')
+})
+
+for (const [how, from] of [
+  ['the day she picks', '2026-07-01'],
+  ['her first logged period', '2026-07-06'],
+]) {
+  test(`stopping hormonal birth control asks when it began: ${how}`, async ({ page }) => {
+    const doc = demoDoc()
+    doc.settings.birthControl = 'hormonal'
+    await seed(page, doc)
+    await nav(page, 'Settings')
+    await page.getByLabel('Birth control').selectOption('none')
+    const field = page.getByLabel('First day of the pause')
+    // Nothing is made up for her.
+    await expect(field).toHaveValue('')
+    if (how === 'the day she picks') {
+      await field.fill(from!)
+      await button(page, 'Save').click()
+    } else await button(page, 'I don’t know: from my first logged period, 6 July 2026').click()
+    await expect(field).toBeHidden()
+    expect((await stored(page)).pauses).toEqual([{ from, to: addDays(TODAY, -1), reason: 'hormonal' }])
+  })
+}
 
 const nothing = /emergency|unprotected sex/i
 
@@ -93,14 +157,14 @@ test('the button that ends a period says which day it stores', async ({ page }) 
 
 test('hormonal birth control without a pause shows no fertile estimate, and says why', async ({ page }) => {
   await seed(page, demoDoc())
-  await expect(main(page)).toContainText('Oestrogen peaks')
+  await expect(main(page)).toContainText('Rising to a peak')
   await nav(page, 'Settings')
   await page.getByLabel('Birth control').selectOption('hormonal')
   await button(page, 'Not now').click()
   await nav(page, 'Calendar')
   const why = 'Hormonal birth control can change ovulation, so this can’t be estimated.'
   await expect(main(page)).toContainText(why)
-  await expect(main(page)).not.toContainText('Oestrogen peaks')
+  await expect(main(page)).not.toContainText('Rising to a peak')
   await expect(page.locator('.cards')).toContainText("Can't estimate")
   await page.locator('.cards a').first().click()
   await expect(main(page)).toContainText(why)
