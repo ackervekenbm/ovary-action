@@ -88,6 +88,9 @@
 
 <svelte:head><title>{m.common.appName}</title></svelte:head>
 
+<!-- Plain http: said before she enters anything. -->
+{#if !isSecureContext}<p class="wrong" role="alert">{m.errors.insecure}</p>{/if}
+
 {#if step === 'language'}
   <h1 tabindex="-1" {@attach focus}>{m.common.appName}</h1>
   <p>{m.start.welcome}</p>

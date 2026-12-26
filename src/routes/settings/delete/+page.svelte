@@ -34,7 +34,7 @@
         wipedHere = true
         announceWipe()
       })
-      said = [texts.done, ...(result === 'pending' ? [texts.offline] : []), texts.homelab, texts.startAgain]
+      said = [texts.done, ...(result === 'pending' ? [texts.offline] : []), texts.serverCopies, texts.startAgain]
       queueMicrotask(() => heading?.focus())
     } catch {
       failed = true
@@ -58,7 +58,7 @@
     </div>
   {:else}
     <p>{m.delete.explain}</p>
-    <p class="hint">{m.delete.homelab}</p>
+    <p class="hint">{m.delete.serverCopies}</p>
     <p class="hint">{m.delete.copies}</p>
     <form class="stack" onsubmit={remove}>
       <label>

@@ -68,6 +68,7 @@
 </script>
 
 <SettingsPage title={m.backup.title}>
+  {#if !isSecureContext}<p class="wrong" role="alert">{m.errors.insecure}</p>{/if}
   <p>{m.backup.explain}</p>
   {#if status}
     <p><b>{status.checked ? m.backup.checked(fmtDate(status.checked, 'full')) : m.backup.never}</b></p>

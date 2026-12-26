@@ -681,7 +681,8 @@ export const en = {
     failed: "This phone couldn't be wiped. Try again.",
     startAgain: 'Start again',
     title: 'Delete everything',
-    explain: 'This removes your backups, then everything on this phone. It can’t be undone.',
+    explain:
+      'This wipes this phone, then removes your backups. If your home server can’t be reached, they are removed the next time you open the app at home, so don’t remove the app before that. It can’t be undone.',
     // What she types to confirm.
     word: 'DELETE',
     type: (word: string) => `Type ${word} to confirm`,
@@ -691,7 +692,7 @@ export const en = {
     offline:
       'This phone is wiped. The locked backups still exist; they will be removed the next time you open the app at home.',
     finished: 'The old backups are now removed.',
-    homelab: 'Encrypted copies can stay in the home server’s own backups for about 8 days.',
+    serverCopies: 'Encrypted copies may stay in the home server’s own backups until those expire.',
   },
 
   about: {
@@ -726,6 +727,8 @@ export const en = {
     invalid: 'That entry doesn’t look right. Check the dates.',
     retry: 'Try again',
     notFound: 'Page not found',
+    insecure:
+      'Backups and offline use can’t work at this address: it needs https. Set that up before you enter anything here, as entries stay with the address.',
   },
 }
 

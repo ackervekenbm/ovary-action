@@ -18,7 +18,7 @@
   <p><b>{m.about.notMedical}</b></p>
   <p>{m.about.limit}</p>
   <p>{m.about.serverSees}</p>
-  <p>{m.delete.homelab}</p>
+  <p>{m.delete.serverCopies}</p>
   <p>{m.about.healthSources}</p>
 </SettingsPage>
 

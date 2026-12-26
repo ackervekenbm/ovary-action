@@ -83,3 +83,14 @@ test('a half-downloaded app is not kept', async ({ page, server }) => {
   await page.reload()
   await installed(page)
 })
+
+test('over plain http she is told, at first start and on the backup page', async ({ page }) => {
+  // The test server is on localhost, which counts as secure.
+  await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }))
+  const told = page.getByRole('alert').filter({ hasText: 'it needs https' })
+  await page.goto('/')
+  await expect(told).toBeVisible()
+  await seed(page, demoDoc())
+  await page.goto('/settings/backup')
+  await expect(told).toBeVisible()
+})

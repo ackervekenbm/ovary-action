@@ -673,7 +673,8 @@ export const pl = {
     failed: 'Nie udało się wyczyścić telefonu. Spróbuj ponownie.',
     startAgain: 'Zacznij od nowa',
     title: 'Usuń wszystko',
-    explain: 'Najpierw znikną kopie zapasowe, potem wszystko z tego telefonu. Tego nie można cofnąć.',
+    explain:
+      'Najpierw zostanie wyczyszczony ten telefon, a potem znikną kopie zapasowe. Jeśli domowy serwer będzie nieosiągalny, kopie znikną przy następnym otwarciu aplikacji w domu, więc nie usuwaj jej wcześniej. Tego nie można cofnąć.',
     word: 'USUŃ',
     type: (word: string) => `Wpisz ${word}, żeby potwierdzić`,
     confirm: 'Usuń wszystko',
@@ -681,7 +682,7 @@ export const pl = {
     done: 'Wszystko usunięte.',
     offline: 'Telefon jest wyczyszczony. Zaszyfrowane kopie nadal istnieją; znikną przy następnym otwarciu aplikacji w domu.',
     finished: 'Stare kopie zostały już usunięte.',
-    homelab: 'Zaszyfrowane kopie mogą jeszcze przez około 8 dni pozostawać w kopiach zapasowych domowego serwera.',
+    serverCopies: 'Zaszyfrowane kopie mogą pozostawać w kopiach zapasowych domowego serwera, dopóki te nie wygasną.',
   },
 
   about: {
@@ -716,5 +717,7 @@ export const pl = {
     invalid: 'Coś się nie zgadza w tym wpisie. Sprawdź daty.',
     retry: 'Spróbuj ponownie',
     notFound: 'Nie znaleziono strony',
+    insecure:
+      'Pod tym adresem kopie zapasowe i działanie bez internetu nie będą możliwe: potrzebny jest https. Ustaw go, zanim coś tu wpiszesz, bo wpisy zostają przy adresie.',
   },
 } satisfies Messages
