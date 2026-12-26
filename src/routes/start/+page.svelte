@@ -13,7 +13,7 @@
   import Restore from '#lib/components/Restore.svelte'
   import SaveError from '#lib/components/SaveError.svelte'
   import { app } from '#lib/data/store.svelte.ts'
-  import { m } from '#lib/i18n/index.svelte.ts'
+  import { m, phoneTexts } from '#lib/i18n/index.svelte.ts'
   import { gate } from '#lib/gate.svelte.ts'
   import { isSafari } from '#lib/start.ts'
 
@@ -37,6 +37,7 @@
   }
 
   const step = $derived(gate.step)
+  const menu = $derived(phoneTexts().start)
   $effect(() => {
     if (gate.step === null) void goto(resolve('/'), { replace: true })
   })
@@ -44,6 +45,7 @@
   const focus = (node: HTMLElement) => node.focus()
 
   async function language(code: 'en' | 'pl') {
+    notice = ''
     failed = !(await app.save((d) => void (d.settings.language = code)))
     if (!failed) gate.go(gate.blocked ? 'home' : 'how')
   }
@@ -111,15 +113,15 @@
   {:else}
   <ol>
     <li>
-      <p>{m.start.homeShare}</p>
+      <p>{m.start.homeShare(menu.menuShare)}</p>
       <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true">
         <path d="M16 19h-4v23h24V19h-4M24 30V6M16 13l8-8 8 8" />
       </svg>
     </li>
     <li>
-      <p>{m.start.homeAdd}</p>
+      <p>{m.start.homeAdd(menu.menuRow)}</p>
       <div class="menu" aria-hidden="true">
-        <span>{m.start.menuRow}</span>
+        <span>{menu.menuRow}</span>
         <svg viewBox="0 0 24 24" width="28" height="28">
           <path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 8v8M8 12h8" />
         </svg>

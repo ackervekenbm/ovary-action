@@ -14,6 +14,7 @@
   import { finished } from '#lib/finished.svelte.ts'
   import { fmtDate, fmtTime, m } from '#lib/i18n/index.svelte.ts'
   import { once } from '#lib/press.ts'
+  import FilePicker from './FilePicker.svelte'
 
   let { onrestored }: { onrestored?: (problem?: string) => void } = $props()
 
@@ -66,10 +67,8 @@
 
   const pick = (id: string) => void look(() => restore(code, id))
 
-  async function file(input: HTMLInputElement) {
-    const chosen = input.files?.[0]
-    const text = chosen && chosen.size <= 20_000_000 ? chosen.text() : undefined
-    if (!chosen) return
+  async function file(chosen: File) {
+    const text = chosen.size <= 20_000_000 ? chosen.text() : undefined
     versions = []
     await look(async () => {
       if (!text) throw new DamagedError()
@@ -124,11 +123,7 @@
     </label>
     <button class="pill" disabled={busy}>{busy ? m.restore.working : m.restore.find}</button>
   </form>
-  <label>
-    {m.restore.chooseFile}
-    <!-- Emptied before choosing, not after: the name stays on screen, and the same file can be chosen again. -->
-    <input type="file" onclick={(e) => (e.currentTarget.value = '')} onchange={(e) => file(e.currentTarget)} />
-  </label>
+  <FilePicker label={m.restore.chooseFile} onpick={file} />
   {#if versions.length > 1}
     <label>
       {m.restore.chooseVersion}

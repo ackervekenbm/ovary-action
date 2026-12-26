@@ -34,7 +34,7 @@ export const test = base.extend<{
       await use(async (context) => {
         await context.clock.setFixedTime(new Date(`${TODAY}T09:41:00`))
         // Without it an iPhone is told to add the app to its home screen first.
-        await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+        await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }))
         context.on('request', (request) => {
           const url = request.url()
           if (!url.startsWith(server.url) && !/^(data|blob):/.test(url)) problems.push(`request to ${url}`)

@@ -3,6 +3,7 @@
 
 <script lang="ts">
   import { resolve } from '$app/paths'
+  import DateField from '#lib/components/DateField.svelte'
   import SaveError from '#lib/components/SaveError.svelte'
   import { backups } from '#lib/backup/status.svelte.ts'
   import type { BirthControl, Doc, Settings } from '#lib/cycle/types.ts'
@@ -135,7 +136,7 @@
         <div class="card stack">
           <p>{m.pause.offer}</p>
           <p class="hint">{m.pause.restarts}</p>
-          <label>{m.pause.fromToday}<input class="field" type="date" max={app.today} bind:value={from} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} /></label>
+          <label>{m.pause.fromToday}<DateField max={app.today} bind:value={from} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} /></label>
           {#if wrong}<p {id} class="wrong" role="alert">{wrong}</p>{/if}
           <div class="buttons">
             <button type="button" class="pill" onclick={() => startPause(from)}>{m.pause.start}</button>
@@ -146,7 +147,7 @@
         <div class="card stack">
           <p>{m.pause.askPast}</p>
           <p class="hint">{m.pause.restarts}</p>
-          <label>{m.pause.fromToday}<input class="field" type="date" max={past.to} bind:value={from} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} /></label>
+          <label>{m.pause.fromToday}<DateField max={past.to} bind:value={from} aria-invalid={!!wrong} aria-describedby={wrong ? id : undefined} /></label>
           {#if wrong}<p {id} class="wrong" role="alert">{wrong}</p>{/if}
           <button type="button" class="ghost" onclick={() => startPause(past.first, past.to)}>
             {(past.afterPause ? m.pause.fromLastPause : m.pause.fromFirstPeriod)(fmtDate(past.first, 'full'))}

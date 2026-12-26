@@ -9,6 +9,7 @@
   import { resolve } from '$app/paths'
   import { shownDay } from '#lib/calendar.ts'
   import Choice from '#lib/components/Choice.svelte'
+  import Dialog from '#lib/components/Dialog.svelte'
   import SaveError from '#lib/components/SaveError.svelte'
   import type { DayEntry, Energy } from '#lib/cycle/types.ts'
   import { createDraft } from '#lib/data/draft.svelte.ts'
@@ -113,6 +114,18 @@
 
   // Nothing unsaved is left behind silently: leaving waits for the save, and asks if it failed.
   let leaving = false
+  // Asked in the app's own words: the browser's question has buttons in the phone's language.
+  let confirming = $state(false)
+  let leave = false
+  let answered = () => {}
+  function askLeave(): Promise<boolean> {
+    leave = false
+    confirming = true
+    return new Promise((done) => (answered = () => done(leave)))
+  }
+  $effect(() => {
+    if (!confirming) answered()
+  })
   beforeNavigate((nav) => {
     // Coming back shows the day being written.
     app.selected = date
@@ -130,8 +143,8 @@
     // A cancelled back gesture is undone by one more step through history; wait for it before going again.
     const restored =
       nav.type === 'popstate' ? new Promise((r) => addEventListener('popstate', r, { once: true })) : undefined
-    void Promise.all([saveAll(), restored]).then(([ok]) => {
-      if (!ok && !confirm(m.log.leaveUnsaved)) {
+    void Promise.all([saveAll(), restored]).then(async ([ok]) => {
+      if (!ok && !(await askLeave())) {
         going = waiting = false
         return
       }
@@ -314,6 +327,13 @@
     {#if (draft.failed && draft.unsaved) || (startFailed && app.saveError)}<SaveError />{/if}
   </div>
 {/if}
+
+<Dialog bind:open={confirming} title={m.log.leaveUnsaved}>
+  <div class="stack">
+    <button type="button" class="pill" onclick={() => (confirming = false)}>{m.log.stay}</button>
+    <button type="button" class="ghost danger" onclick={() => ((leave = true), (confirming = false))}>{m.log.leave}</button>
+  </div>
+</Dialog>
 
 <style>
   header {

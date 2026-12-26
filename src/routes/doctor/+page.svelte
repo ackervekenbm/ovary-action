@@ -2,6 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <script lang="ts">
+  import DateField from '#lib/components/DateField.svelte'
   import Choice from '#lib/components/Choice.svelte'
   import { monthsBefore } from '#lib/cycle/dates.ts'
   import { app } from '#lib/data/store.svelte.ts'
@@ -77,8 +78,8 @@
     {/each}
   </fieldset>
   <div class="dates">
-    <label>{m.doctor.from}<input type="date" value={from} max={app.today} oninput={(e) => type('from', e.currentTarget.value)} /></label>
-    <label>{m.doctor.to}<input type="date" value={to} max={app.today} oninput={(e) => type('to', e.currentTarget.value)} /></label>
+    <label>{m.doctor.from}<DateField value={from} max={app.today} oninput={(e) => type('from', e.currentTarget.value)} /></label>
+    <label>{m.doctor.to}<DateField value={to} max={app.today} oninput={(e) => type('to', e.currentTarget.value)} /></label>
   </div>
   <label class="switch">{m.doctor.includeNotes}<input type="checkbox" role="switch" bind:checked={notes} /></label>
   <label class="switch">{m.doctor.includeSex}<input type="checkbox" role="switch" bind:checked={sex} /></label>
@@ -228,17 +229,10 @@
     font-size: 0.8125rem;
     font-weight: 600;
   }
-  .dates input {
+  .dates :global(input) {
     /* Not block: that switches off WebKit's own centring of the date. */
     display: flex;
-    width: 100%;
-    min-width: 0;
-    min-height: 2.75rem;
     padding: 0.25rem 0.5rem;
-    border: 1.5px solid var(--muted);
-    border-radius: 0.75rem;
-    background: var(--bg);
-    color: inherit;
     /* Very large text must still leave room for the year. */
     font: 400 min(max(1rem, 16px), 7.5vw) system-ui, sans-serif;
   }

@@ -311,6 +311,8 @@ export const pl = {
     savedHint: 'Wpisy zapisują się w telefonie na bieżąco. Działa bez internetu.',
     future: 'Nie można zapisywać dni, które jeszcze nie nadeszły.',
     leaveUnsaved: 'To nie jest zapisane. Wyjść mimo to i to stracić?',
+    leave: 'Wyjdź bez zapisywania',
+    stay: 'Zostań tutaj',
   },
 
   insights: {
@@ -553,13 +555,14 @@ export const pl = {
   start: {
     selectAddress: 'Zaznacz adres i skopiuj go.',
     openInSafari: 'Najpierw otwórz tę stronę w Safari. Skopiuj adres i wklej go tam.',
+    menuShare: 'Udostępnij',
     menuRow: 'Do ekranu początkowego',
     welcome: 'Twój cykl, zapisany w Twoim telefonie.',
     chooseLanguage: 'Wybierz język',
     homeTitle: 'Najpierw dodaj aplikację do ekranu początkowego',
     homeWhy: 'Safari przechowuje dane aplikacji z ekranu początkowego osobno, więc zrób to, zanim coś wpiszesz.',
-    homeShare: 'Stuknij „Udostępnij”. Jeśli go nie widać, najpierw stuknij „…”.',
-    homeAdd: 'Wybierz „Do ekranu początkowego”.',
+    homeShare: (share: string) => `Stuknij „${share}”. Jeśli tego nie widać, najpierw stuknij „…”.`,
+    homeAdd: (add: string) => `Wybierz „${add}”.`,
     homeOpen: 'Otwórz Ovary Action z nowej ikony.',
     howTitle: 'Jak chcesz zacząć?',
     fresh: 'Zacznij z pustym kalendarzem',

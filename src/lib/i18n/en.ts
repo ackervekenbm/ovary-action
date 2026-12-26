@@ -315,6 +315,8 @@ export const en = {
     savedHint: 'Saved on this phone as you go. Works offline.',
     future: "Days that haven't happened yet can't be logged.",
     leaveUnsaved: 'This is not saved. Leave anyway and lose it?',
+    leave: 'Leave without saving',
+    stay: 'Stay here',
   },
 
   insights: {
@@ -564,13 +566,15 @@ export const en = {
   start: {
     selectAddress: 'Select the address and copy it.',
     openInSafari: 'First open this page in Safari. Copy the address and paste it there.',
+    // As the phone's menus say it; shown in the phone's language.
+    menuShare: 'Share',
     menuRow: 'Add to Home Screen',
     welcome: 'Your cycle, kept on your phone.',
     chooseLanguage: 'Choose your language',
     homeTitle: 'Add it to your home screen first',
     homeWhy: 'Safari keeps the home screen app’s data separately, so do this before you enter anything.',
-    homeShare: 'Tap Share. If you don’t see it, tap “…” first.',
-    homeAdd: 'Choose “Add to Home Screen”.',
+    homeShare: (share: string) => `Tap “${share}”. If you don’t see it, tap “…” first.`,
+    homeAdd: (add: string) => `Choose “${add}”.`,
     homeOpen: 'Open Ovary Action from its new icon.',
     howTitle: 'How do you want to begin?',
     fresh: 'Start new',

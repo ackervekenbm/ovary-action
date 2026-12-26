@@ -22,6 +22,10 @@ export const m: Messages = new Proxy({} as Messages, {
   get: (_, group) => messages[current][group as keyof Messages],
 })
 
+// The texts in the phone's own language, for naming its menus. If the app does not speak it: those on screen.
+export const phoneTexts = (): Messages =>
+  messages[navigator.language.toLowerCase().split('-')[0] as Language] ?? messages[current]
+
 // The first of the phone's languages that the app speaks.
 export function detectLanguage(list: readonly string[]): Language {
   const found = list.map((tag) => tag.toLowerCase().split('-')[0]).find((tag) => tag === 'en' || tag === 'pl')
@@ -45,7 +49,7 @@ const formatter = (options: Intl.DateTimeFormatOptions) =>
 
 // Polish "maj" alone among the short months comes out in the nominative; beside a day it is "maja".
 const genitive = (text: string, style: keyof typeof styles) =>
-  current === 'pl' && style === 'short' ? text.replace(/\bmaj\b/, 'maja') : text
+  current === 'pl' && style.startsWith('short') ? text.replace(/\bmaj\b/, 'maja') : text
 
 export const fmtDate = (date: string, style: keyof typeof styles): string =>
   genitive(formatter(styles[style]).format(Date.parse(date)), style)
