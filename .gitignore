@@ -15,6 +15,7 @@ docs/superpowers/
 *.csv
 *.db*
 *.ovary-backup*
+ovary-action-*.json
 test-results/
 playwright-report/
 /.e2e/

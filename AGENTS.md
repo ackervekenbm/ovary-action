@@ -33,7 +33,8 @@ e2e/  scripts/         browser tests; icons, banner, screenshots, header check
 - Never commit plans, specs, mockups or working screenshots.
 - **Made-up data only,** in code, tests, screenshots, issues and chats. Never a
   real backup, export or recovery code. `.gitignore` covers `data/`, `*.csv`,
-  `*.db*`, `*.ovary-backup*` and `.env*` (all but `.env.example`); keep it so.
+  `*.db*`, `*.ovary-backup*`, the JSON export
+  (`ovary-action-*.json`) and `.env*` (all but `.env.example`); keep it so.
 
 ## Rules
 
