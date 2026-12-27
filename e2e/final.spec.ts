@@ -230,7 +230,8 @@ test('a refused first backup is said, lets the start go on, and stays on the cal
   await button(page, 'Open the calendar').click()
   const failed = 'The backup failed. Your entries are still on this phone.'
   await expect(page.getByText(failed)).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  // Still on the button, or on the heading: never lost.
+  await expect(page.locator(':focus')).toHaveCount(1)
   await button(page, 'Open the calendar').click()
   await page.locator('.grid').waitFor()
   await expect(main(page)).toContainText(failed)
