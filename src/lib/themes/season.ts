@@ -1,7 +1,8 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
+export const seasons = ['spring', 'summer', 'autumn', 'winter'] as const
+export type Season = (typeof seasons)[number]
 
 // The seasons start on the first of March, June, September and December.
 export function seasonOn(date: string): Season {

@@ -27,7 +27,8 @@ export async function finished(result = ''): Promise<void> {
   said = ''
   await tick()
   const at = document.activeElement
-  if (!at || at === document.body || at.matches(':disabled')) {
+  // A button in a dialog that just closed still counts as focused, until the next frame.
+  if (!at || at === document.body || at.matches(':disabled') || at.closest('dialog:not([open])')) {
     const heading = document.querySelector<HTMLElement>('main h1')
     if (heading) {
       heading.tabIndex = -1

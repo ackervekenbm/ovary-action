@@ -54,6 +54,12 @@ it just keeps the calendar.
     <td align="center"><img src="docs/screenshots/theme-winter-dark.png" width="205" alt="The calendar in the Winter theme in dark mode, with mountains and a lit hut"><br><sub>Winter, dark</sub></td>
     <td align="center"><img src="docs/screenshots/calendar-polish.png" width="205" alt="The calendar in Polish, in the Summer theme with lemons"><br><sub>Summer, in Polish</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/start.png" width="205" alt="First start: the name of the app in a circle between watercolour flowers, and a choice of English or Polish"><br><sub>First start</sub></td>
+    <td align="center"><img src="docs/screenshots/start-theme.png" width="205" alt="First start: six themes as small pictures, with Watercolour chosen, and Follow the seasons"><br><sub>Choose a theme</sub></td>
+    <td align="center"><img src="docs/screenshots/start-theme-dark.png" width="205" alt="The same step in dark mode, with Spring chosen and the whole page in its colours"><br><sub>Spring, dark</sub></td>
+    <td align="center"><img src="docs/screenshots/start-periods.png" width="205" alt="First start: add past periods, with what two and four of them are enough for"><br><sub>Add past periods</sub></td>
+  </tr>
 </table>
 
 ## Quick start
@@ -114,7 +120,7 @@ leave `.env` as it is and open `http://localhost:8187`.
 <details>
 <summary><strong>Backups and the recovery code</strong></summary>
 
-- At first start you get a recovery code of 25 letters and digits, and type it back. Keep it somewhere other than the phone.
+- At first start you get a recovery code of 25 letters and digits, and type it back while it is out of sight. Keep it somewhere other than the phone.
 - Once a day, when you open the app and the server can be reached, it saves a locked copy there and reads it back.
 - 30 daily and 24 monthly versions are kept, and the backup page shows when each was made. You can also save the locked file anywhere else.
 - A new phone restores with the code. [Back up on the old one first](docs/deploy/phone.md#moving-to-a-new-phone-or-address).
@@ -128,7 +134,8 @@ leave `.env` as it is and open `http://localhost:8187`.
 **Themes:** Watercolour, Plain, Spring, Summer, Autumn and Winter, each light and
 dark as your phone is. **Follow the seasons** changes on 1 March, June,
 September and December. A theme changes colours and drawings, never the layout
-or what a mark means. All the drawings are the project's own.
+or what a mark means. You choose one at first start and can change it in Settings.
+All the drawings are the project's own.
 
 **Languages:** English and Polish. The app starts in your phone's language and
 you can change it in Settings.

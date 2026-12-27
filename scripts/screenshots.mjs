@@ -26,7 +26,13 @@ const tab = (path) => async (page) => {
   await page.locator(`nav a[href="${path}"]`).click()
   await page.waitForURL(`**${path}`)
 }
-// name, colour scheme, settings that differ from the demo's, what to do after opening
+const press = (page, name) => page.getByRole('button', { name, exact: true }).click()
+const themeStep = async (page) => {
+  await press(page, 'English')
+  await press(page, 'Start new')
+  await page.getByRole('radio').first().waitFor()
+}
+// name, colour scheme, settings that differ from the demo's (none: a new phone), what to do after opening
 const SHOTS = [
   ['calendar-light', 'light', {}, calendar],
   ['calendar-dark', 'dark', {}, calendar],
@@ -56,6 +62,28 @@ const SHOTS = [
   ['theme-autumn', 'light', { theme: 'autumn' }, calendar],
   ['theme-winter-dark', 'dark', { theme: 'winter' }, calendar],
   ['calendar-polish', 'light', { theme: 'summer', language: 'pl', weekStart: 1 }, calendar],
+  ['start', 'light', null, calendar],
+  ['start-theme', 'light', null, themeStep],
+  [
+    'start-theme-dark',
+    'dark',
+    null,
+    async (page) => {
+      await themeStep(page)
+      await page.getByRole('radio', { name: 'Spring' }).check()
+      await page.locator('.hero', { hasText: 'Spring' }).waitFor()
+    },
+  ],
+  [
+    'start-periods',
+    'light',
+    null,
+    async (page) => {
+      await themeStep(page)
+      await press(page, 'Next')
+      await page.getByRole('heading', { name: 'Your past periods' }).waitFor()
+    },
+  ],
 ]
 
 const data = await mkdtemp(join(tmpdir(), 'ovary-screenshots-'))
@@ -87,22 +115,24 @@ try {
     await page.goto(APP)
     // The language step: the database exists by now.
     await page.getByRole('button', { name: 'Polski' }).waitFor()
-    const doc = demoDoc()
-    doc.settings = { ...doc.settings, language: 'en', ...settings }
-    // As a phone that has been through first start.
-    await page.evaluate(async (doc) => {
-      const db = await new Promise((done) => {
-        const open = indexedDB.open('ovary-action')
-        open.onsuccess = () => done(open.result)
-      })
-      const tx = db.transaction(['doc', 'meta'], 'readwrite')
-      tx.objectStore('doc').put(doc, 'current')
-      tx.objectStore('meta').put(true, 'started')
-      await new Promise((done) => (tx.oncomplete = done))
-      db.close()
-    }, doc)
-    await page.goto(APP, { waitUntil: 'networkidle' })
-    await page.locator('.grid').waitFor()
+    if (settings) {
+      const doc = demoDoc()
+      doc.settings = { ...doc.settings, language: 'en', ...settings }
+      // As a phone that has been through first start.
+      await page.evaluate(async (doc) => {
+        const db = await new Promise((done) => {
+          const open = indexedDB.open('ovary-action')
+          open.onsuccess = () => done(open.result)
+        })
+        const tx = db.transaction(['doc', 'meta'], 'readwrite')
+        tx.objectStore('doc').put(doc, 'current')
+        tx.objectStore('meta').put(true, 'started')
+        await new Promise((done) => (tx.oncomplete = done))
+        db.close()
+      }, doc)
+      await page.goto(APP, { waitUntil: 'networkidle' })
+      await page.locator('.grid').waitFor()
+    }
     await go(page)
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: join(out, `${name}.png`) })

@@ -35,9 +35,9 @@ it('measures contrast', () => {
 })
 
 describe('themes', () => {
-  it('finds the theme folders', () => {
+  it('finds the theme folders, in the order they are offered', () => {
     const ids = themes.map((t) => t.id)
-    expect(ids).toEqual(expect.arrayContaining(['watercolour', 'plain', 'spring', 'summer', 'autumn', 'winter']))
+    expect(ids).toEqual(['watercolour', 'plain', 'spring', 'summer', 'autumn', 'winter'])
     expect(new Set(ids).size).toBe(ids.length)
   })
 

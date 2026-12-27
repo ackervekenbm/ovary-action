@@ -3,7 +3,7 @@
 
 // Every folder here with a theme.ts is a theme; nothing else has to know about it.
 import type { Component } from 'svelte'
-import { seasonOn, type Season } from './season.ts'
+import { seasonOn, seasons, type Season } from './season.ts'
 
 // Colours as #rrggbb. Each one becomes a CSS variable of the same name, such as --onAccent.
 export const colours = [
@@ -40,7 +40,11 @@ export type Theme = {
   font?: string
 }
 
-export const themes: Theme[] = Object.values(import.meta.glob<Theme>('./*/theme.ts', { eager: true, import: 'default' }))
+// Watercolour first, then those without a season, then spring to winter.
+const place = (t: Theme) => (t.id === 'watercolour' ? -2 : t.season ? seasons.indexOf(t.season) : -1)
+export const themes: Theme[] = Object.values(
+  import.meta.glob<Theme>('./*/theme.ts', { eager: true, import: 'default' }),
+).sort((a, b) => place(a) - place(b))
 
 // 'seasons' follows the date. Anything unknown, also a season without a theme, gives watercolour.
 export function themeFor(setting: string, date: string, from = themes): Theme {

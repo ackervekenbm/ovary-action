@@ -93,6 +93,8 @@ test('backup, recovery code and restore keep the place and speak', async ({ page
   await press(button(page, 'Cancel'))
   await expect(heading(page)).toBeFocused()
 
+  await press(button(page, 'I have it saved'))
+  await expect(heading(page)).toBeFocused()
   await page.getByLabel('Type the code to check you have it').fill(code)
   await press(button(page, 'Check'))
   await expect(heading(page)).toBeFocused()

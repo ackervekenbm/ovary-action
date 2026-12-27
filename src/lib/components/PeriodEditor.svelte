@@ -8,6 +8,7 @@
   import { addPeriod, movePeriod, removePeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { focusCircle } from '#lib/press.ts'
   import DateField from './DateField.svelte'
   import Dialog from './Dialog.svelte'
@@ -75,7 +76,7 @@
     else if (wasOpen) {
       wasOpen = false
       if (opener?.isConnected) opener.focus({ preventScroll: true })
-      else void focusCircle()
+      else void focusCircle().then(() => finished()) // on first start there is no circle, but a heading
     }
   })
 

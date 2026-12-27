@@ -17,7 +17,7 @@ export function needsHomeScreen(nav: Browser, standaloneDisplay: boolean): boole
   return apple
 }
 
-export const steps = ['language', 'home', 'how', 'past', 'code'] as const
+export const steps = ['language', 'home', 'how', 'theme', 'past', 'code'] as const
 export type Step = (typeof steps)[number]
 
 // The step to show, or null when first start is over or was never needed.

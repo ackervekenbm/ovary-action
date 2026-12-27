@@ -18,6 +18,7 @@
 
   let { onrestored }: { onrestored?: (problem?: string) => void } = $props()
 
+  const id = $props.id()
   let code = $state('')
   let busy = $state(false)
   let problem = $state('')
@@ -28,6 +29,8 @@
 
   const has = () => app.doc.periods.length > 0 || Object.keys(app.doc.days).length > 0
   const preview = $derived(found && overview(found.doc))
+  // About what was typed, rather than about the server or the file.
+  const badCode = $derived([m.restore.badCode, m.restore.notFound, m.restore.wrongCode].includes(problem))
 
   // Offered over a load error that may have passed. Then the entries are fine and stay: the layout shows them.
   async function mended() {
@@ -52,6 +55,13 @@
     // Not `preview`: the page may have been left, and a closed page's $derived no longer counts.
     const seen = found && overview(found.doc)
     await finished(seen && [m.restore.preview(seen.periods, seen.entries), has() ? m.restore.replaces : ''].join(' '))
+  }
+
+  // What was found belongs to the code that was typed.
+  function retyped() {
+    found = undefined
+    versions = []
+    problem = ''
   }
 
   function find(event: SubmitEvent) {
@@ -119,11 +129,26 @@
   <form class="stack" onsubmit={find}>
     <label>
       {m.restore.code}
-      <input class="field" bind:value={code} autocomplete="off" autocapitalize="characters" spellcheck="false" />
+      <input
+        class="field"
+        bind:value={code}
+        oninput={retyped}
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        aria-invalid={badCode ? 'true' : undefined}
+        aria-describedby={problem ? id : undefined}
+      />
     </label>
-    <button class="pill" disabled={busy}>{busy ? m.restore.working : m.restore.find}</button>
+    {#if problem}<p {id} class="wrong" role="alert">{problem}</p>{/if}
+    <!-- On first start, one main button at a time. -->
+    {#if !(onrestored && preview)}
+      <button class="pill" disabled={busy}>{busy ? m.restore.working : m.restore.find}</button>
+    {/if}
   </form>
-  <FilePicker label={m.restore.chooseFile} onpick={file} />
+  {#if !(onrestored && preview)}
+    <FilePicker label={m.restore.chooseFile} onpick={file} quiet={!!onrestored} />
+  {/if}
   {#if versions.length > 1}
     <label>
       {m.restore.chooseVersion}
@@ -132,7 +157,6 @@
       </select>
     </label>
   {/if}
-  {#if problem}<p class="wrong" role="alert">{problem}</p>{/if}
   {#if preview}
     <div class="card stack">
       <p>{m.restore.preview(preview.periods, preview.entries)}</p>

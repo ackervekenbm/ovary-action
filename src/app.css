@@ -233,6 +233,61 @@ select.field {
   border-radius: 1rem;
   background: var(--surface);
 }
+/* A button that is only its words, beside one that matters more. */
+.quiet {
+  color: var(--accent);
+  font-weight: 650;
+}
+.box {
+  margin-top: 1.25rem;
+  padding: 1.125rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--soft);
+  text-align: center;
+}
+.field[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.foot {
+  margin-top: 1rem;
+}
+/* First start: a page as high as the screen, with its main button at the bottom. */
+.start {
+  display: flex;
+  flex-direction: column;
+  /* The screen without the padding of `main`. */
+  min-height: calc(100dvh - 3.25rem - env(safe-area-inset-top));
+}
+.start h1 {
+  font-size: min(1.75rem, 9vw);
+  line-height: 1.1;
+  text-align: center;
+}
+.start .lead {
+  max-width: 21rem;
+  margin: 0.5rem auto 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+.start .foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 1.5rem;
+}
+.start :is(.foot, form, .card) > :is(.pill, .ghost) {
+  width: 100%;
+  min-height: 3.25rem;
+  border-radius: 1.75rem;
+  font-size: 1.0625rem;
+}
+.start form .field {
+  min-height: 3.25rem;
+}
 /* An open dialog keeps the page behind it still. */
 :root:has(dialog[open]) {
   overflow: hidden;

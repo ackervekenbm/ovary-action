@@ -9,7 +9,8 @@ One folder in `src/lib/themes/<id>/`; no other code changes.
   every colour in `colours`, and `Art`. Optional: `season` (one theme per
   season) and `font` (self-hosted only).
 - `Art.svelte` draws what sits behind the circle: decoration only, in a 390x262
-  box that is cropped to fill. Draw your own; inline SVG, ids unique to the file.
+  box that is cropped to fill. The theme step of first start also shows it as a
+  small picture, in the theme's own colours. Draw your own; inline SVG, ids unique to the file.
 - Keep periods in the reds and fertile days in the blues, so no theme swaps
   their meaning. A theme never changes layout, wording or the shape of a mark.
 - `npm test` checks every palette for completeness and contrast. If a colour
