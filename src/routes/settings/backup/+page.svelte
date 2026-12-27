@@ -125,7 +125,7 @@
       <button type="button" class="ghost" disabled={!!busy} onclick={ask}>{m.recovery.newCode}</button>
     {/if}
   {/if}
-  <p role="status">{codeResult}</p>
+  <p role="status">{codeResult === m.recovery.newCodeDone && status?.confirmed ? '' : codeResult}</p>
 
   <h2 class="group">{m.restore.title}</h2>
   <Restore />

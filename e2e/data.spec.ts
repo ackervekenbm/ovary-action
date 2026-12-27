@@ -274,6 +274,7 @@ test('a new code replaces the old backups once it is typed back', async ({ page,
   await page.getByLabel('Type the code to check you have it').fill(code)
   await button(page, 'Check').click()
   await expect.poll(() => server.sets()).toBe(1)
+  await expect(page.getByText('New code made.')).toHaveCount(0)
 })
 
 test('an older version can be restored', async ({ page }) => {

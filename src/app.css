@@ -235,6 +235,8 @@ select.field {
 }
 /* A button that is only its words, beside one that matters more. */
 .quiet {
+  padding: 0 0.75rem;
+  border-radius: 1.5rem;
   color: var(--accent);
   font-weight: 650;
 }

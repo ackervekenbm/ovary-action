@@ -580,7 +580,7 @@ export const en = {
     homeShareHint: 'If you don’t see it, tap “…” first.',
     homeAdd: (add: string) => `Choose “${add}”`,
     homeOpen: 'Open Ovary Action from its new icon',
-    homeOpenHint: 'It asks for your language once more, and you go on there.',
+    homeOpenHint: 'It asks for your language once more, then you continue there.',
     safariTitle: 'Open this page in Safari',
     safariWhy: 'From there you can add the app to your home screen. Copy the address and paste it in Safari.',
     copyAddress: 'Copy the address',

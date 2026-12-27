@@ -101,10 +101,11 @@
   @media (max-height: 700px) {
     .pick .disc {
       width: min(8.5rem, 100%);
+      padding: 0.5rem 0;
       border-width: 9px;
     }
     .pick .disc :global(strong) {
-      font-size: 1.375rem;
+      font-size: 1.25rem;
     }
     .pick .disc :global(small) {
       margin-top: 0.15rem;

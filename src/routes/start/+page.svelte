@@ -18,6 +18,7 @@
   import { daysBetween } from '#lib/cycle/dates.ts'
   import type { Period } from '#lib/cycle/types.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { fmtDate, fmtRange, language, m, phoneTexts } from '#lib/i18n/index.svelte.ts'
   import { gate } from '#lib/gate.svelte.ts'
   import { isSafari } from '#lib/start.ts'
@@ -70,6 +71,7 @@
     } catch {
       codeFailed = true
     }
+    await finished()
   }
   $effect(() => {
     if (step === 'code') void makeCode()
@@ -95,8 +97,10 @@
     const result = await backupNow()
     await backups.refresh()
     busy = false
-    if (result !== 'done' && result !== 'notNeeded' && !trouble) trouble = result
-    else await gate.finish()
+    if (result !== 'done' && result !== 'notNeeded' && !trouble) {
+      trouble = result
+      await finished()
+    } else await gate.finish()
   }
 </script>
 
@@ -211,7 +215,7 @@
     {@render bar(() => gate.go('theme'), 2)}
     <StartHero icon="calendar" />
     <h1 tabindex="-1" {@attach focus}>{m.start.pastTitle}</h1>
-    <p class="lead">{periods.length ? m.start.pastEnough : m.start.pastLead}</p>
+    <p class="lead">{periods.length && periods.length < 4 ? m.start.pastEnough : m.start.pastLead}</p>
     <p class="sr" role="status">{periods.length ? m.start.added(periods.length) : ''}</p>
     {#if periods.length}
       <ul class="periods">
@@ -340,6 +344,12 @@
     padding: 1rem 1.25rem 2.25rem;
     background: linear-gradient(transparent, var(--bg) 1rem);
   }
+  /* A phone on its side has no room to spare for it. */
+  @media (max-height: 500px) {
+    .stick {
+      position: static;
+    }
+  }
   .choice {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) auto;
@@ -357,9 +367,13 @@
   }
   .choice b {
     display: block;
-    font-size: 1.0625rem;
+    /* Larger text must not break a word in two. */
+    font-size: min(1.0625rem, 6.5vw);
     font-weight: 650;
     line-height: 1.25;
+  }
+  .choice .hint {
+    font-size: min(0.875rem, 5.5vw);
   }
   .choice > :global(svg) {
     color: var(--muted);
@@ -460,9 +474,6 @@
   .more {
     justify-content: center;
     margin-top: 1rem;
-  }
-  .more .quiet {
-    padding: 0 0.75rem;
   }
   .done {
     width: fit-content;

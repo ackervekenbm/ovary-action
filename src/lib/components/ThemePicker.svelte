@@ -30,6 +30,8 @@
   }
 </script>
 
+<!-- Above the tiles: below them it would be behind the button at the bottom. -->
+{#if failed}<SaveError />{/if}
 <fieldset bind:this={group} aria-label={m.start.themeTitle}>
   {#each themes as theme (theme.id)}
     <label class="tile">
@@ -56,7 +58,6 @@
     <Icon name="check" />
   </label>
 </fieldset>
-{#if failed}<SaveError />{/if}
 
 <style>
   fieldset {
@@ -166,10 +167,11 @@
     outline: 3px solid var(--mark);
     outline-offset: 2px;
   }
-  /* Further out than the mark of the chosen one, so the focus shows on that one too. */
+  /* A second ring, so that the focus shows on the chosen one too. */
   input:focus-visible + .picture,
   .seasons:has(:focus-visible) {
     outline: 3px solid var(--mark);
     outline-offset: 5px;
+    box-shadow: 0 0 0 3px var(--mark);
   }
 </style>
