@@ -60,6 +60,10 @@ for (const [language, m] of [['en', en], ['pl', pl]] as const)
     }
     await page.goto('/about')
     await expect(page.getByRole('heading', { level: 1, name: m.about.title })).toBeVisible()
+    await expect(page.getByRole('link', { name: m.about.report })).toHaveAttribute(
+      'href',
+      /\/issues\/new\?template=bug\.yml&version=\w+$/,
+    )
     await fits(page, 'about')
   })
 
