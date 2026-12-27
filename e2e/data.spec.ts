@@ -42,11 +42,14 @@ test('first start to the end, then wipe and restore with the code', async ({ pag
   await page.goto('/')
   await button(page, 'English').click()
   await button(page, 'Start new').click()
-  await button(page, 'Add them by hand').click()
+  await button(page, 'Next').click()
+  await button(page, 'Add a past period').click()
   await page.getByLabel('First day').fill('2026-11-27')
   await page.getByLabel('Last day').fill('2026-12-01')
   await button(page, 'Save').click()
   await expect(page.locator('dialog[open]')).toHaveCount(0)
+  // The button that opened it has gone.
+  await expect(page.getByRole('heading', { name: 'Your past periods' })).toBeFocused()
   // Halfway: a reload lands on the same step.
   await page.reload()
   await page.getByRole('heading', { name: 'Your past periods' }).waitFor()
@@ -54,6 +57,9 @@ test('first start to the end, then wipe and restore with the code', async ({ pag
   await page.locator('.code').waitFor()
   const code = await meta(page, 'backupCode')
   await expect(button(page, 'Open the calendar')).toHaveCount(0)
+  await button(page, 'I have it saved').click()
+  // It is typed from where it was kept, not from the screen.
+  await expect(page.locator('.code')).toHaveCount(0)
   await page.getByLabel('Type the code to check you have it').fill(code.toLowerCase().replaceAll('-', ' '))
   await button(page, 'Check').click()
   await button(page, 'Open the calendar').click()
@@ -70,6 +76,7 @@ test('first start to the end, then wipe and restore with the code', async ({ pag
   await button(page, 'Start again').click()
   await button(page, 'English').click()
   await button(page, 'Start new').click()
+  await page.getByRole('heading', { name: 'Choose your theme' }).waitFor()
   await put(page, { doc: { ...demoDoc(), periods }, meta: { backupCode: code } })
   await page.goto('/settings/backup')
   await expect.poll(() => server.sets()).toBe(1)
@@ -82,6 +89,25 @@ test('first start to the end, then wipe and restore with the code', async ({ pag
   await button(page, 'Restore').click()
   await page.locator('.grid').waitFor()
   expect((await stored(page)).periods).toEqual(periods)
+})
+
+test('the theme step shows a choice at once, keeps it, and can be passed by', async ({ page }) => {
+  await page.goto('/')
+  await button(page, 'English').click()
+  await button(page, 'Start new').click()
+  const radio = (name: string) => page.getByRole('radio', { name })
+  await expect(radio('Watercolour')).toBeChecked()
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  const before = await ground()
+  await radio('Autumn').check()
+  await expect.poll(ground).not.toBe(before)
+  await expect.poll(async () => (await stored(page)).settings.theme).toBe('autumn')
+  await radio('Follow the seasons').check()
+  await expect(page.locator('.hero')).toContainText('Winter')
+  await page.reload()
+  await expect(radio('Follow the seasons')).toBeChecked()
+  await button(page, 'Next').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your past periods')
 })
 
 test('restore from a saved file, then undo', async ({ page }) => {
@@ -244,9 +270,11 @@ test('a new code replaces the old backups once it is typed back', async ({ page,
   const code = await meta(page, 'backupCode')
   expect(code).not.toBe(old)
   expect(server.sets()).toBe(2)
+  await button(page, 'I have it saved').click()
   await page.getByLabel('Type the code to check you have it').fill(code)
   await button(page, 'Check').click()
   await expect.poll(() => server.sets()).toBe(1)
+  await expect(page.getByText('New code made.')).toHaveCount(0)
 })
 
 test('an older version can be restored', async ({ page }) => {

@@ -380,6 +380,7 @@ test('an update offered during first start waits for a tap and keeps the step', 
   const old = await running(page)
   await button(page, 'English').click()
   await button(page, 'Start new').click()
+  await button(page, 'Next').click()
   const title = page.getByRole('heading', { level: 1 })
   await expect(title).toHaveText('Your past periods')
   await download(page, server, 'next')

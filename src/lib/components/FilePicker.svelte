@@ -3,7 +3,7 @@
 
 <!-- Chooses a file. The browser's own button speaks the phone's language, so this one replaces it. -->
 <script lang="ts">
-  let { label, onpick }: { label: string; onpick: (file: File) => void } = $props()
+  let { label, onpick, quiet = false }: { label: string; onpick: (file: File) => void; quiet?: boolean } = $props()
 
   let input: HTMLInputElement
   let name = $state('')
@@ -21,8 +21,8 @@
   }
 </script>
 
-<div class="buttons">
-  <button type="button" class="ghost" onclick={choose}>{label}</button>
+<div class={['buttons', { centre: quiet }]}>
+  <button type="button" class={quiet ? 'quiet' : 'ghost'} onclick={choose}>{label}</button>
   <input hidden type="file" bind:this={input} onchange={picked} />
   {#if name}<span>{name}</span>{/if}
 </div>
@@ -30,6 +30,10 @@
 <style>
   div {
     align-items: center;
+  }
+  .centre {
+    width: 100%;
+    justify-content: center;
   }
   span {
     min-width: 0;

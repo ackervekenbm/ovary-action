@@ -12,10 +12,11 @@ stay with the address.
    screen, and does not go further in the browser.
 3. Tap **Share** (if you don't see it, tap **…** first), then
    **Add to Home Screen**.
-4. Open Ovary Action **from its new icon**, and go through first start there.
-   The home screen app keeps its own data, apart from Safari's.
-5. Keep the recovery code **somewhere other than the phone**, such as a password
-   manager or on paper, and type it back.
+4. Open Ovary Action **from its new icon**. It asks for your language once more,
+   because the home screen app keeps its own data, apart from Safari's.
+5. Tap **Start new**, choose a theme and add the past periods you remember.
+6. Keep the recovery code **somewhere other than the phone**, such as a password
+   manager or on paper, tap **I have it saved** and type it back.
 
 On Android or a computer, the browser's install command does the same; the app
 is made for the iPhone first, and Android has not been tried.

@@ -218,9 +218,11 @@ test('a refused first backup is said, lets the start go on, and stays on the cal
   await page.goto('/')
   await button(page, 'English').click()
   await button(page, 'Start new').click()
+  await button(page, 'Next').click()
   await button(page, 'Skip').click()
   await page.locator('.code').waitFor()
   const code = await stored<string>(page, 'backupCode', 'meta')
+  await button(page, 'I have it saved').click()
   await page.getByLabel('Type the code to check you have it').fill(code)
   await button(page, 'Check').click()
   // Whatever it answers, it is not a backup.
@@ -228,6 +230,8 @@ test('a refused first backup is said, lets the start go on, and stays on the cal
   await button(page, 'Open the calendar').click()
   const failed = 'The backup failed. Your entries are still on this phone.'
   await expect(page.getByText(failed)).toBeVisible()
+  // Still on the button, or on the heading: never lost.
+  await expect(page.locator(':focus')).toHaveCount(1)
   await button(page, 'Open the calendar').click()
   await page.locator('.grid').waitFor()
   await expect(main(page)).toContainText(failed)

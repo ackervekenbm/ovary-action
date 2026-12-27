@@ -42,6 +42,7 @@ describe('resumeAt', () => {
   })
 
   it('continues where it was left', () => {
+    expect(at({ step: 'theme' })).toBe('theme')
     expect(at({ step: 'past', hasData: true })).toBe('past')
     expect(at({ step: 'code' })).toBe('code')
   })

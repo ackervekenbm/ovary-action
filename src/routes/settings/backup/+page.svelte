@@ -106,7 +106,8 @@
 
   <h2 class="group">{m.recovery.title}</h2>
   {#if shown}
-    <RecoveryCode />
+    <!-- A new code starts with showing it. -->
+    {#key status?.code}<RecoveryCode />{/key}
   {:else}
     <p>{status?.code && status.confirmed ? m.recovery.confirmed : m.recovery.notConfirmed}</p>
     <button type="button" class="ghost" onclick={show}>{m.recovery.show}</button>
@@ -124,7 +125,7 @@
       <button type="button" class="ghost" disabled={!!busy} onclick={ask}>{m.recovery.newCode}</button>
     {/if}
   {/if}
-  <p role="status">{codeResult}</p>
+  <p role="status">{codeResult === m.recovery.newCodeDone && status?.confirmed ? '' : codeResult}</p>
 
   <h2 class="group">{m.restore.title}</h2>
   <Restore />
