@@ -8,13 +8,36 @@
   import { locale, m } from '#lib/i18n/index.svelte.ts'
 
   const build = $derived(buildInfo(__BUILD_SHA__, __BUILD_TIME__, __REPO__, locale()))
+  const github = $derived(`https://github.com/${build.repo}`)
+  const owner = $derived(build.repo.split('/')[0]!)
 </script>
 
+{#snippet link(href: string, text: string)}
+  <a {href} rel="external noreferrer">{text}</a>
+{/snippet}
+
 <SettingsPage title={m.about.title}>
-  <p>{build.sha === 'dev' ? m.about.development : m.about.version(build.sha.slice(0, 7))}</p>
-  {#if build.time}<p>{m.about.built(build.time)}</p>{/if}
-  <p>{m.about.licence}</p>
-  <p><a href="https://github.com/{build.repo}" rel="external noreferrer">{m.about.source}</a></p>
+  <dl>
+    <dt>{m.about.build}</dt>
+    <dd>
+      {#if build.sha === 'dev'}
+        {m.about.development}
+      {:else}
+        {@render link(`${github}/commit/${build.sha}`, build.sha.slice(0, 7))}{build.time && ` · ${build.time}`}
+      {/if}
+    </dd>
+    <dt>{m.about.source}</dt>
+    <dd>{@render link(github, build.repo)}</dd>
+    <dt>{m.about.feedback}</dt>
+    <dd>
+      {@render link(`${github}/issues/new?template=bug.yml&version=${build.sha}`, m.about.report)}
+      <small>{m.about.reportPublic}</small>
+    </dd>
+    <dt>{m.about.madeBy}</dt>
+    <dd>{@render link(`https://github.com/${owner}`, owner)}</dd>
+    <dt>{m.about.licence}</dt>
+    <dd>{@render link(`${github}/blob/main/LICENSE`, 'AGPL-3.0-or-later')}</dd>
+  </dl>
   <p><b>{m.about.notMedical}</b></p>
   <p>{m.about.limit}</p>
   <p>{m.about.serverSees}</p>
@@ -23,6 +46,20 @@
 </SettingsPage>
 
 <style>
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0 1rem;
+    align-items: baseline;
+  }
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+  }
   a {
     display: inline-flex;
     align-items: center;

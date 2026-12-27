@@ -769,10 +769,13 @@ export const en = {
     serverSees:
       "The server can't read your backups. It can see when the app is opened at home, and roughly how much data there is.",
     title: 'About',
-    version: (sha: string) => `Version ${sha}`,
-    built: (when: string) => `Built ${when}`,
-    licence: 'Free software under the AGPL-3.0-or-later licence.',
-    source: 'Source code',
+    build: 'Build',
+    source: 'Source',
+    feedback: 'Feedback',
+    report: 'Report an issue',
+    reportPublic: 'Reports on GitHub are public. Leave out your dates, notes and screenshots of your entries.',
+    madeBy: 'Made by',
+    licence: 'Licence',
     notMedical: 'Not a medical device and not contraception. Predictions are estimates from dates.',
     limit:
       'The app is sent to your phone by your home server. Whoever controls that server could send a version that reads your data.',

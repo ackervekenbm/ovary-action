@@ -754,10 +754,13 @@ export const pl = {
     serverSees:
       'Serwer nie może odczytać Twoich kopii. Widzi, kiedy aplikacja jest otwierana w domu, i mniej więcej ile jest danych.',
     title: 'O aplikacji',
-    version: (sha: string) => `Wersja ${sha}`,
-    built: (when: string) => `Zbudowano: ${when}`,
-    licence: 'Wolne oprogramowanie na licencji AGPL-3.0-or-later.',
+    build: 'Wersja',
     source: 'Kod źródłowy',
+    feedback: 'Uwagi',
+    report: 'Zgłoś problem',
+    reportPublic: 'Zgłoszenia na GitHubie są publiczne. Nie podawaj w nich swoich dat i notatek ani nie dołączaj zrzutów ekranu z wpisami.',
+    madeBy: 'Autor',
+    licence: 'Licencja',
     notMedical: 'To nie jest wyrób medyczny ani metoda antykoncepcji. Prognozy to szacunki na podstawie dat.',
     limit:
       'Aplikację dostarcza Twój domowy serwer. Osoba, która nim zarządza, mogłaby dostarczyć wersję, która odczyta Twoje dane.',
