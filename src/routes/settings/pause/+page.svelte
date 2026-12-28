@@ -21,6 +21,7 @@
   let wrong = $state('')
   let failed = $state(false)
   let removing = $state('')
+  let question = $state<HTMLElement>()
   let first = $state<HTMLElement>()
   let lastInput = $state<HTMLInputElement>()
   const id = $props.id()
@@ -41,6 +42,12 @@
     failed = false
     await tick()
     first?.focus()
+  }
+
+  async function askRemove(start: string) {
+    removing = start
+    await tick()
+    question?.focus()
   }
 
   function cancel() {
@@ -112,14 +119,14 @@
           <span>{m.pause.reasons[p.reason]}<br /><span class="hint">{span(p)}. {effect(p.reason)}</span></span>
           <span class="buttons">
             <button type="button" class="ghost" onclick={() => form(p)}>{m.common.edit}<span class="sr">: {span(p)}</span></button>
-            <button type="button" class="ghost danger" onclick={() => (removing = p.from)}>
+            <button type="button" class="ghost danger" onclick={() => askRemove(p.from)}>
               {m.common.remove}<span class="sr">: {span(p)}</span>
             </button>
           </span>
         </div>
         {#if removing === p.from}
           <div class="card stack">
-            <p>{m.pause.removeAsk}</p>
+            <p bind:this={question} tabindex="-1">{m.pause.removeAsk}</p>
             <div class="buttons">
               <button type="button" class="ghost danger" onclick={() => remove(p.from)}>{m.common.remove}</button>
               <button type="button" class="ghost" onclick={cancel}>{m.common.cancel}</button>

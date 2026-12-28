@@ -337,6 +337,23 @@ select.field {
   left: 1.5rem;
   background: var(--bg);
 }
+/* Colours chosen by the user, such as Windows' contrast themes, drop every background and shadow. */
+@media (forced-colors: active) {
+  .pill {
+    border: 2px solid;
+  }
+  .switch input::before {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+  .switch input:checked {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  .switch input:checked::before {
+    background: HighlightText;
+  }
+}
 @media print {
   @page {
     size: A4;

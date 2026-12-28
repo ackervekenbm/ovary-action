@@ -174,6 +174,35 @@
     border-radius: 50%;
     background: var(--bg);
   }
+  /* No backgrounds or shadows there: logged days get a double line, and the circles their own fill or outline. */
+  @media (forced-colors: active) {
+    .logged {
+      border-width: 6px 0;
+      border-style: double;
+    }
+    .today .n {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+    .selected .n {
+      outline: 2px solid CanvasText;
+    }
+    .today.selected .n {
+      outline-offset: 2px;
+    }
+    .dot {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+    .today .dot {
+      background: HighlightText;
+    }
+    .today .may {
+      border-color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
   svg {
     position: absolute;
     width: 11px;

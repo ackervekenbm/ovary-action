@@ -40,6 +40,7 @@ test('pause: saving, ending, cancelling and removing move to the heading and say
 
   await pastSecondTap(page)
   await page.getByRole('button', { name: /^Remove ?:/ }).click()
+  await expect(page.getByText('Remove this pause?')).toBeFocused()
   await press(button(page, 'Cancel'))
   await expect(heading(page)).toBeFocused()
 

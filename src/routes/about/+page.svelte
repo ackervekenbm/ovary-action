@@ -18,25 +18,35 @@
 
 <SettingsPage title={m.about.title}>
   <dl>
-    <dt>{m.about.build}</dt>
-    <dd>
-      {#if build.sha === 'dev'}
-        {m.about.development}
-      {:else}
-        {@render link(`${github}/commit/${build.sha}`, build.sha.slice(0, 7))}{build.time && ` · ${build.time}`}
-      {/if}
-    </dd>
-    <dt>{m.about.source}</dt>
-    <dd>{@render link(github, build.repo)}</dd>
-    <dt>{m.about.feedback}</dt>
-    <dd>
-      {@render link(`${github}/issues/new?template=bug.yml&version=${build.sha}`, m.about.report)}
-      <small>{m.about.reportPublic}</small>
-    </dd>
-    <dt>{m.about.madeBy}</dt>
-    <dd>{@render link(`https://github.com/${owner}`, owner)}</dd>
-    <dt>{m.about.licence}</dt>
-    <dd>{@render link(`${github}/blob/main/LICENSE`, 'AGPL-3.0-or-later')}</dd>
+    <div>
+      <dt>{m.about.build}</dt>
+      <dd>
+        {#if build.sha === 'dev'}
+          {m.about.development}
+        {:else}
+          {@render link(`${github}/commit/${build.sha}`, build.sha.slice(0, 7))}{build.time && ` · ${build.time}`}
+        {/if}
+      </dd>
+    </div>
+    <div>
+      <dt>{m.about.source}</dt>
+      <dd>{@render link(github, build.repo)}</dd>
+    </div>
+    <div>
+      <dt>{m.about.feedback}</dt>
+      <dd>
+        {@render link(`${github}/issues/new?template=bug.yml&version=${build.sha}`, m.about.report)}
+        <small>{m.about.reportPublic}</small>
+      </dd>
+    </div>
+    <div>
+      <dt>{m.about.madeBy}</dt>
+      <dd>{@render link(`https://github.com/${owner}`, owner)}</dd>
+    </div>
+    <div>
+      <dt>{m.about.licence}</dt>
+      <dd>{@render link(`${github}/blob/main/LICENSE`, 'AGPL-3.0-or-later')}</dd>
+    </div>
   </dl>
   <p><b>{m.about.notMedical}</b></p>
   <p>{m.about.limit}</p>
@@ -46,13 +56,18 @@
 </SettingsPage>
 
 <style>
-  dl {
-    display: grid;
-    grid-template-columns: max-content 1fr;
+  /* Two columns; with little room, such as with larger text, the value goes below its name. */
+  dl div {
+    display: flex;
+    flex-wrap: wrap;
     gap: 0 1rem;
     align-items: baseline;
   }
+  dt {
+    flex: 0 0 6rem;
+  }
   dd {
+    flex: 1 1 9rem;
     margin: 0;
     min-width: 0;
     overflow-wrap: anywhere;
