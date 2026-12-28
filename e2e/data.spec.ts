@@ -317,3 +317,34 @@ test('the backup page lists the backups on the server, and says when it cannot',
   await expect(list).toHaveCount(0)
   await expect(button(page, 'Back up now')).toBeEnabled()
 })
+
+test('a setting that could not be saved goes back, and can be tried again', async ({ page }) => {
+  await seed(page, demoDoc())
+  await page.goto('/settings')
+  const sex = page.getByRole('switch', { name: 'Show unprotected sex' })
+  const theme = page.getByLabel('Theme')
+  await expect(sex).not.toBeChecked()
+  await page.evaluate(() => {
+    const real = IDBDatabase.prototype.transaction
+    const full = function (this: IDBDatabase, ...args: Parameters<typeof real>) {
+      if (args[1] === 'readwrite') throw new DOMException('made up', 'QuotaExceededError')
+      return real.apply(this, args)
+    }
+    IDBDatabase.prototype.transaction = full
+    ;(window as { mend?: () => void }).mend = () => void (IDBDatabase.prototype.transaction = real)
+  })
+  await theme.selectOption('winter')
+  await expect(page.getByRole('alert')).toBeInViewport()
+  await expect(theme).toHaveValue('watercolour')
+  await sex.click()
+  await expect(sex).not.toBeChecked()
+  await page.getByLabel('Birth control').selectOption('condoms')
+  await expect(page.getByLabel('Birth control')).toHaveValue('')
+
+  await page.evaluate(() => (window as { mend?: () => void }).mend!())
+  await theme.selectOption('winter')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await sex.click()
+  await expect(sex).toBeChecked()
+  await expect.poll(async () => (await stored(page)).settings).toMatchObject({ theme: 'winter', showSex: true })
+})
