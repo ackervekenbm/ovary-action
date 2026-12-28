@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // What the settings screens accept, and ending a pause.
-import { addDays } from '../cycle/dates.ts'
+import { addDays, isDate, tooOld } from '../cycle/dates.ts'
 import type { Doc, Pause } from '../cycle/types.ts'
 
 // Undefined for an empty field, null for anything that is not a whole number in the range.
@@ -19,11 +19,12 @@ export const yearRange = (today: string): [number, number] => {
   return [year - 100, year - 8]
 }
 
-export type PauseProblem = 'missing' | 'future' | 'order' | 'overlap'
+export type PauseProblem = 'missing' | 'year' | 'future' | 'order' | 'overlap'
 
 // `index`: the pause being changed, or -1 for a new one. `to` is the last paused day.
 export function pauseProblem(pauses: Pause[], next: Pause, index: number, today: string): PauseProblem | null {
   if (!next.from) return 'missing'
+  if (tooOld(next.from) || (next.to && !isDate(next.to))) return 'year'
   if (next.from > today) return 'future'
   if (next.to && next.to < next.from) return 'order'
   const overlaps = pauses.some(

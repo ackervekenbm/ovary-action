@@ -28,6 +28,8 @@ describe('pauses', () => {
 
   it('refuses a missing or future first day, a wrong order and an overlap', () => {
     expect(problem('')).toBe('missing')
+    expect(problem('0026-05-01')).toBe('year')
+    expect(problem('2026-05-01', '20261-05-02')).toBe('year')
     expect(problem('2026-12-11')).toBe('future')
     expect(problem('2026-05-02', '2026-05-01')).toBe('order')
     expect(problem('2026-03-31')).toBe('overlap')

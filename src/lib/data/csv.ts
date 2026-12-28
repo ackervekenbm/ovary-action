@@ -3,7 +3,7 @@
 
 // Reading past dates from a file, and writing everything out for a spreadsheet.
 import { analyse } from '../cycle/analyse.ts'
-import { addDays, daysBetween, isDate, today as localToday } from '../cycle/dates.ts'
+import { addDays, daysBetween, isDate, today as localToday, tooOld } from '../cycle/dates.ts'
 import { emptyDoc, type Doc, type Period } from '../cycle/types.ts'
 import { addPeriod, removePeriod } from './periods.ts'
 
@@ -13,7 +13,7 @@ export const MAX_BYTES = 5_000_000
 export const MAX_LINES = 2000
 const MAX_RAW_LINES = 100_000
 // Longer is more likely a mistyped date than a period, so it has to be confirmed, and past the second
-// length it cannot be.
+// length it cannot be, however it is entered.
 const LONGEST = 14
 const LONGEST_CONFIRMED = 90
 
@@ -118,7 +118,7 @@ function toDate(cell: string, order?: Order): string | null {
   }
   if (!parts) return null
   const date = `${parts[0]}-${pad(parts[1]!)}-${pad(parts[2]!)}`
-  return isDate(date) && date >= '1900' ? date : null
+  return isDate(date) && !tooOld(date) ? date : null
 }
 
 // No stored entry is changed here. A line that touches an existing period, or an earlier line, is a problem.
