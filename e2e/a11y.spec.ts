@@ -5,7 +5,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { demoDoc } from '../src/lib/data/demo.ts'
 import { comeBack, ready } from './app.ts'
-import { button, expect, installed, pastSecondTap, put, seed, test } from './fixtures.ts'
+import { button, expect, installed, pastSecondTap, put, seed, stored, test } from './fixtures.ts'
 
 const heading = (page: Page) => page.locator('main h1')
 const said = (page: Page) => page.locator('#announced')
@@ -156,6 +156,17 @@ test('errors are tied to their field', async ({ page }) => {
   await expect(first).toHaveAttribute('aria-invalid', 'true')
   await expect(page.getByLabel('Last day')).toHaveAttribute('aria-invalid', 'true')
   await expect(first).toHaveAccessibleDescription('That entry doesn’t look right. Check the dates.')
+
+  // Two digits typed for the year.
+  await first.fill('0026-05-04')
+  await button(page, 'Save').click()
+  await expect(first).toHaveAccessibleDescription('That entry doesn’t look right. Check the dates.')
+  // A wrong month: no period lasts that long.
+  await first.fill('2026-02-01')
+  await page.getByLabel('Last day').fill('2026-11-05')
+  await button(page, 'Save').click()
+  await expect(first).toHaveAccessibleDescription('That entry doesn’t look right. Check the dates.')
+  expect((await stored(page)).periods).toEqual(demoDoc().periods)
 
   await page.goto('/settings/pause')
   await button(page, 'Add a pause').click()
