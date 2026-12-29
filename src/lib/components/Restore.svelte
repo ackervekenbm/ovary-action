@@ -39,15 +39,22 @@
     return !app.loadError
   }
 
-  async function look(work: () => Promise<Found>) {
+  // Only the last thing asked for counts: an earlier answer may come after it.
+  let turn = 0
+  async function look(work: () => Promise<{ found: Found; versions?: Version[] }>) {
+    const mine = ++turn
     if (await mended()) return
     found = undefined
     done = problem = ''
     if (!parseCode(code)) return void (problem = m.restore.badCode)
     busy = true
     try {
-      found = await work()
+      const answer = await work()
+      if (mine !== turn) return
+      found = answer.found
+      versions = answer.versions ?? versions
     } catch (e) {
+      if (mine !== turn) return
       problem = restoreMessage(e)
     }
     busy = false
@@ -59,6 +66,8 @@
 
   // What was found belongs to the code that was typed.
   function retyped() {
+    turn++
+    busy = false
     found = undefined
     versions = []
     problem = ''
@@ -69,20 +78,18 @@
     versions = []
     void look(async () => {
       const list = await listBackups(code)
-      const newest = await restore(code, list[0]?.id)
-      versions = list
-      return newest
+      return { found: await restore(code, list[0]?.id), versions: list }
     })
   }
 
-  const pick = (id: string) => void look(() => restore(code, id))
+  const pick = (id: string) => void look(async () => ({ found: await restore(code, id) }))
 
   async function file(chosen: File) {
     const text = chosen.size <= 20_000_000 ? chosen.text() : undefined
     versions = []
     await look(async () => {
       if (!text) throw new DamagedError()
-      return restoreFile(code, await text)
+      return { found: await restoreFile(code, await text) }
     })
   }
 
