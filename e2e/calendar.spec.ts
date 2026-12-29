@@ -168,3 +168,11 @@ test('a double tap on Remove only asks', async ({ page }) => {
   await button(page, 'Remove').click()
   await expect(page.locator('dialog').getByRole('listitem')).toHaveCount(before.length - 1)
 })
+
+test('a pause keeps its reason under the circle, also with hormonal birth control', async ({ page }) => {
+  const doc = demoDoc()
+  doc.settings.birthControl = 'hormonal'
+  doc.pauses = [{ from: '2026-12-05', reason: 'pregnancy' }]
+  await seed(page, doc)
+  await expect(page.locator('.notes').getByText('Pregnancy', { exact: true })).toBeVisible()
+})
