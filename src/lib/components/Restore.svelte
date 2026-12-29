@@ -43,7 +43,7 @@
   let turn = 0
   async function look(work: () => Promise<{ found: Found; versions?: Version[] }>) {
     const mine = ++turn
-    if (await mended()) return
+    if ((await mended()) || mine !== turn) return
     found = undefined
     done = problem = ''
     if (!parseCode(code)) return void (problem = m.restore.badCode)
