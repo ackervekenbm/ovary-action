@@ -13,12 +13,14 @@ export const MAX_BYTES = 5_000_000
 export const MAX_LINES = 2000
 const MAX_RAW_LINES = 100_000
 // Longer is more likely a mistyped date than a period, so it has to be confirmed, and past the second
-// length it cannot be, however it is entered.
+// length it cannot be.
 const LONGEST = 14
 const LONGEST_CONFIRMED = 90
 
 const length = (p: Period) => daysBetween(p.start, p.end!) + 1
 export const mayConfirm = (p: Period): boolean => length(p) <= LONGEST_CONFIRMED
+// For the forms. Counted from the last day it was said to be still going, if it was.
+export const mayEnd = (p: Period, end: string): boolean => mayConfirm({ start: p.runningOn ?? p.start, end })
 
 export type Order = 'dmy' | 'mdy'
 export type Reason = 'date' | 'order' | 'future' | 'long' | 'overlap' | 'duplicate' | 'quote'

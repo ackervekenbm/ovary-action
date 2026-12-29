@@ -49,7 +49,7 @@ export function endPause(doc: Doc, from: string, today: string): void {
 export function pastPill(doc: Doc, today: string): { first: string; to: string; afterPause: boolean } | null {
   const running = openPause(doc, today)
   const to = addDays(running?.from ?? today, -1)
-  const starts = doc.periods.map((p) => p.start).filter((s) => s <= to).sort()
+  const starts = doc.periods.map((p) => p.start).filter((s) => s <= to && !tooOld(s)).sort()
   const last = starts.at(-1)
   if (!last || doc.pauses.some((p) => p.reason === 'hormonal' && (!p.to || p.to >= last))) return null
   const before = doc.pauses.filter((p) => p.to && p.to < to).sort((x, y) => x.to!.localeCompare(y.to!)).at(-1)

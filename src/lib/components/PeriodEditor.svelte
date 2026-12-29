@@ -6,7 +6,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { tooOld } from '#lib/cycle/dates.ts'
-  import { mayConfirm } from '#lib/data/csv.ts'
+  import { mayEnd } from '#lib/data/csv.ts'
   import { addPeriod, movePeriod, removePeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
@@ -99,7 +99,8 @@
     if (!first || tooOld(first)) return m.errors.invalid
     if (first > app.today || last > app.today) return m.periodEditor.inFuture
     if (last && last < first) return m.periodEditor.endBeforeStart
-    if (last && !mayConfirm({ start: first, end: last })) return m.errors.invalid
+    const runningOn = app.doc.periods.find((p) => p.start === editing)?.runningOn
+    if (last && !mayEnd({ start: first, runningOn }, last)) return m.errors.invalid
     if (first !== editing && app.doc.periods.some((p) => p.start === first)) return m.periodEditor.startTaken
     return ''
   }

@@ -59,6 +59,12 @@ describe('pastPill: the pause to ask about on stopping hormonal birth control', 
     pauses,
   })
 
+  it('does not offer a mistyped year stored earlier', () => {
+    const old = doc()
+    old.periods.unshift({ start: '0026-05-04' })
+    expect(pastPill(old, today)?.first).toBe('2026-10-01')
+  })
+
   it('ends yesterday, with the first logged period to fall back on', () => {
     expect(pastPill(doc(), today)).toEqual({ first: '2026-10-01', to: '2026-12-09', afterPause: false })
   })
