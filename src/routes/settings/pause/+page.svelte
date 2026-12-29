@@ -44,11 +44,14 @@
     first?.focus()
   }
 
-  async function askRemove(start: string) {
-    removing = start
-    await tick()
-    question?.focus()
-  }
+  // The focus can scroll the page, and bring another row under the second tap of a double tap.
+  const askRemove = (start: string) =>
+    once(async () => {
+      removing = start
+      await tick()
+      question?.focus()
+      return true
+    })
 
   function cancel() {
     editing = null

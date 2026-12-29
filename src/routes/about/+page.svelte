@@ -61,6 +61,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 1rem;
+    padding-bottom: 0.25rem;
     align-items: baseline;
   }
   dt {

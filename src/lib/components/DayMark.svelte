@@ -180,6 +180,12 @@
       border-width: 6px 0;
       border-style: double;
     }
+    .logged.starts {
+      border-left-width: 6px;
+    }
+    .logged.ends {
+      border-right-width: 6px;
+    }
     .today .n {
       background: Highlight;
       color: HighlightText;
@@ -208,6 +214,18 @@
     width: 11px;
     height: 11px;
     fill: currentColor;
+  }
+  /* Kept apart from the lines behind it. */
+  @media (forced-colors: active) {
+    svg {
+      z-index: 1;
+      overflow: visible;
+      fill: CanvasText;
+      stroke: Canvas;
+      stroke-width: 4px;
+      paint-order: stroke;
+      forced-color-adjust: none;
+    }
   }
   .entry {
     right: 4px;
