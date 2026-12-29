@@ -99,8 +99,9 @@
     if (!first || tooOld(first)) return m.errors.invalid
     if (first > app.today || last > app.today) return m.periodEditor.inFuture
     if (last && last < first) return m.periodEditor.endBeforeStart
-    const runningOn = app.doc.periods.find((p) => p.start === editing)?.runningOn
-    if (last && !mayEnd({ start: first, runningOn }, last)) return m.errors.invalid
+    // "Still going" was said about the first day as it was, so it says nothing about another one.
+    const kept = first === editing ? app.doc.periods.find((p) => p.start === first) : undefined
+    if (last && !mayEnd(kept ?? { start: first }, last)) return m.errors.invalid
     if (first !== editing && app.doc.periods.some((p) => p.start === first)) return m.periodEditor.startTaken
     return ''
   }
