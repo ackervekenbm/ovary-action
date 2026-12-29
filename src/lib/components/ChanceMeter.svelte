@@ -28,4 +28,11 @@
   i.on {
     background: var(--fertileInk);
   }
+  @media (forced-colors: active) {
+    i.on {
+      border-color: CanvasText;
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
 </style>

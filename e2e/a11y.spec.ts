@@ -40,10 +40,13 @@ test('pause: saving, ending, cancelling and removing move to the heading and say
 
   await pastSecondTap(page)
   await page.getByRole('button', { name: /^Remove ?:/ }).click()
+  await expect(page.getByText('Remove this pause?')).toBeFocused()
   await press(button(page, 'Cancel'))
   await expect(heading(page)).toBeFocused()
 
+  await pastSecondTap(page)
   await page.getByRole('button', { name: /^Remove ?:/ }).click()
+  await pastSecondTap(page)
   await press(button(page, 'Remove'))
   await expect(page.getByText('No pauses.')).toBeVisible()
   await expect(heading(page)).toBeFocused()
@@ -282,4 +285,23 @@ test('the round button covers nothing, and the dots of today and the selected da
     .locator('[data-date="2026-12-23"]')
     .evaluate((day) => ['.may', '.n'].map((part) => day.querySelector(part)!.getBoundingClientRect().bottom))
   expect(dots).toBeLessThan(circle!)
+})
+
+test('a double tap on Remove asks about the pause that was tapped', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  const doc = demoDoc()
+  doc.pauses = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ from: `2026-0${n}-03`, to: `2026-0${n}-10`, reason: 'none' as const }))
+  await seed(page, doc)
+  await page.goto('/settings/pause')
+  const row = page.locator('.rows > li').nth(4)
+  const remove = row.getByRole('button', { name: /^Remove ?:/ })
+  // Just above the bottom bar, so that the question under it is out of view.
+  await remove.evaluate((b) => scrollTo(0, b.getBoundingClientRect().bottom + scrollY - innerHeight + 80))
+  const box = (await remove.boundingBox())!
+  const tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await tap()
+  await page.waitForTimeout(150)
+  await tap()
+  await pastSecondTap(page)
+  await expect(row.getByText('Remove this pause?')).toBeVisible()
 })
