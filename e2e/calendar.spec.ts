@@ -155,3 +155,16 @@ test('the estimated day of ovulation is marked, named and explained', async ({ p
   await page.locator('.cards > a').first().click()
   await expect(page.locator('.chance')).toContainText('It can fall anywhere from 7 December to 17 December. Estimated from dates only. Not contraception.')
 })
+
+test('a double tap on Remove only asks', async ({ page }) => {
+  await seed(page, demoDoc())
+  const before = await starts(page)
+  await button(page, 'All periods').click()
+  await page.getByRole('button', { name: /^Edit ?:/ }).first().click()
+  await doubleTap(page, button(page, 'Remove'))
+  await expect(page.getByText('Remove this period?')).toBeVisible()
+  await pastSecondTap(page)
+  expect(await starts(page)).toEqual(before)
+  await button(page, 'Remove').click()
+  await expect(page.locator('dialog').getByRole('listitem')).toHaveCount(before.length - 1)
+})

@@ -28,14 +28,19 @@
   }
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => save((d) => void (d.settings[key] = value))
 
+  // Not stored: the control goes back, so that it shows what is true and can be tried again.
+  async function pick<K extends keyof Settings>(select: HTMLSelectElement, key: K, value: Settings[K], was: () => string) {
+    if (!(await set(key, value))) select.value = was()
+  }
+
   // An invalid value is not stored; it stays in the field with the reason.
   let bad = $state({ birthYear: false, typicalCycle: false })
-  function number(key: 'birthYear' | 'typicalCycle', input: HTMLInputElement) {
+  async function number(key: 'birthYear' | 'typicalCycle', input: HTMLInputElement) {
     const [min, max] = key === 'birthYear' ? yearRange(app.today) : [15, 90]
     // A number field reports text it cannot read as empty, which must not clear what is stored.
     const value = input.validity.badInput ? null : parseNumber(input.value, min, max)
     bad[key] = value === null
-    if (value !== null) void set(key, value)
+    if (value !== null && !(await set(key, value))) input.value = String(settings[key] ?? '')
   }
 
   // Asked after a change of birth control, about the pause that goes with it.
@@ -58,7 +63,7 @@
       question = 'past'
       return
     }
-    if (!(await set('birthControl', value || undefined))) return
+    if (!(await set('birthControl', value || undefined))) return void (select.value = settings.birthControl ?? '')
     if (value === 'hormonal' && !pause) {
       from = app.today
       question = 'offer'
@@ -108,17 +113,19 @@
   </li>
 {/snippet}
 
-{#snippet toggle(label: string, checked: boolean, change: (on: boolean) => void)}
+{#snippet toggle(label: string, checked: boolean, change: (on: boolean) => Promise<boolean>)}
   <li>
     <label class="switch row">
       {label}
-      <input type="checkbox" role="switch" {checked} onchange={(e) => change(e.currentTarget.checked)} />
+      <input type="checkbox" role="switch" {checked} onchange={async ({ currentTarget: input }) => {
+          if (!(await change(input.checked))) input.checked = checked
+        }} />
     </label>
   </li>
 {/snippet}
 
 <h1>{m.settings.title}</h1>
-{#if failed}<SaveError />{/if}
+{#if failed}<div class="failed"><SaveError text={m.recovery.checkFailed} /></div>{/if}
 
 <h2 class="group">{m.settings.predictions}</h2>
 <ul class="rows">
@@ -194,7 +201,7 @@
   <li>
     <label class="row">
       {m.settings.weekStart}
-      <select class="field" value={String(settings.weekStart)} onchange={(e) => set('weekStart', e.currentTarget.value === '1' ? 1 : 0)}>
+      <select class="field" value={String(settings.weekStart)} onchange={({ currentTarget: s }) => pick(s, 'weekStart', s.value === '1' ? 1 : 0, () => String(settings.weekStart))}>
         <option value="0">{m.settings.sunday}</option>
         <option value="1">{m.settings.monday}</option>
       </select>
@@ -209,7 +216,7 @@
   <li>
     <label class="row">
       {m.settings.language}
-      <select class="field" value={language} onchange={(e) => set('language', e.currentTarget.value as 'en' | 'pl')}>
+      <select class="field" value={language} onchange={({ currentTarget: s }) => pick(s, 'language', s.value as 'en' | 'pl', () => language)}>
         <option value="en" lang="en">{m.settings.english}</option>
         <option value="pl" lang="pl">{m.settings.polish}</option>
       </select>
@@ -218,7 +225,7 @@
   <li>
     <label class="row">
       {m.settings.theme}
-      <select class="field" value={settings.theme} onchange={(e) => set('theme', e.currentTarget.value)}>
+      <select class="field" value={settings.theme} onchange={({ currentTarget: s }) => pick(s, 'theme', s.value, () => settings.theme)}>
         <option value="seasons">{m.settings.followSeasons}</option>
         {#each themes as theme (theme.id)}<option value={theme.id}>{theme.name[language]}</option>{/each}
       </select>
@@ -238,6 +245,16 @@
 <p class="hint">{m.settings.footer}</p>
 
 <style>
+  /* In view wherever on the page the control is. */
+  .failed {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    /* Clear of the clock when the page is scrolled. */
+    padding: calc(0.5rem + env(safe-area-inset-top)) 0 0.5rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
   .words {
     flex: 1 1 9rem;
   }
