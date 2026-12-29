@@ -764,9 +764,12 @@ describe('hormonal birth control without a pause', () => {
     expect(fertileWindow(a)).toBeNull()
   })
 
-  it('leaves an open pause to speak for itself, and applies again after it', () => {
+  it('leaves an open pause for it to speak for itself, and applies again after it', () => {
     const open: Doc = { ...doc, pauses: [{ from: '2026-12-01', reason: 'hormonal' }] }
     expect(analyse(open, '2026-12-09').hormonal).toBe(false)
+    // A pause for another reason says nothing about the cycles on the pill before it.
+    const other = analyse({ ...doc, pauses: [{ from: '2026-12-01', reason: 'none' }] }, '2026-12-09')
+    expect(dayInfo(other, '2026-11-12')).toMatchObject({ fertile: null, chance: 'unknown' })
     const ended: Doc = { ...doc, pauses: [{ from: '2026-12-01', to: '2026-12-05', reason: 'hormonal' }] }
     expect(analyse(ended, '2026-12-09').hormonal).toBe(true)
   })

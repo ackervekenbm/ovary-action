@@ -148,7 +148,7 @@ export function analyse(doc: Doc, today: string): Analysis {
     max: periodDays.length ? Math.max(...periodDays) : undefined,
   }
   const openPause = pauses.find((p) => !p.to || p.to >= today)
-  const hormonal = doc.settings.birthControl === 'hormonal' && !openPause
+  const hormonal = doc.settings.birthControl === 'hormonal' && openPause?.reason !== 'hormonal'
 
   const pills = Object.keys(doc.days).filter((d) => doc.days[d]!.emergencyPill)
   const bleeding = Object.keys(doc.days).filter(
