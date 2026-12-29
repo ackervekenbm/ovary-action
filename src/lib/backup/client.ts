@@ -243,8 +243,8 @@ export const undoRestore = (): Promise<void> =>
     // A code made since then stays: it is the one the user just wrote down.
     if (!displaced || displaced.by !== now.backupCode) return undoReplace()
     const back = { ...displaced.entries }
-    // This phone made backups there meanwhile, so "delete everything" has to know that set.
-    if (now.backupCode && now.backupState?.checked) {
+    // This phone sent a backup there meanwhile, so "delete everything" has to know that set.
+    if (now.backupCode && now.backupState?.sent) {
       const token = await tokenOf(now.backupCode)
       back.oldTokens = [...(back.oldTokens ?? []).filter((o) => o.token !== token), { token }]
     }

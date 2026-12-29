@@ -424,11 +424,14 @@ describe('restore', () => {
     expect([await notes(), (await backupStatus()).code]).toEqual(['own', own])
   })
 
-  it('still deletes the backups it made with the other code, after the undo', async () => {
+  it('still deletes a backup it sent with the other code, after the undo', async () => {
     await newPhone()
     await note('own')
     await (await restore(code)).apply()
-    expect(await backupNow()).toBe('done')
+    // Stored, though the answer that says so is lost.
+    fault = (_, url) => (url.includes('?version=') ? new TypeError('lost') : undefined)
+    expect(await backupNow()).not.toBe('done')
+    fault = undefined
     await undoRestore()
     expect(await deleteEverything()).toBe('done')
     await expect(listBackups(code)).rejects.toThrow(NotFoundError)
