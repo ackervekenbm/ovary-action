@@ -125,6 +125,7 @@ test('a pause can be added, changed, ended and removed', async ({ page }) => {
 
   await pastSecondTap(page)
   await page.getByRole('button', { name: /^Remove ?:/ }).click()
+  await pastSecondTap(page)
   await button(page, 'Remove').click()
   await expect.poll(pauses).toEqual([])
 })
