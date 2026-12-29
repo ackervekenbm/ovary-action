@@ -4,10 +4,9 @@
 <!-- A newer backup from another phone: both sides, then the user's choice. -->
 <script lang="ts">
   import { tick } from 'svelte'
-  import { CodeNotStoredError, keepPhone, listBackups, takeBackup, UnreachableError, type Found } from '#lib/backup/client.ts'
+  import { CodeNotStoredError, keepPhone, listBackups, takeBackup, undoRestore, UnreachableError, type Found } from '#lib/backup/client.ts'
   import { restoreMessage } from '#lib/backup/message.ts'
   import { backups } from '#lib/backup/status.svelte.ts'
-  import { undoReplace } from '#lib/data/db.ts'
   import { overview } from '#lib/data/forms.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { finished } from '#lib/finished.svelte.ts'
@@ -97,7 +96,7 @@
   const undo = () =>
     once(async () => {
       try {
-        await undoReplace()
+        await undoRestore()
       } catch {
         message = m.restore.failed
         return false

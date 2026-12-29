@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELETE, GET, PUT } from '../../routes/api/backup/+server.ts'
-import { edit, load, meta, undoReplace, wipe } from '../data/db.ts'
+import { edit, load, meta, wipe } from '../data/db.ts'
 import { addDays, today } from '../cycle/dates.ts'
 import { NewerDataError, VERSION } from '../data/migrate.ts'
 import {
@@ -27,6 +27,7 @@ import {
   restoreFile,
   setUpBackup,
   takeBackup,
+  undoRestore,
   UnreachableError,
 } from './client.ts'
 import { newCode } from './code.ts'
@@ -361,7 +362,7 @@ describe('a conflict', () => {
     expect((await backupStatus()).conflict).toBe(false)
     day('2026-12-27')
     expect(await backupNow()).toBe('done')
-    await undoReplace()
+    await undoRestore()
     expect(await notes()).toBe('mine')
   })
 })
@@ -377,6 +378,36 @@ describe('restore', () => {
     await backupNow()
   })
   const newPhone = () => wipe()
+
+  it('goes back to the code from before when a restore with another code is undone', async () => {
+    await newPhone()
+    const own = await setUpBackup()
+    await note('own')
+    await backupNow()
+    await confirmCode(own)
+    const kept = [await meta.get('backupState'), await meta.get('oldTokens')]
+    await (await restore(code)).apply()
+    expect((await backupStatus()).code).toBe(code)
+    await undoRestore()
+    expect(await notes()).toBe('own')
+    expect([(await backupStatus()).code, await meta.get('backupState'), await meta.get('oldTokens')]).toEqual([own, ...kept])
+    day('2026-12-27')
+    expect(await backupNow()).toBe('done')
+    expect((await restore(code)).doc.days['2026-12-01']).toEqual({ note: 'new' })
+    expect((await listBackups(own)).length).toBe(2)
+  })
+
+  it('keeps a code that was made after the restore, also when that is undone', async () => {
+    await newPhone()
+    await setUpBackup()
+    await note('own')
+    await (await restore(code)).apply()
+    expect(await changeCode()).toBe('done')
+    const made = (await backupStatus()).code
+    await undoRestore()
+    expect(await notes()).toBe('own')
+    expect((await backupStatus()).code).toBe(made)
+  })
 
   it('brings the newest, or a picked one, to a new phone and carries on in the same set', async () => {
     await newPhone()

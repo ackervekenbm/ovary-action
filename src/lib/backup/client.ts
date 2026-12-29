@@ -8,7 +8,7 @@
 // deletePending (everything was deleted and some of those are still there).
 import { daysBetween, today } from '../cycle/dates.ts'
 import type { Doc } from '../cycle/types.ts'
-import { datesAfter, load, meta, replaceDoc, wipe } from '../data/db.ts'
+import { datesAfter, load, meta, replaceDoc, undoReplace, wipe } from '../data/db.ts'
 import { formatCode, newCode, parseCode } from './code.ts'
 import { DamagedError, keysFrom, open, seal, WrongCodeError } from './crypto.ts'
 
@@ -222,6 +222,21 @@ export async function listBackups(code: string): Promise<Version[]> {
   return JSON.parse(answer.text) as Version[]
 }
 
+// What a restore with another code put aside, for as long as it can be undone.
+let displaced: { by: string; entries: Record<string, unknown> } | undefined
+
+// The entries from before the restore, and the code that went with them.
+export const undoRestore = (): Promise<void> =>
+  locked(async () => {
+    await undoReplace()
+    // A code made since then stays: it is the one the user just wrote down.
+    if (!displaced || displaced.by !== (await getCode())) return
+    await meta.setAll(displaced.entries).catch(() => {
+      throw new CodeNotStoredError()
+    })
+    displaced = undefined
+  })
+
 // Nothing changes until `apply`. `adopt` then says which code and state the phone has from now on.
 function found(doc: Doc, adopt: () => Promise<void>): Found {
   if (datesAfter(doc, today()).length) throw new FutureDatesError()
@@ -230,6 +245,7 @@ function found(doc: Doc, adopt: () => Promise<void>): Found {
     apply: () =>
       locked(async () => {
         await replaceDoc(doc)
+        displaced = undefined
         await adopt().catch(() => {
           throw new CodeNotStoredError()
         })
@@ -251,8 +267,10 @@ async function adoptCode(code: string, etag?: string) {
     ]
   const next = await meta.get<string>('nextBackupCode')
   const waiting = (await pending()).filter((t) => t !== token)
+  const adopted = formatCode(parseCode(code)!)
+  const entries = { backupCode: before, backupState: await getState(), oldTokens: orNone(await oldSets()) }
   await meta.setAll({
-    backupCode: formatCode(parseCode(code)!),
+    backupCode: adopted,
     nextBackupCode: next && (await tokenOf(next)) !== token ? next : undefined,
     // A new code here was typed by the user. The one already in use may never have been.
     backupState: { since: today(), etag, confirmed: same ? (await getState()).confirmed : true },
@@ -260,6 +278,7 @@ async function adoptCode(code: string, etag?: string) {
     deleteTokens: orNone(waiting),
     deletePending: waiting.length ? await meta.get('deletePending') : undefined,
   })
+  if (before && !same) displaced = { by: adopted, entries }
 }
 
 export async function restore(code: string, version?: string): Promise<Found> {
