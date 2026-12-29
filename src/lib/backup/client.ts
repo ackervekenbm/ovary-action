@@ -222,19 +222,34 @@ export async function listBackups(code: string): Promise<Version[]> {
   return JSON.parse(answer.text) as Version[]
 }
 
-// What a restore with another code put aside, for as long as it can be undone.
-let displaced: { by: string; entries: Record<string, unknown> } | undefined
+// What goes with a code. nextBackupCode does not: a change that was begun may have made a set.
+async function codeEntries() {
+  return {
+    backupCode: await getCode(),
+    backupState: await meta.get<State>('backupState'),
+    oldTokens: await meta.get<OldSet[]>('oldTokens'),
+    deleteTokens: await meta.get<string[]>('deleteTokens'),
+    deletePending: await meta.get('deletePending'),
+  }
+}
 
-// The entries from before the restore, and the code that went with them.
+// What a restore with another code (`by`) put aside, for as long as it can be undone.
+let displaced: { by?: string; entries: Awaited<ReturnType<typeof codeEntries>> } | undefined
+
+// The entries from before the restore and the code that went with them, at once. A second undo swaps both again.
 export const undoRestore = (): Promise<void> =>
   locked(async () => {
-    await undoReplace()
+    const now = await codeEntries()
     // A code made since then stays: it is the one the user just wrote down.
-    if (!displaced || displaced.by !== (await getCode())) return
-    await meta.setAll(displaced.entries).catch(() => {
-      throw new CodeNotStoredError()
-    })
-    displaced = undefined
+    if (!displaced || displaced.by !== now.backupCode) return undoReplace()
+    const back = { ...displaced.entries }
+    // This phone made backups there meanwhile, so "delete everything" has to know that set.
+    if (now.backupCode && now.backupState?.checked) {
+      const token = await tokenOf(now.backupCode)
+      back.oldTokens = [...(back.oldTokens ?? []).filter((o) => o.token !== token), { token }]
+    }
+    await undoReplace(back)
+    displaced = { by: back.backupCode, entries: now }
   })
 
 // Nothing changes until `apply`. `adopt` then says which code and state the phone has from now on.
@@ -268,8 +283,7 @@ async function adoptCode(code: string, etag?: string) {
   const next = await meta.get<string>('nextBackupCode')
   const waiting = (await pending()).filter((t) => t !== token)
   const adopted = formatCode(parseCode(code)!)
-  const entries: Record<string, unknown> = {}
-  for (const key of ['backupCode', 'backupState', 'oldTokens', 'deleteTokens', 'deletePending']) entries[key] = await meta.get(key)
+  const entries = await codeEntries()
   await meta.setAll({
     backupCode: adopted,
     nextBackupCode: next && (await tokenOf(next)) !== token ? next : undefined,

@@ -412,6 +412,28 @@ describe('restore', () => {
     expect(await setUpBackup()).not.toBe(code)
   })
 
+  it('keeps entries and code together when undone twice', async () => {
+    await newPhone()
+    const own = await setUpBackup()
+    await note('own')
+    await (await restore(code)).apply()
+    await undoRestore()
+    await undoRestore()
+    expect([await notes(), (await backupStatus()).code]).toEqual(['new', code])
+    await undoRestore()
+    expect([await notes(), (await backupStatus()).code]).toEqual(['own', own])
+  })
+
+  it('still deletes the backups it made with the other code, after the undo', async () => {
+    await newPhone()
+    await note('own')
+    await (await restore(code)).apply()
+    expect(await backupNow()).toBe('done')
+    await undoRestore()
+    expect(await deleteEverything()).toBe('done')
+    await expect(listBackups(code)).rejects.toThrow(NotFoundError)
+  })
+
   it('keeps a code that was made after the restore, also when that is undone', async () => {
     await newPhone()
     await setUpBackup()

@@ -115,7 +115,7 @@
         await undoRestore()
       } catch (e) {
         problem = restoreMessage(e)
-        if (!(e instanceof CodeNotStoredError)) return false
+        return false
       }
       await app.reload()
       await backups.refresh()

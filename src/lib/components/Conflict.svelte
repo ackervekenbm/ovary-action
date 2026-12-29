@@ -102,6 +102,7 @@
         return false
       }
       await app.reload()
+      await backups.refresh()
       restored = false
       message = m.restore.undone
       await finished()
