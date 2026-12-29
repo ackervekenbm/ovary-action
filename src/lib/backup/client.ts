@@ -6,7 +6,7 @@
 // In `meta`: backupCode, nextBackupCode (a code change not finished yet), backupState (State below),
 // oldTokens (sets of earlier codes, still kept), deleteTokens (sets to remove from the server) and
 // deletePending (everything was deleted and some of those are still there).
-import { daysBetween, today } from '../cycle/dates.ts'
+import { addDays, daysBetween, today } from '../cycle/dates.ts'
 import type { Doc } from '../cycle/types.ts'
 import { datesAfter, load, meta, replaceDoc, wipe } from '../data/db.ts'
 import { formatCode, newCode, parseCode } from './code.ts'
@@ -112,6 +112,8 @@ const holds = async (base: CryptoKey, text: string, doc: Doc) =>
     () => false,
   )
 
+// Tomorrow can be right: a flight west goes back a day.
+const ahead = (date: string) => date > addDays(today(), 1)
 const getCode = () => meta.get<string>('backupCode')
 const getState = async () => (await meta.get<State>('backupState')) ?? { since: today() }
 const patch = async (change: Partial<State>) => meta.setAll({ backupState: { ...(await getState()), ...change } })
@@ -146,6 +148,8 @@ async function upload(base: CryptoKey, token: string, doc: Doc, over?: string) {
 // `now`: asked for, so once a day does not apply. `overwrite`: the user chose this phone over a newer version.
 async function save(code: string, { now = false, overwrite = false } = {}): Promise<BackupResult> {
   const state = await getState()
+  // Counting starts again on the day the phone's date was put right.
+  if (ahead(state.since)) await patch({ since: today() })
   if (!now && state.checked === today()) return 'notNeeded'
   const doc = await load()
   if (!doc) return 'notNeeded'
@@ -194,8 +198,8 @@ export const setUpBackup = (): Promise<string> =>
 export async function backupStatus() {
   const code = await getCode()
   const state = code ? await getState() : undefined
-  // A date after today was written while the phone's clock was ahead, so it says nothing.
-  const last = [state?.checked, state?.since].find((d) => d && d <= today())
+  // A date further ahead was written while the phone's clock was wrong, so it says nothing.
+  const last = [state?.checked, state?.since].find((d) => d && !ahead(d))
   const age = last ? daysBetween(last, today()) : 0
   const doc = await load().catch(() => null) // the app reports that itself
   return {

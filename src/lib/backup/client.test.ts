@@ -454,6 +454,28 @@ it('warns after 14 days, also when a backup was made while the date was ahead', 
   expect((await backupStatus()).overdue).toBe(14)
 })
 
+it('says nothing after a flight west', async () => {
+  await setUpBackup()
+  await note('a')
+  day('2027-03-02')
+  await backupNow()
+  day('2027-03-01')
+  expect((await backupStatus()).overdue).toBeNull()
+})
+
+it('counts from the day the date was put right when the code was made while it was ahead', async () => {
+  day('2027-06-01')
+  await setUpBackup()
+  await note('a')
+  await backupNow()
+  day('2027-01-01')
+  online = false
+  await backupNow()
+  expect((await backupStatus()).overdue).toBeNull()
+  day('2027-01-15')
+  expect((await backupStatus()).overdue).toBe(14)
+})
+
 it('warns after 14 days without a backup, counted from setting it up if there never was one', async () => {
   expect((await backupStatus()).overdue).toBeNull()
   await setUpBackup()
