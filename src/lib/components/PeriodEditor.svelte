@@ -9,7 +9,7 @@
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, fmtRange, m } from '#lib/i18n/index.svelte.ts'
   import { finished } from '#lib/finished.svelte.ts'
-  import { focusCircle } from '#lib/press.ts'
+  import { focusCircle, once } from '#lib/press.ts'
   import DateField from './DateField.svelte'
   import Dialog from './Dialog.svelte'
   import SaveError from './SaveError.svelte'
@@ -85,6 +85,7 @@
     await tick()
     if (ask) question?.focus()
     else dialog.focusTitle()
+    return true
   }
 
   async function clearLast() {
@@ -117,11 +118,13 @@
     else failed = true
   }
 
-  async function remove() {
-    const start = editing!
-    failed = !(await app.save((d) => removePeriod(d, start)))
-    if (!failed) done()
-  }
+  const remove = () =>
+    once(async () => {
+      const start = editing!
+      failed = !(await app.save((d) => removePeriod(d, start)))
+      if (!failed) void done()
+      return !failed
+    })
 
   const span = (start: string, end?: string) =>
     end ? fmtRange(start, end, 'full') : `${fmtDate(start, 'full')} · ${m.periodEditor.noEnd}`
@@ -169,7 +172,7 @@
             <button type="button" class="ghost" onclick={() => askRemove(false)}>{m.common.cancel}</button>
           </div>
         {:else}
-          <button type="button" class="ghost danger" onclick={() => askRemove(true)}>{m.common.remove}</button>
+          <button type="button" class="ghost danger" onclick={() => once(() => askRemove(true))}>{m.common.remove}</button>
         {/if}
       {/if}
     </form>

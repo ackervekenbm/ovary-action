@@ -292,6 +292,13 @@
   i.on {
     background: var(--accent);
   }
+  @media (forced-colors: active) {
+    i.on {
+      border-color: CanvasText;
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
   .undo {
     display: flex;
     flex-wrap: wrap;
