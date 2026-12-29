@@ -4,6 +4,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths'
   import { page } from '$app/state'
+  import { app } from '#lib/data/store.svelte.ts'
   import { m } from '#lib/i18n/index.svelte.ts'
   import Icon from './Icon.svelte'
 </script>
@@ -20,7 +21,14 @@
   <div>
     {@render item('/', 'calendar')}
     {@render item('/insights', 'insights')}
-    <a class="log" href={resolve('/log')} aria-label={m.nav.log}><Icon name="plus" size={28} /></a>
+    <!-- A day that has not happened yet can't be logged. -->
+    <a
+      class="log"
+      href={resolve('/log')}
+      aria-label={m.nav.log}
+      onclick={() => {
+        if (app.selected > app.today) app.selected = app.today
+      }}><Icon name="plus" size={28} /></a>
     {@render item('/doctor', 'doctor')}
     {@render item('/settings', 'settings')}
   </div>

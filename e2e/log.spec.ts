@@ -4,7 +4,7 @@
 // Nothing entered is lost: leaving, a second Done, a refused write, a second tab.
 import type { Page } from '@playwright/test'
 import { demoDoc } from '../src/lib/data/demo.ts'
-import { button, expect, link, seed, stored, TODAY, test } from './fixtures.ts'
+import { button, expect, link, pastSecondTap, seed, stored, TODAY, test } from './fixtures.ts'
 
 const blank = () => ({ ...demoDoc(), days: {} })
 const note = (page: Page) => page.getByRole('textbox', { name: 'Notes' })
@@ -112,4 +112,34 @@ test('an edit in two tabs keeps both', async ({ page, context }) => {
   expect((await stored(page)).periods.at(-1)).toEqual({ start: TODAY })
   // And each tab shows the other's entry.
   await expect(other.getByText('Day 1 of your period')).toBeVisible()
+})
+
+test('the + opens today when the selected day has not happened yet', async ({ page }) => {
+  await seed(page, demoDoc())
+  await page.locator('[data-date="2026-12-20"]').click()
+  await link(page, 'Insights').click()
+  await link(page, 'Log a day').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Today/)
+})
+
+test('an entry dated after today is removed only after an answer, and the focus stays on the page', async ({ page }) => {
+  const doc = demoDoc()
+  doc.days['2026-12-20'] = { energy: 3 }
+  await seed(page, doc)
+  await button(page, 'Open that day').click()
+  const heading = page.getByRole('heading', { level: 1 })
+  await button(page, 'Remove this entry').dblclick()
+  await expect(page.getByText('Remove this entry?')).toBeVisible()
+  await pastSecondTap(page)
+  expect((await stored(page)).days['2026-12-20']).toEqual({ energy: 3 })
+  await button(page, 'Cancel').press('Enter')
+  await expect(heading).toBeFocused()
+  await button(page, 'Remove this entry').press('Enter')
+  await pastSecondTap(page)
+  await button(page, 'Remove').press('Enter')
+  await expect(page.getByText('Entry removed.')).toBeVisible()
+  await expect(heading).toBeFocused()
+  await button(page, 'Undo').press('Enter')
+  await expect(heading).toBeFocused()
+  expect((await stored(page)).days['2026-12-20']).toEqual({ energy: 3 })
 })

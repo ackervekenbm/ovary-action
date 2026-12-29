@@ -5,10 +5,13 @@
 <script lang="ts">
   import { app } from '#lib/data/store.svelte.ts'
   import { m } from '#lib/i18n/index.svelte.ts'
+
+  // `text`: for where nothing typed stays on the screen.
+  let { text = m.errors.notSaved }: { text?: string } = $props()
 </script>
 
 <p role="alert">
-  {m.errors.notSaved}
+  {text}
   {#if app.saveError?.name === 'QuotaExceededError'}{m.errors.storageFull}{/if}
 </p>
 

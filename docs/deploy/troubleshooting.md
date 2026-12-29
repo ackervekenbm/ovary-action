@@ -19,7 +19,7 @@ Part of the [deployment guides](README.md). Where to find the logs:
 | What you see or find in a log | Cause and fix |
 |---|---|
 | "Your home server can't be reached" | You are away, the server is stopped, or the phone doesn't trust the certificate. It tries again at the next opening |
-| "The backup failed" on the calendar | The server was reached and did not accept the backup. It goes once a backup works; the server log says why |
+| "The backup failed" on the calendar | The server was reached and did not accept the backup. It goes once a backup works; for a full disk or a data folder it can't write to, the server log says why |
 | "The backup failed" on every try, and the address starts with `http://` | No encryption functions without [HTTPS](https.md); the app says so on the backup page. The recovery code alone does not mean there is a backup |
 | **401** | The request arrived without its access token: a proxy strips `Authorization`, or has a sign-in of its own |
 | **404** on restore: "No backup was found for this code" | A typing mistake in the code, another server, or the set was deleted. A 404 on the daily backup is normal for a new set |
