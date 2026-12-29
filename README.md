@@ -97,7 +97,7 @@ leave `.env` as it is and open `http://localhost:8187`.
 <details>
 <summary><strong>Calendar and predictions</strong></summary>
 
-- The circle shows the days to your next period and the range it is expected in; then "any day now", then how many days late. Tap a dot under it to see fertile days instead.
+- The circle shows the days to your next period and the range it is expected in; then "any day now", then how many days late. Tap it to see fertile days instead.
 - Logged and predicted days differ by shape as well as colour. The **i** button explains the marks. The dots under days your period may also fall on can be turned off in **Settings**. With the phone's Increase Contrast setting, logged days get an outline too.
 - On an iPhone the app is meant to follow your Larger Text setting, up to twice the normal size. This has not been tried on a real iPhone yet.
 - With no full cycle yet there is no prediction, unless you enter your usual cycle length. Fertile days need 3 full cycles, and are placed to fit the whole range the next period is expected in. Cycles older than 12 months are not used.

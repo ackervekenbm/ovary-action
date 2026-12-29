@@ -15,6 +15,7 @@
   import { createDraft } from '#lib/data/draft.svelte.ts'
   import { offersStart, startPeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
+  import { finished } from '#lib/finished.svelte.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
   import { loggedRows } from '#lib/logged.ts'
   import { once } from '#lib/press.ts'
@@ -55,12 +56,24 @@
 
   let asking = $state(false)
   let removed = $state.raw<DayEntry>()
+  // The answer takes the place of the question's button, where a second tap lands.
+  const askRemove = () =>
+    once(async () => {
+      asking = true
+      await finished()
+      return true
+    })
+  function cancelRemove() {
+    asking = false
+    void finished()
+  }
   const removeFuture = () =>
     once(async () => {
       const entry = stored!
       if (!(await app.save((d) => void delete d.days[date]))) return false
       removed = entry
       asking = false
+      await finished()
       return true
     })
   const putBack = () =>
@@ -68,6 +81,7 @@
       const entry = removed!
       if (!(await app.save((d) => void (d.days[date] = entry), date))) return false
       removed = undefined
+      await finished()
       return true
     }, true)
 
@@ -182,10 +196,10 @@
         <p>{m.notice.removeAsk}</p>
         <div class="buttons">
           <button type="button" class="ghost danger" onclick={removeFuture}>{m.common.remove}</button>
-          <button type="button" class="ghost" onclick={() => (asking = false)}>{m.common.cancel}</button>
+          <button type="button" class="ghost" onclick={cancelRemove}>{m.common.cancel}</button>
         </div>
       {:else}
-        <button type="button" class="ghost danger" onclick={() => (asking = true)}>{m.notice.removeFuture}</button>
+        <button type="button" class="ghost danger" onclick={askRemove}>{m.notice.removeFuture}</button>
       {/if}
     </div>
   {/if}
