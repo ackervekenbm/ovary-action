@@ -268,7 +268,8 @@ async function adoptCode(code: string, etag?: string) {
   const next = await meta.get<string>('nextBackupCode')
   const waiting = (await pending()).filter((t) => t !== token)
   const adopted = formatCode(parseCode(code)!)
-  const entries = { backupCode: before, backupState: await getState(), oldTokens: orNone(await oldSets()) }
+  const entries: Record<string, unknown> = {}
+  for (const key of ['backupCode', 'backupState', 'oldTokens', 'deleteTokens', 'deletePending']) entries[key] = await meta.get(key)
   await meta.setAll({
     backupCode: adopted,
     nextBackupCode: next && (await tokenOf(next)) !== token ? next : undefined,
@@ -278,7 +279,7 @@ async function adoptCode(code: string, etag?: string) {
     deleteTokens: orNone(waiting),
     deletePending: waiting.length ? await meta.get('deletePending') : undefined,
   })
-  if (before && !same) displaced = { by: adopted, entries }
+  if (!same) displaced = { by: adopted, entries }
 }
 
 export async function restore(code: string, version?: string): Promise<Found> {

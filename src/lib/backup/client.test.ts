@@ -397,6 +397,21 @@ describe('restore', () => {
     expect((await listBackups(own)).length).toBe(2)
   })
 
+  it('leaves no other code behind on a phone that had none, and still removes what was waiting', async () => {
+    const { token } = await keysFrom(code)
+    await newPhone()
+    await note('own')
+    await meta.setAll({ deleteTokens: [token], deletePending: true })
+    await (await restore(code)).apply()
+    expect(await meta.get('deleteTokens')).toBeUndefined()
+    await undoRestore()
+    expect(await notes()).toBe('own')
+    expect((await backupStatus()).code).toBeUndefined()
+    expect(await meta.get('backupState')).toBeUndefined()
+    expect([await meta.get('deleteTokens'), await meta.get('deletePending')]).toEqual([[token], true])
+    expect(await setUpBackup()).not.toBe(code)
+  })
+
   it('keeps a code that was made after the restore, also when that is undone', async () => {
     await newPhone()
     await setUpBackup()
