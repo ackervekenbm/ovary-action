@@ -79,7 +79,7 @@
       a.longLate && !a.hormonal && m.insights.unusual,
       a.unreliable && m.chance.why[showSex ? 'emergencyPill' : 'other'],
       late && m.calendar.lateUnknown,
-      a.hormonal && a.cycles.length > 0 && showFertile && m.chance.why.hormonal,
+      now.kind !== 'paused' && a.hormonal && a.cycles.length > 0 && showFertile && m.chance.why.hormonal,
       now.kind === 'noPrediction' && (a.waiting ? m.calendar.afterPauseHint : m.calendar.noPredictionHint),
       now.kind === 'paused' && m.pause.reasons[now.reason],
       now.kind === 'empty' && m.calendar.emptyHint,

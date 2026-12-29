@@ -47,7 +47,7 @@ export type Analysis = {
   longLate: boolean // past day 35 without a period, no countdown or pause; counted from the end of a later pause
   longExpected: boolean // paused after a birth or miscarriage, where bleeding often lasts over 7 days
   longPeriod: boolean // the period covering today is confirmed beyond 7 days, paused or not
-  hormonal: boolean // hormonal birth control with no pause: nothing fertile is estimated, in any cycle
+  hormonal: boolean // hormonal birth control with no pause for it: nothing fertile is estimated, in any cycle
   cycles: Cycle[]
   unreliable: boolean
   doubtful: boolean // the last start is under 15 days after the one before, unanswered
