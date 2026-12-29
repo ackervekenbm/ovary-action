@@ -19,8 +19,9 @@ const LONGEST_CONFIRMED = 90
 
 const length = (p: Period) => daysBetween(p.start, p.end!) + 1
 export const mayConfirm = (p: Period): boolean => length(p) <= LONGEST_CONFIRMED
-// For the forms. Counted from the last day it was said to be still going, if it was.
-export const mayEnd = (p: Period, end: string): boolean => mayConfirm({ start: p.runningOn ?? p.start, end })
+// For the forms. Counted from the last day it was said to be still going, unless it now starts later.
+export const mayEnd = ({ start, runningOn = start }: Period, end: string): boolean =>
+  mayConfirm({ start: runningOn > start ? runningOn : start, end })
 
 export type Order = 'dmy' | 'mdy'
 export type Reason = 'date' | 'order' | 'future' | 'long' | 'overlap' | 'duplicate' | 'quote'

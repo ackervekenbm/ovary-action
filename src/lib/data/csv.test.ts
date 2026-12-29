@@ -175,6 +175,8 @@ it('lets a period end later when it was said to be still going', () => {
   expect(mayEnd({ start }, '2026-10-30')).toBe(false)
   expect(mayEnd({ start, runningOn: '2026-11-05' }, '2026-11-08')).toBe(true)
   expect(mayEnd({ start, runningOn: '2026-11-05' }, '2026-11-02')).toBe(true)
+  // Moved to a later start in the editor.
+  expect(mayEnd({ start: '2026-11-10', runningOn: '2026-08-05' }, '2026-11-14')).toBe(true)
 })
 
 describe('toCsv', () => {
