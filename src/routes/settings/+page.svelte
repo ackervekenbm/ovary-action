@@ -35,12 +35,12 @@
 
   // An invalid value is not stored; it stays in the field with the reason.
   let bad = $state({ birthYear: false, typicalCycle: false })
-  function number(key: 'birthYear' | 'typicalCycle', input: HTMLInputElement) {
+  async function number(key: 'birthYear' | 'typicalCycle', input: HTMLInputElement) {
     const [min, max] = key === 'birthYear' ? yearRange(app.today) : [15, 90]
     // A number field reports text it cannot read as empty, which must not clear what is stored.
     const value = input.validity.badInput ? null : parseNumber(input.value, min, max)
     bad[key] = value === null
-    if (value !== null) void set(key, value)
+    if (value !== null && !(await set(key, value))) input.value = String(settings[key] ?? '')
   }
 
   // Asked after a change of birth control, about the pause that goes with it.
