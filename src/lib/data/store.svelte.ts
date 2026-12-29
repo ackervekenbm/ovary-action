@@ -10,7 +10,7 @@ import { channel, edit, load, meta } from './db.ts'
 const hasEntries = (doc: Doc) => doc.periods.length > 0 || Object.keys(doc.days).length > 0
 
 async function askToPersist() {
-  if (!navigator.storage?.persist || (await meta.get('persistentStorage')) !== undefined) return
+  if (!navigator.storage?.persist || (await meta.get('persistentStorage')) === true) return
   await meta.set('persistentStorage', await navigator.storage.persist())
 }
 
@@ -23,7 +23,8 @@ export function createStore() {
   let saveError = $state.raw<Error | null>(null)
   const analysis: Analysis = $derived(analyse(doc, today))
 
-  let asking = false
+  // Once per opening: a browser that refused may agree another day.
+  let asked = false
 
   // Saves and reloads run one after another, so an older read never replaces a newer one.
   let tail: Promise<unknown> = Promise.resolve()
@@ -112,11 +113,9 @@ export function createStore() {
           return false
         }
         // Not part of the save: a refusal here loses nothing.
-        if (!asking && hasEntries(doc)) {
-          asking = true
-          askToPersist()
-            .catch((e: unknown) => console.warn('persistent storage', (e as Error).name))
-            .finally(() => (asking = false))
+        if (!asked && hasEntries(doc)) {
+          asked = true
+          askToPersist().catch((e: unknown) => console.warn('persistent storage', (e as Error).name))
         }
         return true
       }),

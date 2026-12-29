@@ -443,6 +443,17 @@ describe('restore', () => {
   })
 })
 
+it('warns after 14 days, also when a backup was made while the date was ahead', async () => {
+  await setUpBackup()
+  await note('a')
+  day('2027-06-01')
+  await backupNow()
+  day('2027-01-07')
+  expect((await backupStatus()).overdue).toBeNull()
+  day('2027-01-08')
+  expect((await backupStatus()).overdue).toBe(14)
+})
+
 it('warns after 14 days without a backup, counted from setting it up if there never was one', async () => {
   expect((await backupStatus()).overdue).toBeNull()
   await setUpBackup()

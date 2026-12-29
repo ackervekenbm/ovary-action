@@ -194,7 +194,9 @@ export const setUpBackup = (): Promise<string> =>
 export async function backupStatus() {
   const code = await getCode()
   const state = code ? await getState() : undefined
-  const age = state ? daysBetween(state.checked ?? state.since, today()) : 0
+  // A date after today was written while the phone's clock was ahead, so it says nothing.
+  const last = [state?.checked, state?.since].find((d) => d && d <= today())
+  const age = last ? daysBetween(last, today()) : 0
   const doc = await load().catch(() => null) // the app reports that itself
   return {
     code,
