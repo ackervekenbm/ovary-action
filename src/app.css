@@ -342,6 +342,11 @@ select.field {
   .pill {
     border: 2px solid;
   }
+  /* Its arrow is drawn as a background. */
+  select.field {
+    appearance: auto;
+    padding-right: 0.75rem;
+  }
   .switch input::before {
     background: ButtonText;
     forced-color-adjust: none;
