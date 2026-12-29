@@ -115,7 +115,10 @@ export function createStore() {
         // Not part of the save: a refusal here loses nothing.
         if (!asked && hasEntries(doc)) {
           asked = true
-          askToPersist().catch((e: unknown) => console.warn('persistent storage', (e as Error).name))
+          askToPersist().catch((e: unknown) => {
+            asked = false
+            console.warn('persistent storage', (e as Error).name)
+          })
         }
         return true
       }),

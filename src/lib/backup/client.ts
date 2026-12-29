@@ -112,8 +112,6 @@ const holds = async (base: CryptoKey, text: string, doc: Doc) =>
     () => false,
   )
 
-// Tomorrow can be right: a flight west goes back a day.
-const ahead = (date: string) => date > addDays(today(), 1)
 const getCode = () => meta.get<string>('backupCode')
 const getState = async () => (await meta.get<State>('backupState')) ?? { since: today() }
 const patch = async (change: Partial<State>) => meta.setAll({ backupState: { ...(await getState()), ...change } })
@@ -148,8 +146,11 @@ async function upload(base: CryptoKey, token: string, doc: Doc, over?: string) {
 // `now`: asked for, so once a day does not apply. `overwrite`: the user chose this phone over a newer version.
 async function save(code: string, { now = false, overwrite = false } = {}): Promise<BackupResult> {
   const state = await getState()
-  // Counting starts again on the day the phone's date was put right.
-  if (ahead(state.since)) await patch({ since: today() })
+  // Dates from while the phone's clock ran ahead say nothing: counting starts again today. Tomorrow can be right,
+  // after a flight west, and a clock from before this build is the one that is wrong.
+  const latest = [state.checked ?? '', state.since].sort()[1]!
+  if (latest > addDays(today(), 1) && today() >= __BUILD_TIME__.slice(0, 10))
+    await patch({ checked: undefined, since: today() })
   if (!now && state.checked === today()) return 'notNeeded'
   const doc = await load()
   if (!doc) return 'notNeeded'
@@ -198,9 +199,7 @@ export const setUpBackup = (): Promise<string> =>
 export async function backupStatus() {
   const code = await getCode()
   const state = code ? await getState() : undefined
-  // A date further ahead was written while the phone's clock was wrong, so it says nothing.
-  const last = [state?.checked, state?.since].find((d) => d && !ahead(d))
-  const age = last ? daysBetween(last, today()) : 0
+  const age = state ? daysBetween(state.checked ?? state.since, today()) : 0
   const doc = await load().catch(() => null) // the app reports that itself
   return {
     code,
