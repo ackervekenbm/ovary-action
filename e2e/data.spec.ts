@@ -335,6 +335,7 @@ test('a setting that could not be saved goes back, and can be tried again', asyn
   })
   await theme.selectOption('winter')
   await expect(page.getByRole('alert')).toBeInViewport()
+  await expect(page.getByRole('alert')).toContainText("That couldn't be saved. Try again.")
   await expect(theme).toHaveValue('watercolour')
   await sex.click()
   await expect(sex).not.toBeChecked()
