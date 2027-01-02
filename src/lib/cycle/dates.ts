@@ -21,6 +21,9 @@ export const monthsBefore = (date: string, n: number): string => {
 
 export const daysBetween = (from: string, to: string): number => Math.round((utc(to) - utc(from)) / DAY)
 
+// A year typed with two digits becomes 0026. No entry is that old.
+export const tooOld = (date: string): boolean => date < '1900'
+
 // The round trip catches days that do not exist, such as 30 February.
 export const isDate = (s: string): boolean =>
   /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(utc(s)) && addDays(s, 0) === s

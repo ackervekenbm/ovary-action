@@ -529,6 +529,7 @@ export const pl = {
     fromToday: 'Pierwszy dzień przerwy',
     problem: {
       missing: 'Wybierz pierwszy dzień.',
+      year: 'Coś się nie zgadza w tym wpisie. Sprawdź daty.',
       future: 'Pierwszy dzień nie może być w przyszłości.',
       order: 'Ostatni dzień nie może być przed pierwszym.',
       overlap: 'Ta przerwa nakłada się na inną. Zmień tamtą albo wybierz inne daty.',
