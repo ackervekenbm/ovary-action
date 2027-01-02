@@ -3,7 +3,7 @@
 
 // Reading past dates from a file, and writing everything out for a spreadsheet.
 import { analyse } from '../cycle/analyse.ts'
-import { addDays, daysBetween, isDate, today as localToday } from '../cycle/dates.ts'
+import { addDays, daysBetween, isDate, today as localToday, tooOld } from '../cycle/dates.ts'
 import { emptyDoc, type Doc, type Period } from '../cycle/types.ts'
 import { addPeriod, removePeriod } from './periods.ts'
 
@@ -19,6 +19,8 @@ const LONGEST_CONFIRMED = 90
 
 const length = (p: Period) => daysBetween(p.start, p.end!) + 1
 export const mayConfirm = (p: Period): boolean => length(p) <= LONGEST_CONFIRMED
+// For the forms. Counted from the last day it was said to be still going, if it was.
+export const mayEnd = (p: Period, end: string): boolean => mayConfirm({ start: p.runningOn ?? p.start, end })
 
 export type Order = 'dmy' | 'mdy'
 export type Reason = 'date' | 'order' | 'future' | 'long' | 'overlap' | 'duplicate' | 'quote'
@@ -118,7 +120,7 @@ function toDate(cell: string, order?: Order): string | null {
   }
   if (!parts) return null
   const date = `${parts[0]}-${pad(parts[1]!)}-${pad(parts[2]!)}`
-  return isDate(date) && date >= '1900' ? date : null
+  return isDate(date) && !tooOld(date) ? date : null
 }
 
 // No stored entry is changed here. A line that touches an existing period, or an earlier line, is a problem.

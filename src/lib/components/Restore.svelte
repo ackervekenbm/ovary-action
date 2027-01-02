@@ -3,12 +3,11 @@
 
 <!-- Restoring, from the server or a saved file: find, look, then replace. `onrestored` is for first start. -->
 <script lang="ts">
-  import { CodeNotStoredError, listBackups, restore, restoreFile, type Found, type Version } from '#lib/backup/client.ts'
+  import { CodeNotStoredError, listBackups, restore, restoreFile, undoRestore, type Found, type Version } from '#lib/backup/client.ts'
   import { parseCode } from '#lib/backup/code.ts'
   import { DamagedError } from '#lib/backup/crypto.ts'
   import { restoreMessage } from '#lib/backup/message.ts'
   import { backups } from '#lib/backup/status.svelte.ts'
-  import { undoReplace } from '#lib/data/db.ts'
   import { overview } from '#lib/data/forms.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { finished } from '#lib/finished.svelte.ts'
@@ -120,12 +119,13 @@
   const undo = () =>
     once(async () => {
       try {
-        await undoReplace()
+        await undoRestore()
       } catch (e) {
         problem = restoreMessage(e)
         return false
       }
       await app.reload()
+      await backups.refresh()
       done = 'undone'
       await finished()
       return true

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { emptyDoc, type Doc, type Period } from '../cycle/types.ts'
-import { MAX_BYTES, MAX_LINES, importPeriods, mayConfirm, parseCsv, toCsv, undoImport } from './csv.ts'
+import { MAX_BYTES, MAX_LINES, importPeriods, mayConfirm, mayEnd, parseCsv, toCsv, undoImport } from './csv.ts'
 import { addDays } from '../cycle/dates.ts'
 
 const today = '2026-12-10'
@@ -167,6 +167,14 @@ describe('a period longer than 14 days', () => {
   it('leaves no other problem open to being overruled', () => {
     expect(parseCsv('2026-12-11', today, emptyDoc(), undefined, [1]).problems).toEqual([{ line: 1, reason: 'future' }])
   })
+})
+
+it('lets a period end later when it was said to be still going', () => {
+  const start = '2026-08-01'
+  expect(mayEnd({ start }, '2026-10-29')).toBe(true)
+  expect(mayEnd({ start }, '2026-10-30')).toBe(false)
+  expect(mayEnd({ start, runningOn: '2026-11-05' }, '2026-11-08')).toBe(true)
+  expect(mayEnd({ start, runningOn: '2026-11-05' }, '2026-11-02')).toBe(true)
 })
 
 describe('toCsv', () => {

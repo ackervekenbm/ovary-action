@@ -4,6 +4,7 @@
 // The built app behind a small proxy of the test's own, so that a test can make the home server unreachable,
 // hang it, break one file or put a newer version there, without the address changing.
 import { type ChildProcess, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { createServer, get, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -93,7 +94,9 @@ export async function startServer() {
     async dispose() {
       proxy.closeAllConnections()
       proxy.close()
-      for (const child of children) child.kill()
+      // Gone before its folder is: one still storing a backup would put a file in it meanwhile.
+      const running = children.filter((c) => c.exitCode === null && c.signalCode === null)
+      await Promise.all(running.map((c) => (c.kill('SIGKILL'), once(c, 'exit'))))
       for (const dir of [data, sockets]) rmSync(dir, { recursive: true, force: true })
     },
   }
