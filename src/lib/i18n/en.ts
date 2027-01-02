@@ -541,6 +541,7 @@ export const en = {
     fromToday: 'First day of the pause',
     problem: {
       missing: 'Choose the first day.',
+      year: 'That entry doesn’t look right. Check the dates.',
       future: "The first day can't be in the future.",
       order: "The last day can't be before the first.",
       overlap: 'This overlaps another pause. Change that one, or choose other dates.',

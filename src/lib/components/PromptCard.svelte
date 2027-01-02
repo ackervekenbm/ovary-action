@@ -5,6 +5,7 @@
 <script lang="ts">
   import { prompts } from '#lib/cycle/prompts.ts'
   import type { Period } from '#lib/cycle/types.ts'
+  import { mayEnd } from '#lib/data/csv.ts'
   import { movePeriod } from '#lib/data/periods.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
@@ -56,6 +57,7 @@
     if (!lastDay) wrong = m.errors.invalid
     else if (lastDay > app.today) wrong = m.periodEditor.inFuture
     else if (lastDay < prompt!.start) wrong = m.periodEditor.endBeforeStart
+    else if (!mayEnd(app.doc.periods.find((p) => p.start === prompt!.start)!, lastDay)) wrong = m.errors.invalid
     else {
       wrong = ''
       void answer({ end: lastDay, runningOn: undefined })

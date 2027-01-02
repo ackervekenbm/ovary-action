@@ -3,12 +3,11 @@
 
 <!-- Restoring, from the server or a saved file: find, look, then replace. `onrestored` is for first start. -->
 <script lang="ts">
-  import { CodeNotStoredError, listBackups, restore, restoreFile, type Found, type Version } from '#lib/backup/client.ts'
+  import { CodeNotStoredError, listBackups, restore, restoreFile, undoRestore, type Found, type Version } from '#lib/backup/client.ts'
   import { parseCode } from '#lib/backup/code.ts'
   import { DamagedError } from '#lib/backup/crypto.ts'
   import { restoreMessage } from '#lib/backup/message.ts'
   import { backups } from '#lib/backup/status.svelte.ts'
-  import { undoReplace } from '#lib/data/db.ts'
   import { overview } from '#lib/data/forms.ts'
   import { app } from '#lib/data/store.svelte.ts'
   import { finished } from '#lib/finished.svelte.ts'
@@ -39,15 +38,22 @@
     return !app.loadError
   }
 
-  async function look(work: () => Promise<Found>) {
-    if (await mended()) return
+  // Only the last thing asked for counts: an earlier answer may come after it.
+  let turn = 0
+  async function look(work: () => Promise<{ found: Found; versions?: Version[] }>) {
+    const mine = ++turn
+    if ((await mended()) || mine !== turn) return
     found = undefined
     done = problem = ''
     if (!parseCode(code)) return void (problem = m.restore.badCode)
     busy = true
     try {
-      found = await work()
+      const answer = await work()
+      if (mine !== turn) return
+      found = answer.found
+      versions = answer.versions ?? versions
     } catch (e) {
+      if (mine !== turn) return
       problem = restoreMessage(e)
     }
     busy = false
@@ -59,6 +65,8 @@
 
   // What was found belongs to the code that was typed.
   function retyped() {
+    turn++
+    busy = false
     found = undefined
     versions = []
     problem = ''
@@ -69,20 +77,18 @@
     versions = []
     void look(async () => {
       const list = await listBackups(code)
-      const newest = await restore(code, list[0]?.id)
-      versions = list
-      return newest
+      return { found: await restore(code, list[0]?.id), versions: list }
     })
   }
 
-  const pick = (id: string) => void look(() => restore(code, id))
+  const pick = (id: string) => void look(async () => ({ found: await restore(code, id) }))
 
   async function file(chosen: File) {
     const text = chosen.size <= 20_000_000 ? chosen.text() : undefined
     versions = []
     await look(async () => {
       if (!text) throw new DamagedError()
-      return restoreFile(code, await text)
+      return { found: await restoreFile(code, await text) }
     })
   }
 
@@ -113,12 +119,13 @@
   const undo = () =>
     once(async () => {
       try {
-        await undoReplace()
+        await undoRestore()
       } catch (e) {
         problem = restoreMessage(e)
         return false
       }
       await app.reload()
+      await backups.refresh()
       done = 'undone'
       await finished()
       return true

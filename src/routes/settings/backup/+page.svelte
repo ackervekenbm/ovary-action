@@ -13,6 +13,7 @@
   import { app } from '#lib/data/store.svelte.ts'
   import { finished } from '#lib/finished.svelte.ts'
   import { fmtDate, m } from '#lib/i18n/index.svelte.ts'
+  import { once } from '#lib/press.ts'
   import { shareFile } from '#lib/share.ts'
 
   const status = $derived(backups.status)
@@ -64,12 +65,14 @@
     await finished()
   }
 
-  // The button just used has gone: what it asks about is read, with the answer just below.
-  async function ask() {
-    asked = true
-    await tick()
-    hint?.focus()
-  }
+  // The button just used has gone: what it asks about is read, with the answer just below, where a second tap lands.
+  const ask = () =>
+    once(async () => {
+      asked = true
+      await tick()
+      hint?.focus()
+      return true
+    })
 
   function cancel() {
     asked = false
@@ -118,7 +121,7 @@
       <p>{m.recovery.making}</p>
     {:else if asked}
       <div class="buttons">
-        <button type="button" class="pill" onclick={newCode}>{m.recovery.newCodeAsk}</button>
+        <button type="button" class="pill" onclick={() => once(async () => (void newCode(), true))}>{m.recovery.newCodeAsk}</button>
         <button type="button" class="ghost" onclick={cancel}>{m.common.cancel}</button>
       </div>
     {:else}

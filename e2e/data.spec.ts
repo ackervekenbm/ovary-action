@@ -265,6 +265,7 @@ test('a new code replaces the old backups once it is typed back', async ({ page,
   await seed(page, demoDoc())
   const old = await backUp(page)
   await button(page, 'Make a new code').click()
+  await pastSecondTap(page)
   await button(page, 'Yes, make a new code').click()
   await expect(page.getByText('New code made.')).toBeVisible()
   const code = await meta(page, 'backupCode')
@@ -277,7 +278,7 @@ test('a new code replaces the old backups once it is typed back', async ({ page,
   await expect(page.getByText('New code made.')).toHaveCount(0)
 })
 
-test('an older version can be restored', async ({ page }) => {
+test('an older version can be restored, also after one that answers late', async ({ page, server }) => {
   await seed(page, demoDoc())
   const code = await backUp(page)
   await put(page, { doc: { ...demoDoc(), periods: demoDoc().periods.slice(0, 2) } })
@@ -287,7 +288,22 @@ test('an older version can be restored', async ({ page }) => {
   await page.getByLabel('Recovery code').fill(code)
   await button(page, 'Find backups').click()
   await expect(page.locator('.card').getByText('2 periods,')).toBeVisible()
-  await page.getByLabel('Choose a backup').selectOption({ index: 1 })
+  const choose = page.getByLabel('Choose a backup')
+  const oldest = await choose.locator('option').last().getAttribute('value')
+  let answer = () => {}
+  const held = new Promise<void>((done) => (answer = done))
+  server.set((path) => (path.endsWith(`?version=${oldest}`) ? held : 'pass'))
+  await choose.selectOption({ index: 1 })
+  await choose.selectOption({ index: 0 })
+  await expect(page.locator('.card').getByText('2 periods,')).toBeVisible()
+  const late = page.waitForResponse((r) => r.url().endsWith(`?version=${oldest}`))
+  answer()
+  await late
+  // Long enough for the late answer to be opened and shown.
+  await page.waitForTimeout(500)
+  await expect(page.locator('.card').getByText('2 periods,')).toBeVisible()
+  server.set()
+  await choose.selectOption({ index: 1 })
   await expect(page.locator('.card').getByText('6 periods,')).toBeVisible()
   await button(page, 'Restore').click()
   await expect(page.getByText('Restored.', { exact: true })).toBeVisible()
@@ -354,4 +370,14 @@ test('a setting that could not be saved goes back, and can be tried again', asyn
   await year.fill('1995')
   await year.blur()
   await expect.poll(async () => (await stored(page)).settings).toMatchObject({ theme: 'winter', showSex: true, birthYear: 1995 })
+})
+
+test('a double tap on Make a new code only asks', async ({ page }) => {
+  await seed(page, demoDoc())
+  const code = await backUp(page)
+  await button(page, 'Make a new code').dblclick()
+  await expect(button(page, 'Yes, make a new code')).toBeVisible()
+  await pastSecondTap(page)
+  await expect(button(page, 'Yes, make a new code')).toBeVisible()
+  expect(await stored<string>(page, 'backupCode', 'meta')).toBe(code)
 })

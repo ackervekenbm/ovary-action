@@ -28,6 +28,8 @@ describe('pauses', () => {
 
   it('refuses a missing or future first day, a wrong order and an overlap', () => {
     expect(problem('')).toBe('missing')
+    expect(problem('0026-05-01')).toBe('year')
+    expect(problem('2026-05-01', '20261-05-02')).toBe('year')
     expect(problem('2026-12-11')).toBe('future')
     expect(problem('2026-05-02', '2026-05-01')).toBe('order')
     expect(problem('2026-03-31')).toBe('overlap')
@@ -55,6 +57,12 @@ describe('pastPill: the pause to ask about on stopping hormonal birth control', 
     ...emptyDoc(),
     periods: [{ start: '2026-10-01' }, { start: '2026-11-01' }],
     pauses,
+  })
+
+  it('does not offer a mistyped year stored earlier', () => {
+    const old = doc()
+    old.periods.unshift({ start: '0026-05-04' })
+    expect(pastPill(old, today)?.first).toBe('2026-10-01')
   })
 
   it('ends yesterday, with the first logged period to fall back on', () => {
