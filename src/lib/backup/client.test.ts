@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELETE, GET, PUT } from '../../routes/api/backup/+server.ts'
-import { edit, load, meta, undoReplace, wipe } from '../data/db.ts'
+import { edit, load, meta, wipe } from '../data/db.ts'
 import { addDays, today } from '../cycle/dates.ts'
 import { NewerDataError, VERSION } from '../data/migrate.ts'
 import {
@@ -27,6 +27,7 @@ import {
   restoreFile,
   setUpBackup,
   takeBackup,
+  undoRestore,
   UnreachableError,
 } from './client.ts'
 import { newCode } from './code.ts'
@@ -361,7 +362,7 @@ describe('a conflict', () => {
     expect((await backupStatus()).conflict).toBe(false)
     day('2026-12-27')
     expect(await backupNow()).toBe('done')
-    await undoReplace()
+    await undoRestore()
     expect(await notes()).toBe('mine')
   })
 })
@@ -377,6 +378,76 @@ describe('restore', () => {
     await backupNow()
   })
   const newPhone = () => wipe()
+
+  it('goes back to the code from before when a restore with another code is undone', async () => {
+    await newPhone()
+    const own = await setUpBackup()
+    await note('own')
+    await backupNow()
+    await confirmCode(own)
+    const kept = [await meta.get('backupState'), await meta.get('oldTokens')]
+    await (await restore(code)).apply()
+    expect((await backupStatus()).code).toBe(code)
+    await undoRestore()
+    expect(await notes()).toBe('own')
+    expect([(await backupStatus()).code, await meta.get('backupState'), await meta.get('oldTokens')]).toEqual([own, ...kept])
+    day('2026-12-27')
+    expect(await backupNow()).toBe('done')
+    expect((await restore(code)).doc.days['2026-12-01']).toEqual({ note: 'new' })
+    expect((await listBackups(own)).length).toBe(2)
+  })
+
+  it('leaves no other code behind on a phone that had none, and still removes what was waiting', async () => {
+    const { token } = await keysFrom(code)
+    await newPhone()
+    await note('own')
+    await meta.setAll({ deleteTokens: [token], deletePending: true })
+    await (await restore(code)).apply()
+    expect(await meta.get('deleteTokens')).toBeUndefined()
+    await undoRestore()
+    expect(await notes()).toBe('own')
+    expect((await backupStatus()).code).toBeUndefined()
+    expect(await meta.get('backupState')).toBeUndefined()
+    expect([await meta.get('deleteTokens'), await meta.get('deletePending')]).toEqual([[token], true])
+    expect(await setUpBackup()).not.toBe(code)
+  })
+
+  it('keeps entries and code together when undone twice', async () => {
+    await newPhone()
+    const own = await setUpBackup()
+    await note('own')
+    await (await restore(code)).apply()
+    await undoRestore()
+    await undoRestore()
+    expect([await notes(), (await backupStatus()).code]).toEqual(['new', code])
+    await undoRestore()
+    expect([await notes(), (await backupStatus()).code]).toEqual(['own', own])
+  })
+
+  it('still deletes a backup it sent with the other code, after the undo', async () => {
+    await newPhone()
+    await note('own')
+    await (await restore(code)).apply()
+    // Stored, though the answer that says so is lost.
+    fault = (_, url) => (url.includes('?version=') ? new TypeError('lost') : undefined)
+    expect(await backupNow()).not.toBe('done')
+    fault = undefined
+    await undoRestore()
+    expect(await deleteEverything()).toBe('done')
+    await expect(listBackups(code)).rejects.toThrow(NotFoundError)
+  })
+
+  it('keeps a code that was made after the restore, also when that is undone', async () => {
+    await newPhone()
+    await setUpBackup()
+    await note('own')
+    await (await restore(code)).apply()
+    expect(await changeCode()).toBe('done')
+    const made = (await backupStatus()).code
+    await undoRestore()
+    expect(await notes()).toBe('own')
+    expect((await backupStatus()).code).toBe(made)
+  })
 
   it('brings the newest, or a picked one, to a new phone and carries on in the same set', async () => {
     await newPhone()

@@ -179,8 +179,8 @@ export const replaceDoc = (doc: Doc): Promise<void> =>
     await store.put(next, 'current')
   })
 
-// Swaps the two, so undoing loses nothing either.
-export const undoReplace = (): Promise<void> =>
+// Swaps the two, so undoing loses nothing either. `entries` go into meta with it: undefined removes.
+export const undoReplace = (entries: Record<string, unknown> = {}): Promise<void> =>
   writeDoc(async (tx) => {
     await refuseWiped(tx)
     const store = tx.objectStore('doc')
@@ -192,6 +192,7 @@ export const undoReplace = (): Promise<void> =>
     if (version < VERSION) await store.put(previous, `beforeMigration${version}`)
     await store.put(migrate(previous), 'current')
     await store.put(current, 'previous')
+    await putAll(tx, entries)
   })
 
 // As stored, whatever its shape: the version about to be left wrote it.
@@ -202,6 +203,12 @@ export const copyBeforeUpdate = (): Promise<void> =>
     const current = await store.get('current')
     if (current !== undefined) await store.put(current, 'beforeUpdate')
   })
+
+async function putAll(tx: Tx, entries: Record<string, unknown>): Promise<void> {
+  const store = tx.objectStore('meta')
+  for (const [key, value] of Object.entries(entries))
+    await (value === undefined ? store.delete(key) : store.put(value, key))
+}
 
 // Everything goes, and `keep` is stored in meta in the same transaction: all of it or nothing.
 export async function wipe(keep: Record<string, unknown> = {}): Promise<void> {
@@ -223,9 +230,5 @@ export const meta = {
     write(async (tx) => void (await tx.objectStore('meta').put(value, key))),
   // Several at once, all or none. Undefined removes.
   setAll: (entries: Record<string, unknown>): Promise<void> =>
-    write(async (tx) => {
-      const store = tx.objectStore('meta')
-      for (const [key, value] of Object.entries(entries))
-        await (value === undefined ? store.delete(key) : store.put(value, key))
-    }),
+    write((tx) => putAll(tx, entries)),
 }
