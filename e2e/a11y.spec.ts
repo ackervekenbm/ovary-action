@@ -92,6 +92,7 @@ test('backup, recovery code and restore keep the place and speak', async ({ page
   await expect(page.locator(':focus')).toHaveCount(1)
 
   await press(button(page, 'Make a new code'))
+  await pastSecondTap(page)
   await expect(page.getByText('This makes a new set of backups.')).toBeFocused()
   await press(button(page, 'Cancel'))
   await expect(heading(page)).toBeFocused()
