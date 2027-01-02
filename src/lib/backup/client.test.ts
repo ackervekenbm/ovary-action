@@ -514,6 +514,42 @@ describe('restore', () => {
   })
 })
 
+it('counts again from the day the date was put right, when a backup was made while it was ahead', async () => {
+  await setUpBackup()
+  await note('a')
+  day('2027-06-01')
+  await backupNow()
+  online = false
+  for (const [date, overdue] of [['2027-01-10', null], ['2027-01-23', null], ['2027-01-24', 14], ['2027-06-02', 143]] as const) {
+    day(date)
+    await backupNow()
+    expect((await backupStatus()).overdue).toBe(overdue)
+  }
+})
+
+it('says nothing after a flight west', async () => {
+  await setUpBackup()
+  await note('a')
+  day('2027-03-02')
+  await backupNow()
+  day('2027-03-01')
+  online = false
+  await backupNow()
+  expect((await backupStatus()).checked).toBe('2027-03-02')
+})
+
+it('leaves the dates alone when it is the clock that is behind', async () => {
+  vi.stubGlobal('__BUILD_TIME__', '2026-12-01T00:00:00Z')
+  await setUpBackup()
+  await note('a')
+  await backupNow()
+  const before = await meta.get('backupState')
+  online = false
+  day('2020-01-01')
+  await backupNow()
+  expect(await meta.get('backupState')).toEqual(before)
+})
+
 it('warns after 14 days without a backup, counted from setting it up if there never was one', async () => {
   expect((await backupStatus()).overdue).toBeNull()
   await setUpBackup()

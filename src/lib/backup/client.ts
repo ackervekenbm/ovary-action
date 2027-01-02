@@ -6,7 +6,7 @@
 // In `meta`: backupCode, nextBackupCode (a code change not finished yet), backupState (State below),
 // oldTokens (sets of earlier codes, still kept), deleteTokens (sets to remove from the server) and
 // deletePending (everything was deleted and some of those are still there).
-import { daysBetween, today } from '../cycle/dates.ts'
+import { addDays, daysBetween, today } from '../cycle/dates.ts'
 import type { Doc } from '../cycle/types.ts'
 import { datesAfter, load, meta, replaceDoc, undoReplace, wipe } from '../data/db.ts'
 import { formatCode, newCode, parseCode } from './code.ts'
@@ -146,6 +146,11 @@ async function upload(base: CryptoKey, token: string, doc: Doc, over?: string) {
 // `now`: asked for, so once a day does not apply. `overwrite`: the user chose this phone over a newer version.
 async function save(code: string, { now = false, overwrite = false } = {}): Promise<BackupResult> {
   const state = await getState()
+  // Dates from while the phone's clock ran ahead say nothing: counting starts again today. Tomorrow can be right,
+  // after a flight west, and a clock from before this build is the one that is wrong.
+  const latest = [state.checked ?? '', state.since].sort()[1]!
+  if (latest > addDays(today(), 1) && today() >= __BUILD_TIME__.slice(0, 10))
+    await patch({ checked: undefined, since: today() })
   if (!now && state.checked === today()) return 'notNeeded'
   const doc = await load()
   if (!doc) return 'notNeeded'

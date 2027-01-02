@@ -163,6 +163,18 @@ describe('store', () => {
     expect(persist).toHaveBeenCalledTimes(1)
   })
 
+  it('asks again at the next opening after a refusal', async () => {
+    persist.mockResolvedValueOnce(false)
+    const app = await ready()
+    await app.save((d) => void (d.days['2026-12-01'] = { energy: 3 }))
+    await vi.waitFor(async () => expect(await meta.get('persistentStorage')).toBe(false))
+    await app.save((d) => void (d.days['2026-12-02'] = { energy: 3 }))
+    expect(persist).toHaveBeenCalledTimes(1)
+    const next = await ready()
+    await next.save((d) => void (d.days['2026-12-03'] = { energy: 3 }))
+    await vi.waitFor(async () => expect(await meta.get('persistentStorage')).toBe(true))
+  })
+
   it('moves today on at midnight, and the selected day with it', async () => {
     const app = await ready()
     vi.useFakeTimers({ now: new Date(2026, 11, 9, 23, 59) })
